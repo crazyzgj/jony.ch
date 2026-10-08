@@ -1,6 +1,6 @@
 baseURL = "https://jony.ch/"
 locale = 'en-us'
-title = 'Jonys-Book'
+title = 'Jony Network Lab'
 theme = 'book'
 
 [params]
