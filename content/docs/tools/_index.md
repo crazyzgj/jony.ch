@@ -143,6 +143,20 @@ bookToC: false
 </div>
 
 <div class="tools-grid">
+  <!-- Configuration Reader Tool -->
+  <a href="/docs/tools/config-reader/" class="tool-card">
+    <div class="tool-icon">📄</div>
+    <h3>Configuration Reader</h3>
+    <p>Parse, organize, and analyze Huawei, Cisco, and network device configurations with Monaco Editor syntax highlighting and outline navigation.</p>
+  </a>
+
+  <!-- Configuration Compare Tool -->
+  <a href="/docs/tools/config-compare/" class="tool-card">
+    <div class="tool-icon">⚖️</div>
+    <h3>Configuration Compare</h3>
+    <p>Compare network device configurations side-by-side with Monaco Diff Editor, syntax highlighting, and code minimap thumbnail.</p>
+  </a>
+
   <!-- Option 43 Tool -->
   <a href="/docs/tools/option43/" class="tool-card">
     <div class="tool-icon">🧮</div>
@@ -169,5 +183,12 @@ bookToC: false
     <div class="tool-icon">🛠️</div>
     <h3>Batch Config Generator</h3>
     <p>Automatically generate repetitive configuration scripts or JSON based on templates with dynamic variables.</p>
+  </a>
+
+  <!-- Time & Timestamp Tool -->
+  <a href="/docs/tools/time/" class="tool-card">
+    <div class="tool-icon">⏱️</div>
+    <h3>Time & Timestamp</h3>
+    <p>Real-time clock comparison (兑时), network time sync, timestamp conversion, and timezone calculations.</p>
   </a>
 </div>

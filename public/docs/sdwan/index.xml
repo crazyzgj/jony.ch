@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 	<channel>
+<<<<<<< HEAD
 		<title>Huawei SD-WAN on Jony Network Lab</title>
 		<link>https://jony.ch/docs/sdwan/</link>
 		<description>Recent content in Huawei SD-WAN on Jony Network Lab</description>
+=======
+		<title>Huawei SD-WAN on Jonys-Book</title>
+		<link>https://jony.ch/docs/sdwan/</link>
+		<description>Recent content in Huawei SD-WAN on Jonys-Book</description>
+>>>>>>> 210952c0b80fbc58d6b818aa48110c95efd39d77
 		<generator>Hugo</generator>
 		<language>en-us</language>
 		
