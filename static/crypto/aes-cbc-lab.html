@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_CBC 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_CBC 实验台</h1>
+    <p class="lead">CBC 模式:每个明文块先和前一个密文块(第一块和 IV)异或,再用 AES 加密,把所有块串成一条链。右边的 256 字节数据块每一行就是一个 AES 块。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">明文</label>
+      <input type="text" id="plain" value="pay 100 to aliceYELLOW SUBMARINEYELLOW SUBMARINEYELLOW SUBMARINE" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">明文格式</label>
+      <select id="pmode"><option value="text" selected>文本(UTF-8)</option><option value="hex">十六进制</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">密钥(十六进制:32 / 48 / 64 位 = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="2b7e151628aed2a6abf7158809cf4f3c" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field wide">
+      <label for="iv">IV(32 位十六进制,16 字节)</label>
+      <div class="seedrow">
+        <input type="text" id="iv" value="" autocomplete="off" spellcheck="false" style="flex:1">
+        <button type="button" class="btn" id="reiv">随机生成</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="pad">填充</label>
+      <select id="pad"><option value="pkcs7" selected>PKCS#7(CKM_AES_CBC_PAD)</option><option value="none">不填充(CKM_AES_CBC)</option></select>
+    </div>
+    <div class="field">
+      <label for="scn">解密时的条件</label>
+      <select id="scn">
+        <option value="ok" selected>一切正常</option>
+        <option value="flip">C₀ 被翻转 1 bit</option>
+        <option value="iv">IV 被改动(1 → 9)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="preset">示例</label>
+      <select id="preset">
+        <option value="">— 选择示例 —</option>
+        <option value="rep">重复块(默认)</option>
+        <option value="nist">NIST SP 800-38A F.2.1(4 块)</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,xor,X,T,OK,BAD,blank,put}=L,A=L.AES;
+const $=id=>document.getElementById(id);
+const FB=4;   // 篡改的字节位置:块内第 4 字节("pay 100" 中的 "1")
+const newIV=()=>hex(L.randPool(16,false));
+$('iv').value=newIV();
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase(),ih=o.iv.replace(/\s+/g,'').toLowerCase();
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`密钥需要 32、48 或 64 个十六进制字符(当前 ${kh.length} 个)。`,cap:''};
+  if(!/^[0-9a-f]{32}$/.test(ih))return{error:`IV 需要正好 32 个十六进制字符(当前 ${ih.length} 个)。`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'十六进制明文只能包含 0-9、a-f,且长度为偶数。',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  const key=unhex(kh),IV=unhex(ih),ks=A.expandKey(key),bits=key.length*8;
+  const padLen=o.pad==='pkcs7'?16-(P.length%16):0;
+  const cap=`${P.length} 字节${padLen?` + 填充 ${padLen} 字节`:''}`;
+  if(o.pad==='none'&&(P.length===0||P.length%16))return{error:`不填充时明文长度必须是 16 的正整数倍(当前 ${P.length} 字节)。CKM_AES_CBC 本身不做填充,可以改选 PKCS#7(CKM_AES_CBC_PAD)。`,cap};
+  if(P.length+padLen>K)return{error:'明文加填充超过 256 字节(16 个块),请缩短明文。',cap};
+  const PP=cat(P,new Uint8Array(padLen).fill(padLen)),nb=PP.length/16;
+  const Pb=[],Xb=[],Cb=[];
+  let prev=IV;
+  for(let i=0;i<nb;i++){const p=PP.slice(16*i,16*i+16),x=xor(p,prev),c=A.encryptBlock(ks,x).out;Pb.push(p);Xb.push(x);Cb.push(c);prev=c;}
+  const C=cat(...Cb);
+  // 对比:ECB 与"同一个 IV 再加密一次"
+  const Eb=Pb.map(p=>A.encryptBlock(ks,p).out);
+  const dupCount=arr=>{const m=new Map();arr.forEach(b=>{const h=hex(b);m.set(h,(m.get(h)||0)+1);});return[...m.values()].filter(v=>v>1).length;};
+  const ecbDup=dupCount(Eb),cbcDup=dupCount(Cb);
+  const ecbGroups=(()=>{const m=new Map();Eb.forEach((b,i)=>{const h=hex(b);m.set(h,(m.get(h)||[]).concat(i));});return[...m.values()].filter(g=>g.length>1);})();
+  // 传输
+  const sIV=IV.slice(),sC=Cb.map(c=>c.slice());
+  let tamperNote='';
+  if(o.scn==='flip'){sC[0][FB]^=1;tamperNote=`C₀ 第 ${FB} 字节 ${hex(Cb[0].slice(FB,FB+1))} → ${hex(sC[0].slice(FB,FB+1))}`;}
+  if(o.scn==='iv'){sIV[FB]^=0x08;tamperNote=`IV 第 ${FB} 字节 ${hex(IV.slice(FB,FB+1))} → ${hex(sIV.slice(FB,FB+1))}(异或 08,即 '1' ⊕ '9')`;}
+  // 解密
+  const Db=[],Yb=[];prev=sIV;
+  for(let i=0;i<nb;i++){const y=A.decryptBlock(ks,sC[i]);Yb.push(y);Db.push(xor(y,prev));prev=sC[i];}
+  const D=cat(...Db),dPad=D[D.length-1];
+  const padOK=o.pad!=='pkcs7'||(dPad>=1&&dPad<=16&&D.slice(D.length-dPad).every(x=>x===dPad));
+  const Pout=o.pad==='pkcs7'?(padOK?D.slice(0,D.length-dPad):D):D;
+  const diffs=Db.map((d,i)=>{let n=0;for(let j=0;j<16;j++)if(d[j]!==Pb[i][j])n++;return n;});
+  const changed=diffs.reduce((a,b)=>a+b,0);
+  const txt=s=>s===''?'(空)':s,show=u=>o.pmode==='hex'?X(u):T(txt(new TextDecoder().decode(u)));
+
+  // 数据块各步状态
+  const ptCells=(()=>{let c=put(blank(),0,P,'m');if(padLen)c=put(c,P.length,new Uint8Array(padLen).fill(padLen),'sep');return c;})();
+  const rowsCt=n=>{let c=ptCells;for(let i=0;i<n;i++)c=put(c,16*i,Cb[i],'ct');return c;};
+  const s3=put(ptCells,0,Xb[0],'em');
+  const s4=rowsCt(1);
+  const s5=nb>1?rowsCt(2):s4;
+  const s6=rowsCt(nb);
+  const sentCells=(()=>{let c=blank();for(let i=0;i<nb;i++)for(let j=0;j<16;j++)c[16*i+j]={v:sC[i][j],r:sC[i][j]!==Cb[i][j]?'bad':'ct'};return c;})();
+  const decRow=(c,i)=>{for(let j=0;j<16;j++){const k=16*i+j,isPad=o.pad==='pkcs7'&&k>=PP.length-padLen;c[k]={v:Db[i][j],r:Db[i][j]!==Pb[i][j]?'bad':(isPad?'sep':'m')};}return c;};
+  const s9=decRow(sentCells.slice(),0);
+  const s10=(()=>{let c=blank();for(let i=0;i<nb;i++)decRow(c,i);return c;})();
+  const L3=(a,b,c)=>[[a[0],a[1]],[b[0],b[1]],[c[0],c[1]]];
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'分块',title:`明文分成 ${nb} 个 16 字节的块`,
+    desc:`和 ECB 一样,先把明文分成 16 字节的块${padLen?`,用 PKCS#7 填充 ${padLen} 个值为 ${padLen.toString(16).padStart(2,'0')} 的字节`:''},共 ${nb} 块。右边数据块的每一行就是一个块。`,
+    formula:`块数 = ${nb}\n${o.pad==='pkcs7'?`PKCS#7:补 n = 16 − (len mod 16) = ${padLen} 个值为 n 的字节`:'不填充:长度必须是 16 的倍数'}`,
+    cells:ptCells,rows:[['明文',show(P)],['长度',T(cap)],['算法',T(`AES-${bits}-CBC`)]]});
+  add({lb:'IV',title:'IV:16 字节初始向量',
+    desc:'CBC 需要一个 16 字节的初始向量 IV,作为"第 −1 个密文块"参与第一块的异或。IV 不需要保密,通常和密文一起发送;但它必须不可预测(每次加密都用新的随机值),否则同样的明文开头会得到同样的密文开头。',
+    formula:'IV ← 16 字节随机数(不需保密,必须不可预测)\nC₋₁ = IV',
+    cells:ptCells,rows:[['IV',X(IV)]]});
+  add({lb:'⊕ IV',title:'X₀ = P₀ ⊕ IV',
+    desc:'第一块明文先和 IV 逐字节异或,得到 X₀。正是这一步让同样的明文在不同的 IV 下变成完全不同的 AES 输入。数据块第 0 行显示 X₀。',
+    formula:'X₀ = P₀ ⊕ IV',
+    cells:s3,tg:[[0,16]],aux:{type:'list',title:'第 0 块的异或',items:L3(['P₀',Pb[0]],['IV',IV],['X₀ = P₀ ⊕ IV',Xb[0]])},
+    rows:[['X₀',X(Xb[0])]]});
+  add({lb:'AES',title:'C₀ = AES_K(X₀)',
+    desc:`用 AES-${bits} 加密 X₀ 得到第一个密文块 C₀。AES 内部的轮变换和 AES_ECB 页面完全相同,这里不再展开。`,
+    formula:'C₀ = AES_K(X₀)',
+    cells:s4,tg:[[0,16]],rows:[['C₀',X(Cb[0])]]});
+  add({lb:'链接',title:nb>1?'C₁ = AES_K(P₁ ⊕ C₀):串起来':'只有 1 块',
+    desc:nb>1?'第二块明文不再和 IV 异或,而是和上一个密文块 C₀ 异或后再加密。这样每个密文块都依赖于它之前的全部明文,"链"就串起来了。':'明文只有一块,没有后续块需要链接。',
+    formula:'X₁ = P₁ ⊕ C₀\nC₁ = AES_K(X₁)',
+    cells:s5,tg:nb>1?[[16,32]]:null,
+    aux:nb>1?{type:'list',title:'第 1 块',items:[['P₁',Pb[1]],['C₀(上一个密文块)',Cb[0]],['X₁ = P₁ ⊕ C₀',Xb[1]],['C₁ = AES_K(X₁)',Cb[1]]]}:null,
+    rows:nb>1?[['C₁',X(Cb[1])]]:[['说明',T('只有一块')]]});
+  add({lb:'其余',title:`继续到第 ${nb-1} 块`,
+    desc:`照此一直串到最后一块:Cᵢ = AES_K(Pᵢ ⊕ Cᵢ₋₁)。加密只能一块接一块地顺序进行,无法并行。`,
+    formula:'Cᵢ = AES_K(Pᵢ ⊕ Cᵢ₋₁)    C₋₁ = IV',
+    cells:s6,aux:{type:'list',title:'逐块加密',items:Cb.map((c,i)=>[`P${i} ⊕ ${i?'C'+(i-1):'IV'} → C${i}`,hex(c)])},
+    rows:[['密文 C',X(C)],['发送',T('IV ‖ C(IV 通常放在密文前面)')]]});
+  add({lb:'对比 ECB',title:'相同的明文块,不再得到相同的密文块',
+    desc:ecbDup?`明文里有重复的块。ECB 下它们的密文也重复(${ecbGroups.map(g=>g.map(i=>'C'+i).join(' = ')).join(';')});CBC 下因为每块都混入了前一块的密文,${cbcDup?'仍有重复(极小概率)':'所有密文块都不同'}。不过注意:CBC 本身仍然是确定性的,同一个密钥、同一个 IV、同一段明文,会得到完全相同的密文,所以 IV 绝不能重复使用。`
+      :'这段明文没有重复的块,换成"重复块"示例可以看到 ECB 与 CBC 的区别。CBC 本身仍然是确定性的:同一个密钥、同一个 IV、同一段明文,会得到完全相同的密文,所以 IV 绝不能重复使用。',
+    formula:'ECB:Pᵢ == Pⱼ ⟹ Cᵢ == Cⱼ\nCBC:Cᵢ 还取决于 Cᵢ₋₁,相同的 Pᵢ 不再暴露',
+    cells:s6,aux:{type:'list',title:'同样的明文用 ECB 加密',items:Eb.map((c,i)=>[`ECB C${i}`,hex(c)])},
+    rows:[['ECB 重复的组',ecbDup?BAD(String(ecbDup)):OK('0')],['CBC 重复的组',cbcDup?BAD(String(cbcDup)):OK('0')]]});
+  add({lb:'收到',title:tamperNote?'收到的 IV 和密文(已被篡改)':'收到的 IV 和密文',phase:'dec',
+    desc:tamperNote?`攻击者没有密钥,但可以修改传输中的数据:${tamperNote}。CBC 本身没有任何完整性校验,解密方无法察觉。`:'解密方收到 IV 和全部密文块。',
+    formula:'收到:IV′ ‖ C′₀ ‖ C′₁ ‖ …',
+    cells:sentCells,dgBad:o.scn==='flip'?['c0']:o.scn==='iv'?['iv']:[],
+    rows:[['IV′',X(sIV)],['IV 是否被改',eq(sIV,IV)?OK('否'):BAD('是')],['密文是否被改',sC.every((c,i)=>eq(c,Cb[i]))?OK('否'):BAD('是')]]});
+  add({lb:'解密 0',title:'P₀ = AES⁻¹_K(C₀) ⊕ IV',phase:'dec',
+    desc:'先用 AES 解密 C₀,再和 IV 异或得到 P₀。'+(o.scn==='flip'?'C₀ 被改了一位,AES 解密的结果完全变成乱码,所以 P₀ 整块都错。':o.scn==='iv'?`IV 改了一个字节,而 IV 只参与异或,所以 P₀ 中只有同一位置的字节发生了同样的变化:'1' 变成了 '9'。攻击者不用密钥就精确地改写了明文。`:''),
+    formula:'P₀ = AES⁻¹_K(C₀) ⊕ IV',
+    cells:s9,hi:[[0,16]],dgBad:diffs[0]?['p0']:[],
+    aux:{type:'list',title:'第 0 块解密',items:L3(['AES⁻¹_K(C₀)',Yb[0]],['⊕ IV′',sIV],['= P₀′',Db[0]])},
+    rows:[['P₀′',show(Db[0])],['与原文不同的字节',diffs[0]?BAD(`${diffs[0]} / 16`):OK('0')]]});
+  add({lb:'全部',title:padOK?'全部解密并去掉填充':'全部解密:填充错误',phase:'dec',fail:!padOK,
+    desc:'每一块都是 Pᵢ = AES⁻¹_K(Cᵢ) ⊕ Cᵢ₋₁。解密的每一块只依赖两个相邻的密文块,所以解密可以并行。'+
+      (o.scn==='flip'?`C₀ 的一位翻转造成:P₀ 整块乱码,而 P₁ 只有第 ${FB} 字节翻转了同一位。这就是 CBC 的"位翻转攻击":牺牲一块,就能精确修改下一块。`:'')+
+      (o.scn==='iv'?'IV 的改动只影响 P₀ 中的同一个字节,其余块完全不受影响。':'')+
+      (padOK?'':'最后一块的填充格式不对。如果解密方对"填充错误"和其他错误给出不同的反馈,就会形成 CBC 填充预言机攻击。'),
+    formula:'Pᵢ = AES⁻¹_K(Cᵢ) ⊕ Cᵢ₋₁\n去掉 PKCS#7 填充',
+    cells:s10,dgBad:changed?Db.map((_,i)=>diffs[i]?'p'+Math.min(i,2):null).filter(Boolean):[],
+    aux:{type:'list',title:'逐块解密',items:Db.map((d,i)=>[`P${i}′${diffs[i]?`(${diffs[i]} 字节不同)`:''}`,hex(d)])},
+    rows:[['解密结果',show(Pout)],['被改变的字节',changed?BAD(`${changed} 个`):OK('0')],['是否报错',padOK?(changed?BAD('没有,CBC 无法发现篡改'):OK('无错误')):BAD('填充错误')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  rep:{plain:'pay 100 to aliceYELLOW SUBMARINEYELLOW SUBMARINEYELLOW SUBMARINE',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',pad:'pkcs7'},
+  nist:{plain:'6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710',pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',iv:'000102030405060708090a0b0c0d0e0f',pad:'none'}
+};
+const col=[100,220,340],cx=i=>col[i];
+const boxes={'iv':{x:-14,y:84,w:52,h:32,t:'IV',f:'--r-sd'}},circles={},edges={};
+for(let i=0;i<3;i++){
+  const x=cx(i),sub=['₀','₁','₂'][i];
+  boxes['p'+i]={x:x-40,y:20,w:80,h:32,t:d=>`${d?'P'+sub+'′':'P'+sub}${i===2?' …':''}`,f:'--r-msg'};
+  boxes['a'+i]={x:x-40,y:140,w:80,h:34,rx:17,t:d=>d?'AES⁻¹_K':'AES_K',f:'--surface-2'};
+  boxes['c'+i]={x:x-40,y:228,w:80,h:32,t:'C'+sub+(i===2?' …':''),f:'--fg',inv:1};
+  circles['x'+i]={x,y:100,r:11,xor:1};
+  edges['e-p'+i]={p:[[x,52],[x,89]],n0:1,n1:1,rev:1};
+  edges['e-x'+i+'a']={p:[[x,111],[x,140]],n0:1,n1:1,rev:1};
+  edges['e-a'+i+'c']={p:[[x,174],[x,228]],n0:1,n1:1,rev:1};
+  if(i>0)edges['e-ch'+i]={p:[[cx(i-1)+40,244],[cx(i-1)+60,244],[cx(i-1)+60,100],[x-11,100]],n0:1,n1:1};
+}
+edges['e-iv']={p:[[38,100],[89,100]],n0:1,n1:1};
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:['加密 · 密钥 K + IV','解密 · 密钥 K + IV'],
+  names:{m:'明文',sep:'PKCS#7 填充',em:'X₀ = P₀ ⊕ IV',ct:'密文',bad:'被改变的字节'},
+  order:['m','sep','em','ct','bad'],
+  labels:['分块','IV','⊕ IV','AES','链接','其余','对比 ECB','收到','解密 0','全部'],
+  lanes:[['加密',0,7],['解密',7,10]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,iv:$('iv').value,pad:$('pad').value,scn:$('scn').value}),
+  build,
+  watch:{change:['pmode','pad','scn'],input:['plain','key','iv']},
+  diagram:{
+    vb:'-20 0 420 300',boxes,circles,edges,
+    ann:[[12,132,'middle','随机'],[200,290,'middle','Cᵢ = AES_K(Pᵢ ⊕ Cᵢ₋₁)']],
+    map:[
+      {o:['p0','p1','p2']},
+      {o:['iv']},
+      {i:['p0','iv'],o:['e-p0','e-iv','x0']},
+      {i:['x0'],o:['e-x0a','a0','e-a0c','c0']},
+      {i:['p1','c0'],o:['e-p1','e-ch1','x1','e-x1a','a1','e-a1c','c1']},
+      {i:['p2','c1'],o:['e-p2','e-ch2','x2','e-x2a','a2','e-a2c','c2']},
+      {o:['c0','c1','c2']},
+      {o:['iv','c0','c1','c2']},
+      {i:['c0','iv'],o:['e-a0c','a0','e-x0a','x0','e-iv','e-p0','p0']},
+      {i:['c0','c1','c2','p0'],o:['e-a1c','a1','e-x1a','x1','e-ch1','e-p1','p1','e-a2c','a2','e-x2a','x2','e-ch2','e-p2','p2']}
+    ],
+    caption:d=>d?'<b>解密</b> · Pᵢ = AES⁻¹_K(Cᵢ) ⊕ Cᵢ₋₁。每块只依赖两个相邻的密文块,可以并行;C₋₁ = IV。'
+      :'<b>加密</b> · 每个明文块先和前一个密文块(第一块和 IV)异或,再用 AES 加密。只能顺序进行。'
+  }
+});
+$('reiv').addEventListener('click',()=>{$('iv').value=newIV();lab.rebuild();});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key','pad'])$(k).value=p[k];
+  if(p.iv)$('iv').value=p.iv;
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

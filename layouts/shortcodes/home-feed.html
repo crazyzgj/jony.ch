@@ -1,0 +1,58 @@
+{{- /*
+  首页博客流:左侧按 date 倒序列出最新文章,右侧是 Network Tools 与分类。
+  文章 = 当前语言 docs 下除 tools 之外的普通页面;新文章只要在 front matter 写上 date 就会自动出现。
+  英文版只会列出有英文版本的文章(中文文章翻译成 xxx.en.md 之后才出现)。
+  路径判断用 .Path(与语言无关),不用 RelPermalink(英文版带 /en/ 前缀)。
+  用法:{{< home-feed limit="10" >}}
+*/ -}}
+{{- $limit := int (.Get "limit" | default 10) -}}
+{{- $posts := slice -}}
+{{- range where site.RegularPages "Section" "docs" -}}
+  {{- if and (not (hasPrefix .Path "/docs/tools/")) (ne .Params.bookHidden true) -}}
+    {{- $posts = $posts | append . -}}
+  {{- end -}}
+{{- end -}}
+<div class="home-layout">
+  <section class="home-main" id="latest">
+    <h2 class="home-h">{{ i18n "home.latest" }}</h2>
+    {{- range first $limit (sort $posts "Date" "desc") }}
+    <article class="post-item">
+      <div class="post-meta">
+        {{- if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>{{ end }}
+        {{- with .Parent }}<a class="post-cat" href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}
+      </div>
+      <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+      <p>{{ with .Description }}{{ . }}{{ else }}{{ .Summary | replaceRE "<a [^>]*>#</a>" "" | replaceRE "</(h[1-6]|p|li)>" " · " | plainify | htmlUnescape | truncate 180 }}{{ end }}</p>
+      <a class="post-more" href="{{ .RelPermalink }}">{{ i18n "home.readMore" }}</a>
+    </article>
+    {{- else }}
+    <p>{{ i18n "home.noPosts" }}</p>
+    {{- end }}
+  </section>
+
+  <aside class="home-side">
+    {{- with site.GetPage "/docs/tools" }}
+    <div class="side-box tools-box">
+      <h3><a href="{{ .RelPermalink }}">{{ i18n "home.tools" }}</a></h3>
+      <p>{{ i18n "home.toolsDesc" }}</p>
+      <ul>
+        {{- range .Pages.ByWeight }}
+        <li><a href="{{ .RelPermalink }}">{{ if .Params.featured }}<strong>{{ .Title }}</strong>{{ else }}{{ .Title }}{{ end }}</a></li>
+        {{- end }}
+      </ul>
+    </div>
+    {{- end }}
+    {{- with site.GetPage "/docs" }}
+    <div class="side-box">
+      <h3>{{ i18n "home.categories" }}</h3>
+      <ul class="cat-list">
+        {{- range .Sections.ByWeight }}
+        {{- if ne .Path "/docs/tools" }}
+        <li><a href="{{ .RelPermalink }}">{{ .Title }}</a><span>{{ len .RegularPages }}</span></li>
+        {{- end }}
+        {{- end }}
+      </ul>
+    </div>
+    {{- end }}
+  </aside>
+</div>

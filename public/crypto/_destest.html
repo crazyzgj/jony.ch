@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><body style="font:18px monospace"><div id="out"></div><script>window.onerror=(m,src,l,c)=>{document.body.insertAdjacentText("beforeend","ERR "+m+" @"+src+":"+l+":"+c+" ; ")};</script>
+<script src="lab-common.js?v=des1"></script>
+<script>
+const {DES:D,hex,unhex,TE}=CryptoLab,out=[];
+const ok=(n,c)=>out.push(n+': '+(c?'PASS':'FAIL'));
+ok('S rows perm',D.S.every(s=>[0,1,2,3].every(r=>new Set(s.slice(16*r,16*r+16)).size===16)));
+ok('IP perm',new Set(D.IP).size===64);ok('P perm',new Set(D.P).size===32);
+ok('PC1 56 uniq no parity',new Set(D.PC1).size===56&&D.PC1.every(v=>v%8));
+ok('PC2 48 uniq in 1..56 w/o 9,18,22,25,35,38,43,54',new Set(D.PC2).size===48&&[9,18,22,25,35,38,43,54].every(v=>!D.PC2.includes(v)));
+ok('shift sum 28',D.SH.reduce((a,b)=>a+b)===28);
+const des=(k,p,d)=>hex(D.crypt(D.schedule(unhex(k)),unhex(p),d).out);
+ok('Grabbe 85e813540f0ab405',des('133457799bbcdff1','0123456789abcdef')==='85e813540f0ab405');
+ok('Grabbe K1 subkey',D.bh(D.schedule(unhex('133457799bbcdff1')).sub[0])==='1b02effc7072');
+ok('zero vector',des('0e329232ea6d0d73','8787878787878787')==='0000000000000000');
+ok('dec roundtrip',des('133457799bbcdff1','85e813540f0ab405',true)==='0123456789abcdef');
+const t=D.tdesKeys(unhex('0123456789abcdef23456789abcdef01456789abcdef0123'));
+const P=TE.encode('The qufck brown fox jump');let C='';for(let i=0;i<24;i+=8)C+=hex(D.tdesEnc(t,P.slice(i,i+8)).out);
+out.push('SP800-67: '+C);ok('SP800-67 ex',C==='a826fd8ce53b855fcce21c8112256fe668d5c05dd9b6b900');
+document.getElementById('out').innerHTML=out.join('<br>');
+</script>

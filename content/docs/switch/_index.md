@@ -2,6 +2,13 @@
 title: "Switch Technology"
 weight: 4
 bookCollapseSection: false
+sites:
+  matrix:
+    languages: ['**']
+cascade:
+  sites:
+    matrix:
+      languages: ['**']
 ---
 
 # Switch Technology

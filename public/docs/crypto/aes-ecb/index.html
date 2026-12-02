@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AES 分组密码的内部结构(状态矩阵、SubBytes、ShiftRows、MixColumns、AddRoundKey、密钥扩展)与 ECB 模式:每块独立加密、PKCS#7 填充,以及相同明文块暴露的问题,附交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/aes-ecb/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="AES_ECB">
+	<meta property="og:description" content="AES 分组密码的内部结构(状态矩阵、SubBytes、ShiftRows、MixColumns、AddRoundKey、密钥扩展)与 ECB 模式:每块独立加密、PKCS#7 填充,以及相同明文块暴露的问题,附交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-11-30T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-11-30T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="AES_ECB">
+	<meta itemprop="description" content="AES 分组密码的内部结构(状态矩阵、SubBytes、ShiftRows、MixColumns、AddRoundKey、密钥扩展)与 ECB 模式:每块独立加密、PKCS#7 填充,以及相同明文块暴露的问题,附交互实验台。">
+	<meta itemprop="datePublished" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="wordCount" content="423">
+
+<title>AES_ECB • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/docs/crypto/aes-ecb/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.2df3f5d512c3b69afae6bcc3c86f3c80e9b04b8c17246744e360308d15151147.js" integrity="sha256-LfP11RLDtpr65rzDyG88gOmwS4wXJGdE42AwjRUVEUc=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ecb/" class="active">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>AES_ECB</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-分组密码与工作模式">1. 分组密码与工作模式</a></li>
+    <li><a href="#2-aes-内部一个块是怎么加密的">2. AES 内部:一个块是怎么加密的</a></li>
+    <li><a href="#3-ecb-模式">3. ECB 模式</a></li>
+    <li><a href="#4-填充">4. 填充</a></li>
+    <li><a href="#5-ecb-的致命问题">5. ECB 的致命问题</a></li>
+    <li><a href="#6-交互实验台">6. 交互实验台</a></li>
+    <li><a href="#7-与其他模式对比">7. 与其他模式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="aes_ecb">AES_ECB<a class="anchor" href="#aes_ecb">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>AES_ECB</strong> 是以 ECB(Electronic Codebook,电子密码本)模式使用 AES。AES 标准见 <a href="https://csrc.nist.gov/pubs/fips/197/final">FIPS 197</a>,ECB 模式见 <a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A</a>。在 PKCS#11 里它对应机制 <code>CKM_AES_ECB</code>(不做填充,输入必须是 16 字节的整数倍),在 OpenSSL 里对应 <code>aes-128-ecb</code> 等。</p>
+</blockquote><p>前面的 RSA 都是<strong>非对称</strong>算法:公钥和私钥不同。AES 是<strong>对称</strong>算法:加密和解密用<strong>同一把密钥</strong>,速度比 RSA 快几个数量级,是实际加密大量数据的主力。</p>
+<h2 id="1-分组密码与工作模式">1. 分组密码与工作模式<a class="anchor" href="#1-%e5%88%86%e7%bb%84%e5%af%86%e7%a0%81%e4%b8%8e%e5%b7%a5%e4%bd%9c%e6%a8%a1%e5%bc%8f">#</a></h2>
+<p>AES 是<strong>分组密码</strong>:它只定义了如何用一把密钥把<strong>一个 16 字节的块</strong>变成另一个 16 字节的块。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>C = AES_K(P)       P、C 都是 16 字节;K 是 16 / 24 / 32 字节
+</span></span><span style="display:flex;"><span>P = AES⁻¹_K(C)</span></span></code></pre></div><p>要加密任意长度的数据,还需要一个<strong>工作模式</strong>来规定&quot;多个块怎么串起来&quot;。ECB 是最简单的模式,后面的 CBC、CTR、GCM 都是在它的基础上解决它的问题。</p>
+<table>
+	<thead>
+			<tr>
+					<th>版本</th>
+					<th>密钥长度</th>
+					<th>轮数 Nr</th>
+					<th>轮密钥数</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>AES-128</td>
+					<td>16 字节</td>
+					<td>10</td>
+					<td>11</td>
+			</tr>
+			<tr>
+					<td>AES-192</td>
+					<td>24 字节</td>
+					<td>12</td>
+					<td>13</td>
+			</tr>
+			<tr>
+					<td>AES-256</td>
+					<td>32 字节</td>
+					<td>14</td>
+					<td>15</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="2-aes-内部一个块是怎么加密的">2. AES 内部:一个块是怎么加密的<a class="anchor" href="#2-aes-%e5%86%85%e9%83%a8%e4%b8%80%e4%b8%aa%e5%9d%97%e6%98%af%e6%80%8e%e4%b9%88%e5%8a%a0%e5%af%86%e7%9a%84">#</a></h2>
+<p>AES 把 16 字节按<strong>列优先</strong>排成 4×4 的<strong>状态矩阵</strong>(第 0–3 字节是第一列),然后做:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>state = P ⊕ K₀                                   初始轮
+</span></span><span style="display:flex;"><span>for r = 1 … Nr−1:                                 中间轮
+</span></span><span style="display:flex;"><span>    SubBytes → ShiftRows → MixColumns → AddRoundKey(K_r)
+</span></span><span style="display:flex;"><span>SubBytes → ShiftRows → AddRoundKey(K_Nr)          最后一轮(没有 MixColumns)
+</span></span><span style="display:flex;"><span>C = state</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th>步骤</th>
+					<th>做什么</th>
+					<th>作用</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>SubBytes</strong></td>
+					<td>每个字节查 S-box 替换</td>
+					<td>唯一的非线性部分(混淆)。S-box = GF(2⁸) 求逆 + 仿射变换</td>
+			</tr>
+			<tr>
+					<td><strong>ShiftRows</strong></td>
+					<td>第 r 行循环左移 r 个字节</td>
+					<td>把一列的字节分散到不同的列</td>
+			</tr>
+			<tr>
+					<td><strong>MixColumns</strong></td>
+					<td>每列左乘固定矩阵 <code>[2 3 1 1; 1 2 3 1; 1 1 2 3; 3 1 1 2]</code></td>
+					<td>一列中任一字节变化影响整列(扩散)</td>
+			</tr>
+			<tr>
+					<td><strong>AddRoundKey</strong></td>
+					<td>和本轮的轮密钥逐字节异或</td>
+					<td>引入密钥;没有它前三步都是公开的固定变换</td>
+			</tr>
+	</tbody>
+</table>
+<p>ShiftRows 和 MixColumns 配合,两轮之后输入的每一位就会影响到状态的每一个字节。最后一轮去掉 MixColumns,是为了让解密的结构与加密对称。</p>
+<p><strong>密钥扩展</strong>把原始密钥展开成 Nr + 1 个 16 字节的轮密钥。每 Nk 个字做一次 <code>SubWord(RotWord(w)) ⊕ Rcon</code>,让每个轮密钥都和原始密钥非线性相关。</p>
+<p><strong>解密</strong>按相反顺序使用逆运算:InvShiftRows、InvSubBytes、AddRoundKey、InvMixColumns,轮密钥倒序使用。</p>
+<h2 id="3-ecb-模式">3. ECB 模式<a class="anchor" href="#3-ecb-%e6%a8%a1%e5%bc%8f">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:520px;height:auto" viewBox="0 0 520 170" role="img" aria-label="ECB 模式:每个明文块用同一把密钥独立加密" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="ea" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="30" y="10" width="100" height="30" rx="3" fill="#b9e5c6"/><rect x="210" y="10" width="100" height="30" rx="3" fill="#b9e5c6"/><rect x="390" y="10" width="100" height="30" rx="3" fill="#b9e5c6"/>
+    <rect x="30" y="60" width="100" height="36" rx="18" fill="#e1e8ea"/><rect x="210" y="60" width="100" height="36" rx="18" fill="#e1e8ea"/><rect x="390" y="60" width="100" height="36" rx="18" fill="#e1e8ea"/>
+    <rect x="30" y="120" width="100" height="30" rx="3" fill="#10201f"/><rect x="210" y="120" width="100" height="30" rx="3" fill="#10201f"/><rect x="390" y="120" width="100" height="30" rx="3" fill="#10201f"/>
+  </g>
+  <g font-size="13" text-anchor="middle">
+    <g fill="#10201f"><text x="80" y="30">P₀</text><text x="260" y="30">P₁</text><text x="440" y="30">P₂</text>
+    <text x="80" y="83">AES_K</text><text x="260" y="83">AES_K</text><text x="440" y="83">AES_K</text></g>
+    <g fill="#edf1f2"><text x="80" y="140">C₀</text><text x="260" y="140">C₁</text><text x="440" y="140">C₂</text></g>
+  </g>
+  <g stroke="#4a5b5c" stroke-width="1.4">
+    <path d="M80 40V58" marker-end="url(#ea)"/><path d="M260 40V58" marker-end="url(#ea)"/><path d="M440 40V58" marker-end="url(#ea)"/>
+    <path d="M80 96V118" marker-end="url(#ea)"/><path d="M260 96V118" marker-end="url(#ea)"/><path d="M440 96V118" marker-end="url(#ea)"/>
+  </g>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">ECB:每个块用同一把密钥独立加密,块与块之间没有任何联系</figcaption>
+</figure>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>加密:Cᵢ = AES_K(Pᵢ)
+</span></span><span style="display:flex;"><span>解密:Pᵢ = AES⁻¹_K(Cᵢ)</span></span></code></pre></div><p>优点是简单、可以并行、可以随机访问任意一块,单个密文块损坏只影响对应的一块。</p>
+<h2 id="4-填充">4. 填充<a class="anchor" href="#4-%e5%a1%ab%e5%85%85">#</a></h2>
+<p>ECB 和 CBC 只能处理 16 字节的整数倍。<code>CKM_AES_ECB</code> 本身<strong>不填充</strong>,由调用方保证长度;最常用的填充是 <strong>PKCS#7</strong>:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>补 n = 16 − (len mod 16) 个字节,每个字节的值都是 n     (n ∈ 1…16)
+</span></span><span style="display:flex;"><span>&#34;YELLOW SUBMARINE!&#34;(17 字节) → … ‖ 0f 0f … 0f(15 个 0f)
+</span></span><span style="display:flex;"><span>长度刚好是 16 的倍数时,补一整块 16 个 10</span></span></code></pre></div><p>最后一种情况看起来浪费,但它保证了解密方总能读取最后一个字节来确定填充长度,而不会把真实数据误当成填充。</p>
+<h2 id="5-ecb-的致命问题">5. ECB 的致命问题<a class="anchor" href="#5-ecb-%e7%9a%84%e8%87%b4%e5%91%bd%e9%97%ae%e9%a2%98">#</a></h2>
+<p>ECB 是<strong>确定性</strong>的,而且块与块独立,所以:<strong>相同的明文块,永远得到相同的密文块</strong>。</p>
+<ul>
+<li><strong>泄露结构</strong>:攻击者不需要密钥,就能看出哪些块的内容相同。著名的&quot;ECB 企鹅&quot;把一张图片用 ECB 加密后,轮廓依然清晰可见;实验台里的&quot;图案&quot;示例在 16 行数据中复现了同样的效果。</li>
+<li><strong>可以剪切拼接</strong>:攻击者可以调换、删除、重放密文块,解密方无法发现。例如把&quot;pay 100 to alice&quot;所在的块换成另一条消息里的同位置块。</li>
+<li><strong>没有完整性保护</strong>:单块被改,只是那一块解出乱码,不会报错。</li>
+</ul>
+<p>因此,<strong>ECB 不应该用于加密超过一个块的数据</strong>。它唯一合理的用途是加密单个随机块,例如密钥包装算法的内部步骤,或者作为实现其他模式的底层原语(CTR、GCM 内部都是&quot;用 ECB 加密计数器块&quot;)。</p>
+<h2 id="6-交互实验台">6. 交互实验台<a class="anchor" href="#6-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台分三段:前 9 步拆开 AES 加密第 0 块的全过程(4×4 状态矩阵会在右侧逐步显示),第 10–11 步是 ECB 模式,第 12 步是解密。右边 256 字节数据块的<strong>每一行就是一个 AES 块</strong>。</p>
+<p>可以试试:</p>
+<ul>
+<li>默认明文里 &ldquo;YELLOW SUBMARINE&rdquo; 出现了 3 次,第 11 步中 C₀ = C₂ = C₃,同色显示</li>
+<li>「示例 → 图案明文」:16 行 ASCII 图案,加密后相同的行依然相同,图形轮廓在密文里清晰可见</li>
+<li>「示例 → FIPS-197 测试向量」:密文应为 <code>69c4e0d86a7b0430d8cdb78070b4c55a</code></li>
+<li>把密钥改成 48 或 64 个十六进制字符,切换到 AES-192 / AES-256,轮数变为 12 / 14</li>
+<li>明文刚好 64 字节时,PKCS#7 仍会补一整块 16 个 <code>10</code></li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-ecb-lab.html" title="AES_ECB 实验台" loading="lazy"></iframe>
+<p><a href="/crypto/aes-ecb-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="7-与其他模式对比">7. 与其他模式对比<a class="anchor" href="#7-%e4%b8%8e%e5%85%b6%e4%bb%96%e6%a8%a1%e5%bc%8f%e5%af%b9%e6%af%94">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>模式</th>
+					<th>相同明文块 → 相同密文块</th>
+					<th>需要 IV / nonce</th>
+					<th>可并行加密</th>
+					<th>完整性保护</th>
+					<th>PKCS#11 机制</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>ECB</strong></td>
+					<td><strong>是</strong></td>
+					<td>否</td>
+					<td>是</td>
+					<td>否</td>
+					<td><code>CKM_AES_ECB</code></td>
+			</tr>
+			<tr>
+					<td><a href="../aes-cbc/">CBC</a></td>
+					<td>否</td>
+					<td>随机 IV</td>
+					<td>否</td>
+					<td>否</td>
+					<td><code>CKM_AES_CBC</code>、<code>CKM_AES_CBC_PAD</code></td>
+			</tr>
+			<tr>
+					<td><a href="../aes-cfb/">CFB</a></td>
+					<td>否</td>
+					<td>随机 IV</td>
+					<td>否</td>
+					<td>否</td>
+					<td><code>CKM_AES_CFB128</code>、<code>CKM_AES_CFB8</code></td>
+			</tr>
+			<tr>
+					<td><a href="../aes-ofb/">OFB</a></td>
+					<td>否</td>
+					<td>唯一 IV</td>
+					<td>否</td>
+					<td>否</td>
+					<td><code>CKM_AES_OFB</code></td>
+			</tr>
+			<tr>
+					<td><a href="../aes-ctr/">CTR</a></td>
+					<td>否</td>
+					<td>唯一 nonce</td>
+					<td>是</td>
+					<td>否</td>
+					<td><code>CKM_AES_CTR</code></td>
+			</tr>
+			<tr>
+					<td><a href="../aes-gcm/">GCM</a></td>
+					<td>否</td>
+					<td>唯一 nonce</td>
+					<td>是</td>
+					<td><strong>是</strong></td>
+					<td><code>CKM_AES_GCM</code></td>
+			</tr>
+	</tbody>
+</table>
+<p>新系统加密数据时,首选带认证的模式(GCM 或 ChaCha20-Poly1305)。</p>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/fips/197/final">FIPS 197 — Advanced Encryption Standard (AES)</a>,附录 C 为测试向量</li>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A — Recommendation for Block Cipher Modes of Operation</a>,附录 F.1 为 ECB 测试向量</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc5652#section-6.3">RFC 5652 §6.3 — PKCS#7 / CMS 填充</a></li>
+<li>J. Daemen, V. Rijmen. <em>The Design of Rijndael</em>. Springer, 2002</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/mgf1/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>MGF1</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/crypto/aes-cbc/" class="flex align-center">
+        <span>AES_CBC</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-分组密码与工作模式">1. 分组密码与工作模式</a></li>
+    <li><a href="#2-aes-内部一个块是怎么加密的">2. AES 内部:一个块是怎么加密的</a></li>
+    <li><a href="#3-ecb-模式">3. ECB 模式</a></li>
+    <li><a href="#4-填充">4. 填充</a></li>
+    <li><a href="#5-ecb-的致命问题">5. ECB 的致命问题</a></li>
+    <li><a href="#6-交互实验台">6. 交互实验台</a></li>
+    <li><a href="#7-与其他模式对比">7. 与其他模式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

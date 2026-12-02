@@ -2,6 +2,13 @@
 title: "Huawei SD-WAN"
 weight: 1
 bookCollapseSection: false
+sites:
+  matrix:
+    languages: ['**']
+cascade:
+  sites:
+    matrix:
+      languages: ['**']
 ---
 
 # Huawei SD-WAN Series

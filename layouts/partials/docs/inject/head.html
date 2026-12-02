@@ -2,3 +2,33 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+{{- /* 宽屏:front matter 里设置 bookWide: true(可用 cascade 作用到整个栏目) */}}
+{{- if .Params.bookWide }}
+<style>.container { max-width: 120rem; }</style>
+{{- end }}
+{{- /* ---------- 双语 ----------
+  (hreflang 由主题的 html-head 输出)
+  1. 用户点过语言切换后,把选择记在 localStorage(site-lang);
+  2. 首页:没有记住的选择时,按浏览器/系统语言跳到对应语言的首页(zh* → 中文,其他 → English)。
+     只在首页跳转,直接打开文章链接时不会被跳走。 */}}
+{{- if hugo.IsMultilingual }}
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+  {{- if .IsHome }}
+  var homes = { {{- range $i, $t := .AllTranslations }}{{ if $i }}, {{ end }}{{ $t.Language.Lang }}: {{ $t.RelPermalink }}{{ end -}} };
+  var cur = {{ .Language.Lang }}, want = null;
+  try { want = localStorage.getItem(KEY); } catch (_) {}
+  if (!want || !homes[want]) {
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+    want = String(langs[0] || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+  }
+  if (want !== cur && homes[want]) location.replace(homes[want] + location.hash);
+  {{- end }}
+})();
+</script>
+{{- end }}

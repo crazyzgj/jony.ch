@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="3DES(TDEA)的 ECB 模式:DES 的 Feistel 结构、F 函数与 S 盒、子密钥生成;3DES 为什么是加密-解密-加密、为什么不是 2DES(中间相遇攻击),双密钥与三密钥的区别,64 位分组带来的 Sweet32 问题与退役时间表,附交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/des3-ecb/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="DES3_ECB">
+	<meta property="og:description" content="3DES(TDEA)的 ECB 模式:DES 的 Feistel 结构、F 函数与 S 盒、子密钥生成;3DES 为什么是加密-解密-加密、为什么不是 2DES(中间相遇攻击),双密钥与三密钥的区别,64 位分组带来的 Sweet32 问题与退役时间表,附交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-12-01T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-12-01T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="DES3_ECB">
+	<meta itemprop="description" content="3DES(TDEA)的 ECB 模式:DES 的 Feistel 结构、F 函数与 S 盒、子密钥生成;3DES 为什么是加密-解密-加密、为什么不是 2DES(中间相遇攻击),双密钥与三密钥的区别,64 位分组带来的 Sweet32 问题与退役时间表,附交互实验台。">
+	<meta itemprop="datePublished" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="wordCount" content="622">
+
+<title>DES3_ECB • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/docs/crypto/des3-ecb/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.2df3f5d512c3b69afae6bcc3c86f3c80e9b04b8c17246744e360308d15151147.js" integrity="sha256-LfP11RLDtpr65rzDyG88gOmwS4wXJGdE42AwjRUVEUc=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/des3-ecb/" class="active">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>DES3_ECB</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-des16-轮-feistel">1. DES:16 轮 Feistel</a></li>
+    <li><a href="#2-3des为什么是加密-解密-加密">2. 3DES:为什么是&quot;加密-解密-加密&quot;</a></li>
+    <li><a href="#3-ecb-模式">3. ECB 模式</a></li>
+    <li><a href="#4-64-位分组的问题与退役">4. 64 位分组的问题与退役</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-与-aes-对比">6. 与 AES 对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="des3_ecb">DES3_ECB<a class="anchor" href="#des3_ecb">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>DES3_ECB</strong> 是以 ECB 模式使用 3DES(Triple DES,标准名称 TDEA),定义见 <a href="https://csrc.nist.gov/pubs/sp/800/67/r2/final">NIST SP 800-67</a>;DES 本身定义在 FIPS 46-3。在 PKCS#11 里对应机制 <code>CKM_DES3_ECB</code>,密钥类型是 <code>CKK_DES3</code>(24 字节)或 <code>CKK_DES2</code>(16 字节),机制本身不做填充;在 OpenSSL 里对应 <code>des-ede3-ecb</code>(三密钥)和 <code>des-ede-ecb</code>(双密钥)。</p>
+</blockquote><p>DES 是 1977 年发布的数据加密标准,在 AES 出现之前统治了二十多年,至今仍大量存在于金融支付(PIN 加密、EMV 卡片)、老旧 HSM 和遗留系统中。它的 56 位密钥早已能被穷举,3DES 就是&quot;把 DES 做三次&quot;来延长它的寿命。</p>
+<h2 id="1-des16-轮-feistel">1. DES:16 轮 Feistel<a class="anchor" href="#1-des16-%e8%bd%ae-feistel">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:620px;height:auto" viewBox="0 0 620 300" role="img" aria-label="DES 的一轮 Feistel 结构,以及 3DES 的加密-解密-加密" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="da" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="20" y="10" width="260" height="28" rx="3" fill="#e1e8ea"/>
+    <rect x="20" y="60" width="100" height="28" rx="3" fill="#ffffff"/><rect x="180" y="60" width="100" height="28" rx="3" fill="#ffffff"/>
+    <rect x="180" y="110" width="100" height="28" rx="3" fill="#b7d3f3"/>
+    <rect x="20" y="190" width="100" height="28" rx="3" fill="#ffffff"/><rect x="180" y="190" width="100" height="28" rx="3" fill="#ffffff"/>
+    <rect x="20" y="258" width="260" height="28" rx="3" fill="#e1e8ea"/>
+    <rect x="430" y="10" width="140" height="28" rx="3" fill="#b9e5c6"/>
+    <rect x="430" y="64" width="140" height="28" rx="14" fill="#e1e8ea"/><rect x="430" y="118" width="140" height="28" rx="14" fill="#e1e8ea"/><rect x="430" y="172" width="140" height="28" rx="14" fill="#e1e8ea"/>
+    <rect x="430" y="226" width="140" height="28" rx="3" fill="#10201f"/>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#10201f">
+    <text x="150" y="28">IP 初始置换</text>
+    <text x="70" y="78">Lᵢ₋₁</text><text x="230" y="78">Rᵢ₋₁</text><text x="230" y="128">F(R, kᵢ)</text>
+    <text x="70" y="208">Lᵢ</text><text x="230" y="208">Rᵢ</text><text x="150" y="276">交换 + IP⁻¹</text>
+    <text x="500" y="28">明文块(8 字节)</text>
+    <text x="500" y="82">E_K1 加密</text><text x="500" y="136">D_K2 解密</text><text x="500" y="190">E_K3 加密</text>
+  </g>
+  <text x="500" y="244" font-size="12" text-anchor="middle" fill="#edf1f2">密文块</text>
+  <g font-size="11" fill="#4a5b5c"><text x="150" y="245" text-anchor="middle">× 16 轮</text><text x="500" y="290" text-anchor="middle">3DES:每个方框都是完整的 DES</text></g>
+  <g stroke="#4a5b5c" stroke-width="1.3" fill="none">
+    <path d="M70 38V58" marker-end="url(#da)"/><path d="M230 38V58" marker-end="url(#da)"/>
+    <path d="M215 88V108" marker-end="url(#da)"/>
+    <path d="M70 88V113" marker-end="url(#da)"/><path d="M180 124H82" marker-end="url(#da)"/>
+    <path d="M70 136V150L230 172V188" marker-end="url(#da)"/>
+    <path d="M260 88V96H292V156L70 172V188" marker-end="url(#da)"/>
+    <path d="M70 218V256" marker-end="url(#da)"/><path d="M230 218V256" marker-end="url(#da)"/>
+    <path d="M500 38V62" marker-end="url(#da)"/><path d="M500 92V116" marker-end="url(#da)"/><path d="M500 146V170" marker-end="url(#da)"/><path d="M500 200V224" marker-end="url(#da)"/>
+  </g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="70" cy="124" r="11"/></g>
+  <path d="M59 124h22M70 113v22" stroke="#b3261e"/>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">左:DES 的一轮 Feistel,Lᵢ = Rᵢ₋₁,Rᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, kᵢ)。右:3DES 把整个 DES 做三次</figcaption>
+</figure>
+<p>DES 的分组是 <strong>64 位(8 字节)</strong>,密钥 64 位,其中每个字节的最低位是奇校验位,实际只有 <strong>56 位</strong>参与运算。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L₀‖R₀ = IP(P)
+</span></span><span style="display:flex;"><span>第 i 轮:Lᵢ = Rᵢ₋₁,Rᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, kᵢ)(i = 1 … 16)
+</span></span><span style="display:flex;"><span>C = IP⁻¹(R₁₆ ‖ L₁₆)</span></span></code></pre></div><p><strong>F 函数</strong>把 32 位的 R 和 48 位的子密钥混合,输出 32 位:</p>
+<ol>
+<li><strong>E 扩展</strong>:32 → 48 位。每 4 位一组,左右各借相邻组的 1 位,变成 6 位。</li>
+<li><strong>与子密钥异或</strong>:48 位。</li>
+<li><strong>S 盒</strong>:分成 8 组 6 位,分别查 S₁…S₈。每组的第 1、6 位选行(0–3),中间 4 位选列(0–15),输出 4 位,共 32 位。S 盒是 DES 唯一的非线性部分,当年设计时就考虑了抵抗差分密码分析(这一点直到 1990 年才被公开学界发现)。</li>
+<li><strong>P 置换</strong>:打乱 32 位的位置,让每个 S 盒的输出在下一轮进入不同的 S 盒。</li>
+</ol>
+<p><strong>子密钥</strong>:PC-1 从 64 位密钥中选出 56 位(丢掉校验位),分成 C、D 两半各 28 位;每轮各循环左移 1 或 2 位(16 轮共 28 位,正好转一圈),再用 PC-2 选出 48 位作为子密钥 kᵢ。</p>
+<p><strong>Feistel 结构的好处</strong>:F 函数不需要可逆。解密时用完全相同的结构,只把子密钥从 k₁₆ 倒着用到 k₁,就能逐轮还原。所以 DES 的加密和解密是同一套电路,这和 AES 需要单独的逆运算(InvSubBytes、InvMixColumns)不同。</p>
+<h2 id="2-3des为什么是加密-解密-加密">2. 3DES:为什么是&quot;加密-解密-加密&quot;<a class="anchor" href="#2-3des%e4%b8%ba%e4%bb%80%e4%b9%88%e6%98%af%e5%8a%a0%e5%af%86-%e8%a7%a3%e5%af%86-%e5%8a%a0%e5%af%86">#</a></h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>加密:C = E_K3( D_K2( E_K1(P) ) )
+</span></span><span style="display:flex;"><span>解密:P = D_K1( E_K2( D_K3(C) ) )</span></span></code></pre></div><p><strong>为什么中间是解密?</strong> 为了向下兼容。令 K1 = K2 = K3,前两步互相抵消,3DES 就退化成单 DES,支持 3DES 的设备可以和只支持 DES 的老设备互通。实验台的「K1 = K2 = K3」示例里,3DES 的输出和单 DES 完全相同。</p>
+<p><strong>为什么不是做两次(2DES)?</strong> 因为<strong>中间相遇攻击</strong>(meet-in-the-middle)。对 <code>C = E_K2(E_K1(P))</code>,攻击者拿到一组明文-密文对后:</p>
+<ol>
+<li>用所有 2⁵⁶ 个 K1 计算 E_K1(P),存进表;</li>
+<li>用所有 2⁵⁶ 个 K2 计算 D_K2(C),在表里查找;</li>
+<li>对上的 (K1, K2) 就是候选密钥。</li>
+</ol>
+<p>总共约 2⁵⁷ 次运算,只比单 DES 多一位。同样的攻击用在三次 DES 上,至少要 2¹¹² 次,这就是三密钥 3DES 的有效强度是 <strong>112 位</strong>而不是 168 位的原因。</p>
+<table>
+	<thead>
+			<tr>
+					<th>密钥选项</th>
+					<th>密钥长度</th>
+					<th>名义长度</th>
+					<th>NIST 评估的安全强度</th>
+					<th>PKCS#11</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>三密钥(K1、K2、K3 互不相同)</td>
+					<td>24 字节</td>
+					<td>168 位</td>
+					<td>112 位</td>
+					<td><code>CKK_DES3</code></td>
+			</tr>
+			<tr>
+					<td>双密钥(K3 = K1)</td>
+					<td>16 字节</td>
+					<td>112 位</td>
+					<td>80 位(已不允许使用)</td>
+					<td><code>CKK_DES2</code></td>
+			</tr>
+			<tr>
+					<td>单密钥(K1 = K2 = K3)</td>
+					<td>8 字节</td>
+					<td>56 位</td>
+					<td>等于单 DES</td>
+					<td><code>CKK_DES</code></td>
+			</tr>
+	</tbody>
+</table>
+<p>DES 还有 4 个<strong>弱密钥</strong>(如 <code>0101010101010101</code>),用它们加密两次会还原明文;以及 6 对半弱密钥。正规的密钥生成会排除它们。</p>
+<h2 id="3-ecb-模式">3. ECB 模式<a class="anchor" href="#3-ecb-%e6%a8%a1%e5%bc%8f">#</a></h2>
+<p><code>CKM_DES3_ECB</code> 用同一把 3DES 密钥把每个 8 字节块独立加密,和 <a href="../aes-ecb/">AES_ECB</a> 的问题完全一样:<strong>相同的明文块得到相同的密文块</strong>。而且 DES 的块只有 8 字节,重复更容易出现:一个 8 字节的字段、一串空格、全零的数据都会直接暴露。</p>
+<p>ECB 在 DES 时代主要的合理用途是加密单个块的随机数据,例如:</p>
+<ul>
+<li>用密钥加密密钥(KEK)包装另一把 DES 密钥;</li>
+<li>金融行业的 PIN block(ISO 9564)本身就是一个 8 字节块;</li>
+<li>计算密钥校验值 KCV:用密钥 ECB 加密 8 字节全零块,取前 3 字节。</li>
+</ul>
+<p>加密多块数据时,应该使用 CBC 等其他模式,或者直接换成 AES。</p>
+<h2 id="4-64-位分组的问题与退役">4. 64 位分组的问题与退役<a class="anchor" href="#4-64-%e4%bd%8d%e5%88%86%e7%bb%84%e7%9a%84%e9%97%ae%e9%a2%98%e4%b8%8e%e9%80%80%e5%bd%b9">#</a></h2>
+<p>即使三密钥 3DES 的密钥足够长,<strong>64 位的分组</strong>本身也已经不够了。根据生日悖论,同一把密钥加密约 2³² 个块(32 GB)后,就很可能出现两个相同的密文块;在 CBC 模式下,这会泄露对应两个明文块的异或。2016 年的 <strong>Sweet32</strong> 攻击利用这一点,从长时间运行的 HTTPS(3DES-CBC)连接中恢复出了 cookie。</p>
+<p>NIST 的时间表:</p>
+<ul>
+<li>SP 800-67 Rev.2(2017):同一把 3DES 密钥最多只能加密 <strong>2²⁰ 个块</strong>(8 MB);</li>
+<li>双密钥 3DES 在 2015 年之后已不允许用于加密;</li>
+<li>SP 800-131A Rev.2:<strong>2023 年底之后,3DES 不再允许用于加密</strong>,只允许解密历史数据。</li>
+</ul>
+<p>新系统应使用 <a href="../aes-ecb/">AES</a>。</p>
+<h2 id="5-交互实验台">5. 交互实验台<a class="anchor" href="#5-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台把 DES3_ECB 拆成 12 步:前 8 步是 DES 加密一个块(分块、密钥、子密钥、IP、F 函数、Feistel、16 轮、IP⁻¹),即 3DES 的第一步 E_K1;第 9 步把 DES 做三次;第 10–11 步是 ECB 模式;第 12 步是解密。右边 256 字节数据块的每一行是 2 个 DES 块。</p>
+<p>可以试试:</p>
+<ul>
+<li>第 5 步:看 F 函数里 E 扩展、异或、8 个 S 盒查表和 P 置换的每一个中间值</li>
+<li>第 11 步:默认明文里 &ldquo;ATTACK!!&rdquo; 出现了 3 次,密文 C₀ = C₂ = C₃</li>
+<li>「示例 → NIST SP 800-67」:明文 &ldquo;The qufck brown fox jump&rdquo;,密文应为 <code>a826fd8ce53b855f cce21c8112256fe6 68d5c05dd9b6b900</code></li>
+<li>「示例 → K1 = K2 = K3」:使用经典的 DES 教学例子(密钥 <code>133457799bbcdff1</code>,明文 <code>0123456789abcdef</code>),第 8 步 E_K1 的结果 <code>85e813540f0ab405</code>,第 9 步 3DES 的结果和它完全相同</li>
+<li>「示例 → 双密钥」:16 字节密钥,K3 自动等于 K1</li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/des3-ecb-lab.html" title="DES3_ECB 实验台" loading="lazy"></iframe>
+<p><a href="/crypto/des3-ecb-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="6-与-aes-对比">6. 与 AES 对比<a class="anchor" href="#6-%e4%b8%8e-aes-%e5%af%b9%e6%af%94">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>DES</th>
+					<th>3DES</th>
+					<th>AES</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>分组长度</td>
+					<td>64 位</td>
+					<td>64 位</td>
+					<td>128 位</td>
+			</tr>
+			<tr>
+					<td>密钥长度</td>
+					<td>56 位</td>
+					<td>112 / 168 位</td>
+					<td>128 / 192 / 256 位</td>
+			</tr>
+			<tr>
+					<td>有效安全强度</td>
+					<td>56 位(可穷举)</td>
+					<td>80 / 112 位</td>
+					<td>128 位以上</td>
+			</tr>
+			<tr>
+					<td>结构</td>
+					<td>16 轮 Feistel</td>
+					<td>3 × 16 轮 Feistel</td>
+					<td>10–14 轮 SPN</td>
+			</tr>
+			<tr>
+					<td>解密</td>
+					<td>同一结构,子密钥倒序</td>
+					<td>同左</td>
+					<td>需要逆运算</td>
+			</tr>
+			<tr>
+					<td>相对速度</td>
+					<td>慢</td>
+					<td>很慢(DES 的 3 倍)</td>
+					<td>快(有 AES-NI 硬件指令)</td>
+			</tr>
+			<tr>
+					<td>现状</td>
+					<td>已破解</td>
+					<td>2023 年后禁止用于加密</td>
+					<td>推荐</td>
+			</tr>
+			<tr>
+					<td>PKCS#11 ECB 机制</td>
+					<td><code>CKM_DES_ECB</code></td>
+					<td><code>CKM_DES3_ECB</code></td>
+					<td><code>CKM_AES_ECB</code></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/67/r2/final">NIST SP 800-67 Rev.2 — Recommendation for the Triple Data Encryption Algorithm (TDEA) Block Cipher</a>(含三密钥示例)</li>
+<li>FIPS 46-3 — Data Encryption Standard (DES)(已撤销)</li>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/131/a/r2/final">NIST SP 800-131A Rev.2 — Transitioning the Use of Cryptographic Algorithms and Key Lengths</a></li>
+<li>K. Bhargavan, G. Leurent. <em>On the Practical (In-)Security of 64-bit Block Ciphers</em>(Sweet32),ACM CCS 2016</li>
+<li>W. Diffie, M. Hellman. <em>Exhaustive Cryptanalysis of the NBS Data Encryption Standard</em>,1977</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/aes-gcm/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_GCM</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/tools/" class="flex align-center">
+        <span>Network Tools</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-des16-轮-feistel">1. DES:16 轮 Feistel</a></li>
+    <li><a href="#2-3des为什么是加密-解密-加密">2. 3DES:为什么是&quot;加密-解密-加密&quot;</a></li>
+    <li><a href="#3-ecb-模式">3. ECB 模式</a></li>
+    <li><a href="#4-64-位分组的问题与退役">4. 64 位分组的问题与退役</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-与-aes-对比">6. 与 AES 对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

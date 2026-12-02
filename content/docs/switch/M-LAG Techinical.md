@@ -1,6 +1,7 @@
 ---
 title: "M-LAG Techinical"
 weight: 4
+date: 2026-10-08
 bookCollapseSection: false
 ---
 

@@ -1,7 +1,27 @@
 baseURL = "https://jony.ch/"
-locale = 'en-us'
 title = 'Jony Network Lab'
 theme = 'book'
+
+# 双语:中文(个人版,包含全部内容)在根路径,英文在 /en/。
+# - 不带语言后缀的文件(xxx.md)默认是中文页面,只出现在中文版;
+# - 翻译成英文后另存为 xxx.en.md,英文版才会出现这一页;
+# - 本身就是英文、希望两个版本都显示的页面/栏目,在 front matter 里加
+#     sites: { matrix: { languages: ['**'] } }
+#   (栏目用 cascade 作用到下面所有页面,见 docs/tools/_index.md 等)。
+defaultContentLanguage = 'zh'
+defaultContentLanguageInSubdir = false
+
+[languages.zh]
+  weight = 1
+  label = '中文'
+  locale = 'zh-CN'
+  title = 'Jony Network Lab'
+
+[languages.en]
+  weight = 2
+  label = 'English'
+  locale = 'en-US'
+  title = 'Jony Network Lab'
 
 [params]
   BookLogo = '/logo.svg'
@@ -11,7 +31,8 @@ theme = 'book'
   BookSearch = true
   BookTheme = 'light'
   BookFavicon = '/logo.svg'
+  # 页面没有另一种语言的版本时,语言菜单跳到那个语言的首页
+  BookTranslatedOnly = false
 
 [markup.goldmark.renderer]
   unsafe = true
-

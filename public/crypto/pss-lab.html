@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHA1_RSA_PKCS_PSS 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>SHA1_RSA_PKCS_PSS 实验台</h1>
+    <p class="lead">RSA-PSS 签名:先用 SHA-1 对消息求哈希,加入随机 salt 编码成 256 字节的 EM,再用<b>私钥</b>签名;验证方用<b>公钥</b>还原 EM,重新计算哈希并比较。页面里的哈希、掩码和模幂都是当场算出来的真实结果。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">要签名的消息</label>
+      <input type="text" id="plain" value="pay 100 to alice" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="slen">salt 长度 sLen</label>
+      <select id="slen"><option value="20" selected>20 字节(= hLen)</option><option value="0">0 字节(确定性)</option></select>
+    </div>
+    <div class="field">
+      <label for="scn">验证时的条件</label>
+      <select id="scn">
+        <option value="ok" selected>一切正常</option>
+        <option value="msg">消息被改动(末尾加 "!")</option>
+        <option value="sig">签名被改动 1 bit</option>
+      </select>
+    </div>
+    <div class="field">
+      <span class="lab">salt 随机数</span>
+      <div class="seedrow">
+        <label class="chk"><input type="checkbox" id="fixseed">固定</label>
+        <button type="button" class="btn" id="reseed">换一个</button>
+      </div>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,cat,eq,b1,xor,X,T,OK,BAD,blank,put,fillAll}=L;
+const HS=L.HASH['SHA-1'],hLen=HS.len;
+let pool=L.randPool(64,false);
+
+function build(o){
+  const sLen=o.sLen,emLen=K,dbLen=emLen-hLen-1,psLen=emLen-sLen-hLen-2,sAt=dbLen-sLen;
+  const M=TE.encode(o.plain),mHash=HS.fn(M);
+  const cap=`${M.length} 字节(先求哈希,长度不限)`;
+  const salt=o.pool.slice(0,sLen),pad1=new Uint8Array(8);
+  const Mp=cat(pad1,mHash,salt),H=HS.fn(Mp);
+  const DB=cat(new Uint8Array(psLen),b1(1),salt);
+  const G=L.mgf1(HS,H,dbLen),dbMask=G.out,maskedDB=xor(DB,dbMask);
+  const top=maskedDB[0];maskedDB[0]&=0x7f;
+  const EM=cat(maskedDB,H,b1(0xbc));
+  const crt=L.rsaPrivateCRT(L.b2n(EM)),sig=L.n2b(crt.m,K);
+
+  // 传输 + 验证
+  let sent=sig,tam=null;
+  if(o.scn==='sig'){tam=L.tamperLast(sig);sent=tam.sent;}
+  const vText=o.scn==='msg'?o.plain+'!':o.plain,Mv=TE.encode(vText);
+  const EM2=L.rsaPublic(sent);
+  const bcOK=EM2[K-1]===0xbc,topOK=(EM2[0]&0x80)===0;
+  const mdb2=EM2.slice(0,dbLen),H2=EM2.slice(dbLen,dbLen+hLen);
+  const dbMask2=L.mgf1(HS,H2,dbLen).out,DB2=xor(mdb2,dbMask2);DB2[0]&=0x7f;
+  let psOK=true;for(let i=0;i<psLen;i++)if(DB2[i]!==0){psOK=false;break;}
+  const oneOK=DB2[psLen]===1,salt2=DB2.slice(sAt);
+  const mHash2=HS.fn(Mv),Mp2=cat(pad1,mHash2,salt2),Hp=HS.fn(Mp2),hOK=eq(Hp,H2);
+  const valid=bcOK&&topOK&&psOK&&oneOK&&hOK;
+  const txt=s=>s===''?'(空)':s;
+
+  // 数据块各步状态
+  const mpCells=(mh,sl)=>put(put(put(blank(),0,pad1,'z'),8,mh,'m'),28,sl,'sd');
+  const s1=blank();
+  const s2=put(s1,sAt,salt,'sd');
+  const s4=put(s2,dbLen,H,'lh');
+  const s5=put(put(s4,0,new Uint8Array(psLen),'zp'),psLen,b1(1),'sep');
+  const s7=put(s5,0,maskedDB,'mdb');
+  const s8=put(s7,K-1,b1(0xbc),'bc');
+  const s9=fillAll(sig,'ct');
+  const s10prev=fillAll(sent,'ct');if(tam)s10prev[K-1]={v:sent[K-1],r:'bad'};
+  const s10=fillAll(EM2,'em');
+  const s11=put(put(s10,K-1,b1(EM2[K-1]),bcOK?'bc':'bad'),0,b1(EM2[0]),topOK?'mdb':'bad');
+  const s12=put(put(s11,0,DB2,'em'),dbLen,H2,'lh');
+  let s13=put(s12,0,DB2.slice(0,psLen),psOK?'zp':'bad');
+  s13=put(s13,psLen,DB2.slice(psLen,psLen+1),oneOK?'sep':'bad');
+  s13=put(s13,sAt,salt2,'sd');
+  const s15=put(s13.map(c=>({v:c.v,r:'dim'})),dbLen,H2,hOK?'lh':'bad');
+  const DBR=[[0,dbLen]],HR=[[dbLen,dbLen+hLen]];
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1},x));
+  add({lb:'mHash',title:'mHash = SHA-1(M)',phase:'enc',
+    desc:`签名从不直接处理消息本身,而是先求哈希:不论消息多长,都压缩成 ${hLen} 字节的 mHash。这就是机制名里 "SHA1_" 的含义。右边的 256 字节数据块是即将生成的 EM,现在还是空的。`,
+    formula:`mHash = SHA-1(M),共 ${hLen} 字节`,
+    cells:s1,rows:[['消息',T(txt(o.plain))],['M',X(M)],['mHash',X(mHash)]]});
+  add({lb:'salt',title:`salt:${sLen} 字节随机数`,phase:'enc',
+    desc:sLen?`取 ${sLen} 字节随机 salt。PSS 的"概率"就来自这里:同一条消息每次签名都得到不同的签名值。salt 最终会被藏在 EM 的 DB 末尾,验证方从签名里把它还原出来。`
+      :'sLen = 0 时没有 salt,PSS 退化为确定性签名:同一条消息每次签名结果都相同,安全证明也会变弱。',
+    formula:`salt ← 随机 ${sLen} 字节(常用 sLen = hLen = ${hLen})`,
+    cells:s2,tg:sLen?[[sAt,dbLen]]:null,rows:[['salt',X(salt)],['长度',T(`${sLen} 字节`)]]});
+  add({lb:'M′',title:'M′ = 00×8 ‖ mHash ‖ salt',phase:'enc',
+    desc:`把 8 个 00、mHash 和 salt 拼成 ${Mp.length} 字节的 M′。右边小网格就是 M′ 的字节布局。8 个 00 是固定前缀(padding₁)。`,
+    formula:`M′ = 00 00 00 00 00 00 00 00 ‖ mHash(${hLen}) ‖ salt(${sLen})\n   = ${Mp.length} 字节`,
+    cells:s2,aux:{type:'mask',title:'M′ 的字节布局',cells:mpCells(mHash,salt)},rows:[['M′',X(Mp)]]});
+  add({lb:'H',title:'H = SHA-1(M′)',phase:'enc',
+    desc:`对 M′ 再求一次哈希,得到 ${hLen} 字节的 H。H 同时绑定了消息和 salt,它会原样放进 EM 的倒数第 ${hLen+1} 到倒数第 2 个字节。`,
+    formula:'H = SHA-1(M′)',
+    cells:s4,tg:HR,rows:[['H',X(H)]]});
+  add({lb:'DB',title:'DB = PS ‖ 01 ‖ salt',phase:'enc',
+    desc:`DB 由 ${psLen} 个 00(PS)、一个 01 分隔符和 salt 组成,共 ${dbLen} 字节。验证时靠 01 找到 salt 的起点。`,
+    formula:`PS 长度 = emLen − sLen − hLen − 2 = 256 − ${sLen} − ${hLen} − 2 = ${psLen}\nDB = PS(${psLen}) ‖ 01 ‖ salt(${sLen}) = ${dbLen} 字节`,
+    cells:s5,tg:DBR,rows:[['DB',X(DB)]]});
+  add({lb:'MGF',title:'dbMask = MGF1(H, 235)',phase:'enc',
+    desc:`用 MGF1 把 ${hLen} 字节的 H 扩展成 ${dbLen} 字节的掩码:反复计算 SHA-1(H ‖ 4 字节计数器),拼接后截断。`,
+    formula:`dbMask = MGF1-SHA1(H, ${dbLen})`,
+    cells:s5,hi:HR,tg:DBR,aux:{type:'mgf',title:'MGF1 逐块计算(SHA-1)',hname:'SHA-1',tag:'H',blocks:G.blocks,need:dbLen},
+    rows:[['需要的块数',T(`⌈${dbLen} ÷ ${hLen}⌉ = ${G.blocks.length}`)],['dbMask',X(dbMask)]]});
+  add({lb:'⊕',title:'maskedDB = DB ⊕ dbMask,最高位清零',phase:'enc',
+    desc:`逐字节异或,把 DB 遮住。然后把 maskedDB 第一个字节的最高位清零:emBits = modBits − 1 = 2047,这保证 EM 的整数值小于 n。这里首字节 ${hex(b1(top))} → ${hex(b1(maskedDB[0]))}。`,
+    formula:'maskedDB = DB ⊕ dbMask\nmaskedDB[0] &= 0x7f    (8·emLen − emBits = 1 位)',
+    cells:s7,hi:HR,tg:DBR,aux:{type:'mask',title:'dbMask,与左侧数据块逐字节对齐',cells:put(blank(),0,dbMask,'mk')},
+    rows:[['maskedDB',X(maskedDB)],['首字节',T(`${hex(b1(top))} → ${hex(b1(maskedDB[0]))}(最高位清零)`)]]});
+  add({lb:'EM',title:'EM = maskedDB ‖ H ‖ bc',phase:'enc',
+    desc:'最后一个字节固定为 0xbc(trailer field),编码完成。和加密填充不同,这里没有前导 00,EM < n 由清零的最高位来保证。',
+    formula:`EM = maskedDB(${dbLen}) ‖ H(${hLen}) ‖ bc = 256 字节`,
+    cells:s8,rows:[['EM',X(EM)]]});
+  add({lb:'签名',title:'RSA 私钥运算:s = EMᵈ mod n',phase:'enc',
+    desc:'签名用的是私钥:把 EM 当作 2048 位整数,计算 s = EMᵈ mod n,用 CRT 拆成模 p、模 q 两个 1024 位运算。只有持有私钥的一方才能算出 s。',
+    formula:'mP = EM^dP mod p\nmQ = EM^dQ mod q\nh  = qInv·(mP − mQ) mod p\ns  = mQ + q·h',
+    cells:s9,aux:L.crtAux(crt,sig),rows:[['签名 s',X(sig)],['长度',T('256 字节,随消息一起发送')]]});
+  add({lb:'sᵉ',title:'RSA 公钥运算:EM′ = sᵉ mod n',phase:'dec',
+    desc:'验证方只有公钥。计算 sᵉ mod n 还原 EM′。'+(tam?`这里的签名在传输中被翻转了 1 bit(最后一字节 ${hex(b1(tam.from))} → ${hex(b1(tam.to))}),还原出的 EM′ 是一堆无意义的字节。`:'')+
+      (o.scn==='msg'?`这里签名本身没有被改动,EM′ 会和签名时完全一样;被改动的是消息(收到的是 "${vText}")。`:''),
+    formula:'EM′ = s^e mod n    (e = 65537)',
+    cells:s10,prev:s10prev,aux:L.rsaAux(),dgBad:tam?['box-s']:[],
+    rows:[['收到的签名',X(sent)],...(tam?[['传输中被改动',BAD(`最后一字节 ${hex(b1(tam.from))} → ${hex(b1(tam.to))}`)]]:[]),['EM′',X(EM2)],['EM′ 与签名时的 EM',eq(EM2,EM)?OK('完全相同'):BAD('不同')]]});
+  add({lb:'bc',title:'检查尾字节 bc 与最高位',phase:'dec',fail:!(bcOK&&topOK),
+    desc:'EM′ 的最后一个字节必须是 0xbc,第一个字节的最高位必须是 0。任何一项不符,签名立即判为无效。',
+    formula:'EM′[255] == bc ?\nEM′[0] & 0x80 == 0 ?',
+    cells:s11,hi:[[0,1],[K-1,K]],dgBad:[...(bcOK?[]:['em-bc']),...(topOK?[]:['em-mdb'])],
+    rows:[['尾字节',bcOK?OK('bc'):BAD(`${hex(b1(EM2[K-1]))},应为 bc`)],['首字节最高位',topOK?OK('0'):BAD('1,应为 0')]]});
+  add({lb:'DB',title:'用 MGF1(H) 还原 DB',phase:'dec',
+    desc:'拆出 maskedDB 和 H,用 H 重新计算 dbMask,异或得到 DB,再把首字节最高位清零。'+(eq(H2,H)?'H 与签名时相同,所以 dbMask 也完全相同。':'H 已经不对,算出的 DB 是乱码。'),
+    formula:'DB = maskedDB ⊕ MGF1(H, 235)\nDB[0] &= 0x7f',
+    cells:s12,hi:HR,tg:DBR,aux:{type:'mask',title:'dbMask′ = MGF1(H′)',cells:put(blank(),0,dbMask2,'mk')},
+    rows:[['H(EM′ 里的)',X(H2)],['DB′',X(DB2)]]});
+  add({lb:'01',title:'检查 PS ‖ 01,取出 salt',phase:'dec',fail:!(psOK&&oneOK),
+    desc:`DB 应当是 ${psLen} 个 00、一个 01,再接 ${sLen} 字节 salt。注意验证方必须事先知道 sLen。${psOK&&oneOK?'格式正确,取出 salt。':'格式不对,签名无效。'}`,
+    formula:`DB′[0 .. ${psLen}) 全为 00 ?\nDB′[${psLen}] == 01 ?\nsalt = DB′ 最后 ${sLen} 字节`,
+    cells:s13,hi:[[0,psLen+1]],tg:sLen?[[sAt,dbLen]]:null,dgBad:[...(psOK?[]:['db-ps']),...(oneOK?[]:['db-01'])],
+    rows:[['PS 全为 00',psOK?OK('通过'):BAD('未通过')],['分隔符 01',oneOK?OK('通过'):BAD(`${hex(b1(DB2[psLen]))},应为 01`)],['salt′',X(salt2)]]});
+  add({lb:'H′',title:'H′ = SHA-1(00×8 ‖ SHA-1(M) ‖ salt)',phase:'dec',
+    desc:`验证方对自己收到的消息${o.scn==='msg'?` "${vText}"`:''}重新求 mHash,用取出的 salt 拼成 M′,再求哈希得到 H′。${o.scn==='msg'?'消息只改了一个字符,mHash 就完全不同。':''}`,
+    formula:'mHash′ = SHA-1(收到的消息)\nM′ = 00×8 ‖ mHash′ ‖ salt′\nH′ = SHA-1(M′)',
+    cells:s13,aux:{type:'mask',title:'验证方拼出的 M′',cells:mpCells(mHash2,salt2)},
+    rows:[['收到的消息',T(txt(vText))],['mHash′',X(mHash2)],['与签名时的 mHash',eq(mHash2,mHash)?OK('相同'):BAD('不同')],['H′',X(Hp)]]});
+  const failed=[!bcOK&&'尾字节不是 bc',!topOK&&'首字节最高位不是 0',!psOK&&'PS 不全为 00',!oneOK&&'找不到分隔符 01',!hOK&&'H′ ≠ H'].filter(Boolean);
+  add({lb:'比较',title:valid?'H′ == H:签名有效':'签名无效',phase:'dec',fail:!valid,
+    desc:valid?'重新计算的 H′ 与 EM′ 里的 H 完全相同:消息确实由私钥持有者签名,并且没有被改动。':
+      '验证失败。签名方案只回答"有效/无效",不会也不需要说明原因;任何一处改动(消息或签名)都会导致失败。',
+    formula:'H′ == H ?',
+    cells:s15,hi:HR,
+    rows:[['H(签名里的)',X(H2)],['H′(重新计算)',X(Hp)],['结论',valid?OK('签名有效'):BAD('签名无效')],...(valid?[]:[['失败原因(仅本页显示)',T(failed.join('、'))]])]});
+  return{steps,cap};
+}
+
+const DB3=['db-ps','db-01','db-salt'],EM3=['em-mdb','em-h','em-bc'];
+CryptoLab.run({
+  root:document.getElementById('lab'),
+  phaseLabels:['签名方 · 使用私钥','验证方 · 只用公钥'],
+  names:{z:'00 前缀',m:'mHash',zp:'PS (00)',sep:'分隔符 01',sd:'salt',lh:'H',bc:'尾字节 bc',mdb:'maskedDB',mk:'掩码',ct:'签名 s',em:'还原出的字节',bad:'校验失败',dim:'不参与比较'},
+  order:['z','m','zp','sep','sd','lh','mdb','bc','ct','em','bad','dim'],
+  labels:['mHash','salt','M′','H','DB','MGF','⊕','EM','签名','sᵉ','bc','DB','01','H′','比较'],
+  lanes:[['签名 · 私钥',0,9],['验证 · 公钥',9,15]],
+  read:()=>({plain:document.getElementById('plain').value,scn:document.getElementById('scn').value,
+    sLen:+document.getElementById('slen').value,
+    pool:document.getElementById('fixseed').checked?L.randPool(64,true):pool}),
+  build,
+  watch:{change:['scn','slen','fixseed'],input:['plain']},
+  diagram:{
+    vb:'-20 0 420 620',
+    boxes:{
+      'msg':{x:140,y:16,w:120,h:34,t:d=>d?'收到的消息 M':'消息 M',f:'--r-msg'},
+      'rng':{x:300,y:16,w:90,h:34,t:'随机 salt',f:'--surface-2'},
+      'mp-pad':{x:40,y:130,w:80,h:34,t:'00×8',f:'--r-z'},
+      'mp-mh':{x:120,y:130,w:130,h:34,t:'mHash',f:'--r-msg'},
+      'mp-salt':{x:250,y:130,w:110,h:34,t:'salt',f:'--r-sd'},
+      'db-ps':{x:20,y:280,w:150,h:34,t:'PS 00…00',f:'--r-ps'},
+      'db-01':{x:170,y:280,w:30,h:34,t:'01',f:'--r-sep'},
+      'db-salt':{x:200,y:280,w:90,h:34,t:'salt',f:'--r-sd'},
+      'em-mdb':{x:20,y:420,w:270,h:34,t:'maskedDB',f:'--r-mdb',hatch:1},
+      'em-h':{x:290,y:420,w:80,h:34,t:'H',f:'--r-lh'},
+      'em-bc':{x:370,y:420,w:30,h:34,t:'bc',f:'--r-mk'},
+      'rsa':{x:100,y:500,w:200,h:34,rx:17,f:'--surface-2',t:d=>d?'EM′ = sᵉ mod n':'s = EMᵈ mod n(CRT)'},
+      'box-s':{x:20,y:574,w:360,h:34,f:'--fg',inv:1,t:d=>d?'收到的签名 s · 256 字节':'签名 s · 256 字节'}
+    },
+    circles:{
+      'h1':{x:200,y:84,r:22,t:'Hash'},
+      'h2':{x:200,y:222,r:22,t:'Hash'},
+      'x1':{x:155,y:364,r:10,xor:1},
+      'G':{x:250,y:364,r:22,t:'MGF'}
+    },
+    edges:{
+      'e-msg-h1':{p:[[200,50],[200,62]],n0:1,n1:1},
+      'e-h1-mh':{p:[[200,106],[200,118],[185,118],[185,130]],n0:1,n1:1},
+      'e-rng-salt':{p:[[345,50],[345,118],[305,118],[305,130]],n0:1,n1:1},
+      'e-mp-h2':{p:[[200,164],[200,200]],n0:1,n1:1},
+      'e-salt':{p:[[305,164],[305,262],[245,262],[245,280]],n0:1,n1:1,rev:1},
+      'e-h-j':{p:[[222,222],[330,222],[330,364]],n0:1,n1:0,rev:1},
+      'e-j-emh':{p:[[330,364],[330,420]],n0:0,n1:1,rev:1},
+      'e-j-g':{p:[[330,364],[272,364]],n0:0,n1:1},
+      'e-g-x1':{p:[[228,364],[165,364]],n0:1,n1:1},
+      'e-db-x1':{p:[[155,314],[155,354]],n0:1,n1:1,rev:1},
+      'e-x1-mdb':{p:[[155,374],[155,420]],n0:1,n1:1,rev:1},
+      'e-em-rsa':{p:[[200,454],[200,500]],n0:1,n1:1,rev:1},
+      'e-rsa-s':{p:[[200,534],[200,574]],n0:1,n1:1,rev:1}
+    },
+    jn:[[330,364]],
+    ann:[[34,152,'end','M′'],[14,302,'end','DB'],[14,442,'end','EM'],[14,596,'end','s']],
+    map:[
+      {i:['msg'],o:['e-msg-h1','h1','e-h1-mh','mp-mh']},
+      {o:['rng','e-rng-salt','mp-salt']},
+      {i:['mp-mh','mp-salt'],o:['mp-pad']},
+      {i:['mp-pad','mp-mh','mp-salt'],o:['e-mp-h2','h2']},
+      {i:['mp-salt'],o:['e-salt',...DB3]},
+      {i:['h2'],o:['e-h-j','e-j-g','G']},
+      {i:[...DB3,'G'],o:['e-g-x1','e-db-x1','x1','e-x1-mdb','em-mdb']},
+      {i:['em-mdb','h2'],o:['e-j-emh','em-h','em-bc']},
+      {i:EM3,o:['e-em-rsa','rsa','e-rsa-s','box-s']},
+      {i:['box-s'],o:['e-rsa-s','rsa','e-em-rsa',...EM3]},
+      {o:['em-bc','em-mdb']},
+      {i:['em-h','em-mdb'],o:['e-j-emh','e-j-g','G','e-g-x1','e-x1-mdb','x1','e-db-x1',...DB3]},
+      {o:DB3},
+      {i:['msg','db-salt'],o:['e-msg-h1','h1','e-h1-mh','mp-mh','e-salt','mp-salt','mp-pad','e-mp-h2','h2']},
+      {i:['em-h'],o:['h2','e-h-j']}
+    ],
+    caption:d=>d?'<b>↑ 验证方向</b> · 只用公钥。还原 EM′,用 H 解开 DB 取出 salt,再对收到的消息重算 H′,与 EM′ 里的 H 比较。'
+      :'<b>↓ 签名方向</b> · 用私钥。先对消息求哈希,与随机 salt 一起算出 H;H 经 MGF 生成掩码遮住 DB;最后做 RSA 私钥运算。'
+  }
+});
+document.getElementById('reseed').addEventListener('click',()=>{pool=L.randPool(64,false);document.getElementById('fixseed').dispatchEvent(new Event('change'));});
+document.getElementById('fixseed').addEventListener('change',e=>{document.getElementById('reseed').disabled=e.target.checked;});
+})();
+</script>
+</body>
+</html>

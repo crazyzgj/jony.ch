@@ -2,6 +2,13 @@
 title: "Network Tools"
 type: docs
 bookToC: false
+sites:
+  matrix:
+    languages: ['**']
+cascade:
+  sites:
+    matrix:
+      languages: ['**']
 ---
 
 <style>
@@ -144,49 +151,49 @@ bookToC: false
 
 <div class="tools-grid">
   <!-- Configuration Reader Tool -->
-  <a href="/docs/tools/config-reader/" class="tool-card">
+  <a href="config-reader/" class="tool-card">
     <div class="tool-icon">📄</div>
     <h3>Configuration Reader</h3>
     <p>Parse, organize, and analyze Huawei, Cisco, and network device configurations with Monaco Editor syntax highlighting and outline navigation.</p>
   </a>
 
   <!-- Configuration Compare Tool -->
-  <a href="/docs/tools/config-compare/" class="tool-card">
+  <a href="config-compare/" class="tool-card">
     <div class="tool-icon">⚖️</div>
     <h3>Configuration Compare</h3>
     <p>Compare network device configurations side-by-side with Monaco Diff Editor, syntax highlighting, and code minimap thumbnail.</p>
   </a>
 
   <!-- Option 43 Tool -->
-  <a href="/docs/tools/option43/" class="tool-card">
+  <a href="option43/" class="tool-card">
     <div class="tool-icon">🧮</div>
     <h3>Huawei Option 43</h3>
     <p>Quickly calculate DHCP Option 43 hexadecimal strings for Huawei WLAN AP deployments.</p>
   </a>
 
   <!-- Subnet Calculator Tool -->
-  <a href="/docs/tools/subnet/" class="tool-card">
+  <a href="subnet/" class="tool-card">
     <div class="tool-icon">🌐</div>
     <h3>IP & Subnet</h3>
     <p>Calculate network addresses, subnets, usable hosts, and convert wildcard masks easily.</p>
   </a>
 
   <!-- Public IP Lookup Tool -->
-  <a href="/docs/tools/ip-lookup/" class="tool-card">
+  <a href="ip-lookup/" class="tool-card">
     <div class="tool-icon">🔍</div>
     <h3>Public IP Lookup</h3>
     <p>Automatically detect your public IP and look up detailed location, ASN, and ISP info for any IP.</p>
   </a>
 
   <!-- Batch Config Generator Tool -->
-  <a href="/docs/tools/batch-generator/" class="tool-card">
+  <a href="batch-generator/" class="tool-card">
     <div class="tool-icon">🛠️</div>
     <h3>Batch Config Generator</h3>
     <p>Automatically generate repetitive configuration scripts or JSON based on templates with dynamic variables.</p>
   </a>
 
   <!-- Time & Timestamp Tool -->
-  <a href="/docs/tools/time/" class="tool-card">
+  <a href="time/" class="tool-card">
     <div class="tool-icon">⏱️</div>
     <h3>Time & Timestamp</h3>
     <p>Real-time clock comparison (兑时), network time sync, timestamp conversion, and timezone calculations.</p>

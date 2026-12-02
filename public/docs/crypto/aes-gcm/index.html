@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AES-GCM 认证加密:计数器模式加密 &#43; GHASH 认证,AAD、标签与先验证再解密;以及 IV 重用为什么是致命错误,附交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/aes-gcm/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="AES_GCM">
+	<meta property="og:description" content="AES-GCM 认证加密:计数器模式加密 &#43; GHASH 认证,AAD、标签与先验证再解密;以及 IV 重用为什么是致命错误,附交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-11-30T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-11-30T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="AES_GCM">
+	<meta itemprop="description" content="AES-GCM 认证加密:计数器模式加密 &#43; GHASH 认证,AAD、标签与先验证再解密;以及 IV 重用为什么是致命错误,附交互实验台。">
+	<meta itemprop="datePublished" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="wordCount" content="478">
+
+<title>AES_GCM • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/docs/crypto/aes-gcm/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.2df3f5d512c3b69afae6bcc3c86f3c80e9b04b8c17246744e360308d15151147.js" integrity="sha256-LfP11RLDtpr65rzDyG88gOmwS4wXJGdE42AwjRUVEUc=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-gcm/" class="active">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>AES_GCM</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-结构ctr-加密--ghash-认证">1. 结构:CTR 加密 + GHASH 认证</a></li>
+    <li><a href="#2-aad只认证不加密">2. AAD:只认证、不加密</a></li>
+    <li><a href="#3-解密先验证再解密">3. 解密:先验证,再解密</a></li>
+    <li><a href="#4-iv-的要求绝对不能重复">4. IV 的要求:绝对不能重复</a></li>
+    <li><a href="#5-参数与限制">5. 参数与限制</a></li>
+    <li><a href="#6-交互实验台">6. 交互实验台</a></li>
+    <li><a href="#7-三种模式对比">7. 三种模式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="aes_gcm">AES_GCM<a class="anchor" href="#aes_gcm">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>AES_GCM</strong> 是以 GCM(Galois/Counter Mode,伽罗瓦/计数器模式)使用 AES,定义见 <a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">NIST SP 800-38D</a>。在 PKCS#11 里对应机制 <code>CKM_AES_GCM</code>,参数 <code>CK_GCM_PARAMS</code> 包含 IV、AAD 和标签长度;在 OpenSSL 里对应 <code>aes-128-gcm</code> 等。TLS 1.3、IPsec、SSH、WPA3 都以它为主力算法。</p>
+</blockquote><p><a href="../aes-ecb/">AES_ECB</a> 会暴露相同的明文块,<a href="../aes-cbc/">AES_CBC</a> 解决了这个问题,但两者都<strong>只能保密,不能发现篡改</strong>。GCM 是一种<strong>认证加密</strong>(AEAD,Authenticated Encryption with Associated Data)模式:一次运算同时完成加密和认证。</p>
+<h2 id="1-结构ctr-加密--ghash-认证">1. 结构:CTR 加密 + GHASH 认证<a class="anchor" href="#1-%e7%bb%93%e6%9e%84ctr-%e5%8a%a0%e5%af%86--ghash-%e8%ae%a4%e8%af%81">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:620px;height:auto" viewBox="0 0 620 330" role="img" aria-label="GCM 结构:计数器模式加密与 GHASH 认证" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="20" y="10" width="90" height="28" rx="3" fill="#f5d17f"/><rect x="200" y="10" width="90" height="28" rx="3" fill="#f5d17f"/><rect x="380" y="10" width="90" height="28" rx="3" fill="#f5d17f"/>
+    <rect x="20" y="58" width="90" height="28" rx="14" fill="#e1e8ea"/><rect x="200" y="58" width="90" height="28" rx="14" fill="#e1e8ea"/><rect x="380" y="58" width="90" height="28" rx="14" fill="#e1e8ea"/>
+    <rect x="140" y="100" width="40" height="26" rx="3" fill="#b9e5c6"/><rect x="320" y="100" width="40" height="26" rx="3" fill="#b9e5c6"/>
+    <rect x="200" y="146" width="90" height="28" rx="3" fill="#10201f"/><rect x="380" y="146" width="90" height="28" rx="3" fill="#10201f"/>
+    <rect x="20" y="196" width="90" height="28" rx="3" fill="#b7d3f3"/>
+    <rect x="490" y="240" width="110" height="28" rx="3" fill="#e1e8ea"/>
+    <rect x="200" y="294" width="90" height="28" rx="3" fill="#f4bed3"/>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#10201f">
+    <text x="65" y="29">J₀</text><text x="245" y="29">J₀+1</text><text x="425" y="29">J₀+2</text>
+    <text x="65" y="77">AES_K</text><text x="245" y="77">AES_K</text><text x="425" y="77">AES_K</text>
+    <text x="160" y="118">P₁</text><text x="340" y="118">P₂</text>
+    <text x="65" y="215">AAD</text><text x="545" y="259">len(A)‖len(C)</text><text x="245" y="313">标签 T</text>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#edf1f2"><text x="245" y="165">C₁</text><text x="425" y="165">C₂</text></g>
+  <g stroke="#4a5b5c" stroke-width="1.3" fill="none">
+    <path d="M110 24H198" marker-end="url(#ga)"/><path d="M290 24H378" marker-end="url(#ga)"/>
+    <path d="M65 38V56" marker-end="url(#ga)"/><path d="M245 38V56" marker-end="url(#ga)"/><path d="M425 38V56" marker-end="url(#ga)"/>
+    <path d="M245 86V103" marker-end="url(#ga)"/><path d="M425 86V103" marker-end="url(#ga)"/>
+    <path d="M180 113H234" marker-end="url(#ga)"/><path d="M360 113H414" marker-end="url(#ga)"/>
+    <path d="M245 124V144" marker-end="url(#ga)"/><path d="M425 124V144" marker-end="url(#ga)"/>
+    <path d="M65 224V242H234" marker-end="url(#ga)"/>
+    <path d="M245 174V231" marker-end="url(#ga)"/><path d="M425 174V231" marker-end="url(#ga)"/>
+    <path d="M256 242H414" marker-end="url(#ga)"/><path d="M436 242H488" marker-end="url(#ga)"/>
+    <path d="M545 268V283H256" marker-end="url(#ga)"/>
+    <path d="M20 72H8V283H234" marker-end="url(#ga)"/>
+  </g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="245" cy="113" r="10"/><circle cx="425" cy="113" r="10"/><circle cx="245" cy="283" r="10"/></g>
+  <path d="M235 113h20M245 103v20M415 113h20M425 103v20M235 283h20M245 273v20" stroke="#b3261e"/>
+  <g fill="#b5e3e8" stroke="#0a7a85"><circle cx="245" cy="242" r="11"/><circle cx="425" cy="242" r="11"/></g>
+  <g font-size="9" text-anchor="middle" fill="#10201f"><text x="245" y="245">·H</text><text x="425" y="245">·H</text></g>
+  <text x="255" y="212" font-size="11" fill="#4a5b5c">GHASH:逐块异或后乘以 H</text>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">GCM:上半部分是计数器模式加密,下半部分 GHASH 认证 AAD 与密文,结果再用 AES_K(J₀) 遮住得到标签</figcaption>
+</figure>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>H   = AES_K(0¹²⁸)                         哈希子密钥
+</span></span><span style="display:flex;"><span>J₀  = IV ‖ 00000001                       IV 为 96 位时
+</span></span><span style="display:flex;"><span>C   = P ⊕ (AES_K(J₀+1) ‖ AES_K(J₀+2) ‖ …)  计数器模式加密,不需要填充
+</span></span><span style="display:flex;"><span>S   = GHASH_H(pad(A) ‖ pad(C) ‖ [len(A)]₆₄ ‖ [len(C)]₆₄)
+</span></span><span style="display:flex;"><span>T   = AES_K(J₀) ⊕ S                       16 字节认证标签
+</span></span><span style="display:flex;"><span>发送:IV ‖ A ‖ C ‖ T</span></span></code></pre></div><p><strong>加密部分(<a href="../aes-ctr/">CTR 模式</a>)</strong>:把计数器块逐个用 AES 加密,得到密钥流,再和明文异或。与 ECB、CBC 不同,AES 在这里只用来生成密钥流,所以:</p>
+<ul>
+<li>不需要填充,密文和明文一样长;</li>
+<li>加密和解密都可以完全并行,密钥流还可以预先计算;</li>
+<li>解密时也只用 AES 的<strong>加密</strong>方向,不需要 AES 逆运算。</li>
+</ul>
+<p><strong>认证部分(GHASH)</strong>:在 GF(2¹²⁸) 上做多项式求值。X₀ = 0,每一块 <code>Xᵢ = (Xᵢ₋₁ ⊕ Bᵢ) · H</code>,最后结果等于 <code>Σ Bᵢ · Hⁿ⁻ⁱ⁺¹</code>。任何一位输入的变化都会改变结果,而不知道 H 的人无法预测结果。</p>
+<h2 id="2-aad只认证不加密">2. AAD:只认证、不加密<a class="anchor" href="#2-aad%e5%8f%aa%e8%ae%a4%e8%af%81%e4%b8%8d%e5%8a%a0%e5%af%86">#</a></h2>
+<p>AAD(Additional Authenticated Data,附加认证数据)不加密,原样发送,但<strong>受标签保护</strong>,改一位就会验证失败。典型用途:</p>
+<ul>
+<li>协议报文头、序号、版本号(接收方需要明文读取,但不允许被篡改);</li>
+<li>TLS 1.3 的记录头、IPsec ESP 的 SPI 和序号;</li>
+<li>把密文&quot;绑定&quot;到某个上下文,例如数据库里把行 ID 作为 AAD,防止密文被挪到另一行。</li>
+</ul>
+<p>长度块 <code>[len(A)]₆₄ ‖ [len(C)]₆₄</code> 防止攻击者在 AAD 和密文之间挪动边界。</p>
+<h2 id="3-解密先验证再解密">3. 解密:先验证,再解密<a class="anchor" href="#3-%e8%a7%a3%e5%af%86%e5%85%88%e9%aa%8c%e8%af%81%e5%86%8d%e8%a7%a3%e5%af%86">#</a></h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>1. 用收到的 A′、C′ 重算 T″ = AES_K(J₀) ⊕ GHASH_H(A′, C′)
+</span></span><span style="display:flex;"><span>2. 常数时间比较 T″ 与收到的 T′
+</span></span><span style="display:flex;"><span>3. 不一致 → 返回认证失败,不输出任何明文
+</span></span><span style="display:flex;"><span>4. 一致   → P = C′ ⊕ 密钥流</span></span></code></pre></div><p>这正是 GCM 与 CBC 的根本区别。实验台里把密文第 4 字节异或 <code>08</code>:如果像 CBC 那样不验证就解密,&ldquo;pay 100&rdquo; 会被精确地改成 &ldquo;pay 900&rdquo;;而 GCM 在第 2 步就发现标签不一致,整条消息被拒绝。PKCS#11 中验证失败返回 <code>CKR_ENCRYPTED_DATA_INVALID</code>。</p>
+<h2 id="4-iv-的要求绝对不能重复">4. IV 的要求:绝对不能重复<a class="anchor" href="#4-iv-%e7%9a%84%e8%a6%81%e6%b1%82%e7%bb%9d%e5%af%b9%e4%b8%8d%e8%83%bd%e9%87%8d%e5%a4%8d">#</a></h2>
+<p>GCM 对 IV(nonce)的要求比 CBC 严格得多:<strong>同一把密钥下,IV 永远不能重复</strong>。它不需要随机,但必须唯一。</p>
+<p>一旦重复,两条消息的密钥流完全相同:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>C  = P  ⊕ KS
+</span></span><span style="display:flex;"><span>C′ = P′ ⊕ KS        → C ⊕ C′ = P ⊕ P′</span></span></code></pre></div><ul>
+<li><strong>保密性丧失</strong>:知道其中一条明文,就能直接算出另一条(实验台第 12 步)。</li>
+<li><strong>认证完全失效</strong>:攻击者可以由两组 (C, T) 列出关于 H 的多项式方程并解出 H(Joux 的&quot;forbidden attack&quot;),之后就能为任意消息伪造合法标签。</li>
+</ul>
+<p>实践建议:</p>
+<table>
+	<thead>
+			<tr>
+					<th>做法</th>
+					<th>说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>96 位 IV</td>
+					<td>其他长度需要额外做一次 GHASH 来生成 J₀,不推荐</td>
+			</tr>
+			<tr>
+					<td>计数器 IV</td>
+					<td>发送方维护一个单调递增的计数器,保证不重复,最可靠</td>
+			</tr>
+			<tr>
+					<td>随机 IV</td>
+					<td>96 位随机数,同一密钥下的消息数量应远小于 2³²(NIST 要求)</td>
+			</tr>
+			<tr>
+					<td>换密钥</td>
+					<td>消息量很大时定期更换密钥;或者使用抗 nonce 误用的 AES-GCM-SIV(RFC 8452)</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="5-参数与限制">5. 参数与限制<a class="anchor" href="#5-%e5%8f%82%e6%95%b0%e4%b8%8e%e9%99%90%e5%88%b6">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>参数</th>
+					<th>取值</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>密钥</td>
+					<td>128 / 192 / 256 位</td>
+			</tr>
+			<tr>
+					<td>IV</td>
+					<td>推荐 96 位</td>
+			</tr>
+			<tr>
+					<td>标签</td>
+					<td>推荐 128 位;最短 96 位,32 / 64 位只在特殊场景下允许</td>
+			</tr>
+			<tr>
+					<td>单条消息最长</td>
+					<td>2³⁹ − 256 位(约 64 GB),计数器是 32 位的</td>
+			</tr>
+			<tr>
+					<td>AAD 最长</td>
+					<td>2⁶⁴ − 1 位</td>
+			</tr>
+	</tbody>
+</table>
+<p>PKCS#11 的 <code>CK_GCM_PARAMS</code> 包括 <code>pIv / ulIvLen</code>、<code>pAAD / ulAADLen</code> 和 <code>ulTagBits</code>,<code>C_Encrypt</code> 输出的是密文后面直接接标签。</p>
+<h2 id="6-交互实验台">6. 交互实验台<a class="anchor" href="#6-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台把 GCM 拆成 12 步:前 8 步是加密方(输入、H、J₀、密钥流、异或、GHASH 输入、GHASH、标签),第 9–11 步是解密方(收到、验证、解密),第 12 步演示 IV 重用的后果。右边 256 字节数据块的每一行就是一个 16 字节的块。</p>
+<p>可以试试:</p>
+<ul>
+<li>「密文被改动」:第 10 步标签不一致,第 11 步不输出任何明文;作为对比会显示&quot;如果不验证就解密&quot;得到的 &ldquo;pay 900 to alice&rdquo;</li>
+<li>「AAD 被改动」:AAD 没有加密,但同样会导致验证失败</li>
+<li>「随机生成」IV:密文和标签全部改变</li>
+<li>第 12 步:同一个 IV 加密第二条消息,已知第一条明文就能还原第二条</li>
+<li>「示例 → GCM 规范 Test Case 4」:密文应以 <code>42831ec2…</code> 开头,标签为 <code>5bc94fbc3221a5db94fae95ae7121a47</code></li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-gcm-lab.html" title="AES_GCM 实验台" loading="lazy"></iframe>
+<p><a href="/crypto/aes-gcm-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="7-三种模式对比">7. 三种模式对比<a class="anchor" href="#7-%e4%b8%89%e7%a7%8d%e6%a8%a1%e5%bc%8f%e5%af%b9%e6%af%94">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th><a href="../aes-ecb/">ECB</a></th>
+					<th><a href="../aes-cbc/">CBC</a></th>
+					<th>GCM</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>相同明文块 → 相同密文块</td>
+					<td>是</td>
+					<td>否</td>
+					<td>否</td>
+			</tr>
+			<tr>
+					<td>填充</td>
+					<td>需要</td>
+					<td>需要</td>
+					<td>不需要</td>
+			</tr>
+			<tr>
+					<td>IV / nonce</td>
+					<td>不需要</td>
+					<td>不可预测</td>
+					<td>唯一(绝不能重复)</td>
+			</tr>
+			<tr>
+					<td>加密并行</td>
+					<td>可以</td>
+					<td>不可以</td>
+					<td>可以</td>
+			</tr>
+			<tr>
+					<td>解密并行</td>
+					<td>可以</td>
+					<td>可以</td>
+					<td>可以</td>
+			</tr>
+			<tr>
+					<td>用到 AES 逆运算</td>
+					<td>是</td>
+					<td>是</td>
+					<td>否</td>
+			</tr>
+			<tr>
+					<td>完整性保护</td>
+					<td>无</td>
+					<td>无</td>
+					<td>有(128 位标签)</td>
+			</tr>
+			<tr>
+					<td>典型攻击</td>
+					<td>模式泄露、剪切拼接</td>
+					<td>位翻转、填充预言机</td>
+					<td>IV 重用</td>
+			</tr>
+			<tr>
+					<td>PKCS#11</td>
+					<td><code>CKM_AES_ECB</code></td>
+					<td><code>CKM_AES_CBC(_PAD)</code></td>
+					<td><code>CKM_AES_GCM</code></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">NIST SP 800-38D — Recommendation for Block Cipher Modes of Operation: GCM and GMAC</a></li>
+<li>D. McGrew, J. Viega. <em>The Galois/Counter Mode of Operation (GCM)</em>,含 Test Case 1–18</li>
+<li>A. Joux. <em>Authentication Failures in NIST version of GCM</em>(forbidden attack),2006</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc5116">RFC 5116 — An Interface and Algorithms for Authenticated Encryption</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8452">RFC 8452 — AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption</a></li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/aes-ctr/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_CTR</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/crypto/des3-ecb/" class="flex align-center">
+        <span>DES3_ECB</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-结构ctr-加密--ghash-认证">1. 结构:CTR 加密 + GHASH 认证</a></li>
+    <li><a href="#2-aad只认证不加密">2. AAD:只认证、不加密</a></li>
+    <li><a href="#3-解密先验证再解密">3. 解密:先验证,再解密</a></li>
+    <li><a href="#4-iv-的要求绝对不能重复">4. IV 的要求:绝对不能重复</a></li>
+    <li><a href="#5-参数与限制">5. 参数与限制</a></li>
+    <li><a href="#6-交互实验台">6. 交互实验台</a></li>
+    <li><a href="#7-三种模式对比">7. 三种模式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

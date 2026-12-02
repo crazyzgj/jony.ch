@@ -2,6 +2,13 @@
 title: "Python Technology"
 weight: 5
 bookCollapseSection: false
+sites:
+  matrix:
+    languages: ['**']
+cascade:
+  sites:
+    matrix:
+      languages: ['**']
 ---
 
 # Python Technology

@@ -1,58 +1,18 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-  xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url>
-    <loc>https://jony.ch/docs/tools/option43/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/sdwan/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/subnet/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/wlan/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/nac/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/ip-lookup/</loc>
-  </url><url>
-<<<<<<< HEAD
-    <loc>https://jony.ch/docs/switch/m-lag-techinical/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/switch/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/batch-generator/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/python/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/</loc>
-  </url><url>
-    <loc>https://jony.ch/categories/</loc>
-  </url><url>
-    <loc>https://jony.ch/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/</loc>
-  </url><url>
-=======
-    <loc>https://jony.ch/docs/switch/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/batch-generator/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/python/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/config-reader/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/time/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/config-compare/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/</loc>
-  </url><url>
-    <loc>https://jony.ch/categories/</loc>
-  </url><url>
-    <loc>https://jony.ch/</loc>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/</loc>
-  </url><url>
->>>>>>> 210952c0b80fbc58d6b818aa48110c95efd39d77
-    <loc>https://jony.ch/tags/</loc>
-  </url>
-</urlset>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+	
+		<sitemap>
+			<loc>https://jony.ch/zh/sitemap.xml</loc>
+			
+				<lastmod>2026-12-01T00:00:00+00:00</lastmod>
+			
+		</sitemap>
+	
+		<sitemap>
+			<loc>https://jony.ch/en/sitemap.xml</loc>
+			
+				<lastmod>2026-10-08T00:00:00+00:00</lastmod>
+			
+		</sitemap>
+	
+</sitemapindex>

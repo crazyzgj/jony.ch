@@ -1,0 +1,12 @@
+- id: home.latest
+  translation: Latest Articles
+- id: home.readMore
+  translation: Read more →
+- id: home.noPosts
+  translation: No articles yet.
+- id: home.tools
+  translation: 🛠️ Network Tools
+- id: home.toolsDesc
+  translation: Handy online tools for network engineers.
+- id: home.categories
+  translation: Categories

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+	<channel>
+		<title>Switch Technology on Jony Network Lab</title>
+		<link>https://jony.ch/en/docs/switch/</link>
+		<description>Recent content in Switch Technology on Jony Network Lab</description>
+		<generator>Hugo</generator>
+		<language>en-US</language>
+		
+		
+		
+		
+			<lastBuildDate>Thu, 08 Oct 2026 00:00:00 +0000</lastBuildDate>
+		
+			<atom:link href="https://jony.ch/en/docs/switch/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>M-LAG Techinical</title>
+				<link>https://jony.ch/en/docs/switch/m-lag-techinical/</link>
+				<pubDate>Thu, 08 Oct 2026 00:00:00 +0000</pubDate>
+				<guid>https://jony.ch/en/docs/switch/m-lag-techinical/</guid>
+				<description>&lt;h1 id=&#34;huawei-m-lag-technical-details&#34;&gt;Huawei M-LAG technical details&lt;a class=&#34;anchor&#34; href=&#34;#huawei-m-lag-technical-details&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;h2 id=&#34;concept&#34;&gt;Concept&lt;a class=&#34;anchor&#34; href=&#34;#concept&#34;&gt;#&lt;/a&gt;&lt;/h2&gt;&#xD;&#xA;&lt;p&gt;Multichassis Link Aggregation Group (M-LAG) implements link aggregation among multiple devices. In a dual-active system, one device is connected to two devices through M-LAG to achieve device-level link reliability.&lt;/p&gt;&#xA;&lt;h2 id=&#34;architecture&#34;&gt;Architecture&lt;a class=&#34;anchor&#34; href=&#34;#architecture&#34;&gt;#&lt;/a&gt;&lt;/h2&gt;</description>
+			</item>
+	</channel>
+</rss>

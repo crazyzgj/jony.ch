@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHA1_RSA_PKCS 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>SHA1_RSA_PKCS 实验台</h1>
+    <p class="lead">PKCS#1 v1.5 签名:对消息求 SHA-1,包装成 DigestInfo,填充成 00 01 ‖ FF…FF ‖ 00 ‖ DigestInfo,再用<b>私钥</b>签名;验证方用<b>公钥</b>还原,并与按收到的消息重新编码的结果逐字节比较。页面里的哈希和模幂都是当场算出来的真实结果。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">要签名的消息</label>
+      <input type="text" id="plain" value="pay 100 to alice" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="scn">验证时的条件</label>
+      <select id="scn">
+        <option value="ok" selected>一切正常</option>
+        <option value="msg">消息被改动(末尾加 "!")</option>
+        <option value="sig">签名被改动 1 bit</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,b1,X,T,OK,BAD,blank,put,fillAll}=L;
+const HS=L.HASH['SHA-1'],hLen=HS.len;
+const DIP=unhex('3021300906052b0e03021a05000414');          // SHA-1 的 DigestInfo 前缀(RFC 8017 §9.2)
+const tLen=DIP.length+hLen,psLen=K-tLen-3,sepAt=2+psLen,tAt=sepAt+1,hAt=tAt+DIP.length;
+const encode=h=>cat(b1(0),b1(1),new Uint8Array(psLen).fill(0xff),b1(0),DIP,h);
+
+function build(o){
+  const M=TE.encode(o.plain),H=HS.fn(M),Tv=cat(DIP,H),EM=encode(H);
+  const cap=`${M.length} 字节(先求哈希,长度不限)`;
+  const crt=L.rsaPrivateCRT(L.b2n(EM)),sig=L.n2b(crt.m,K);
+  const sig2=L.n2b(L.rsaPrivateCRT(L.b2n(EM)).m,K);
+
+  // 传输 + 验证
+  let sent=sig,tam=null;
+  if(o.scn==='sig'){tam=L.tamperLast(sig);sent=tam.sent;}
+  const vText=o.scn==='msg'?o.plain+'!':o.plain,Mv=TE.encode(vText);
+  const EM2=L.rsaPublic(sent);
+  const yOK=EM2[0]===0,tOK=EM2[1]===1;
+  let i=2;while(i<K&&EM2[i]===0xff)i++;
+  const ps2=i-2,sepOK=i<K&&EM2[i]===0&&ps2>=8,structOK=yOK&&tOK&&sepOK;
+  const T2=sepOK?EM2.slice(i+1):new Uint8Array(0);
+  const oidOK=T2.length===tLen&&eq(T2.slice(0,DIP.length),DIP);
+  const H2=oidOK?T2.slice(DIP.length):EM2.slice(K-hLen);
+  const Hv=HS.fn(Mv),EMre=encode(Hv),valid=eq(EM2,EMre),hOK=eq(H2,Hv);
+  let diff=0;for(let j=0;j<K;j++)if(EM2[j]!==EMre[j])diff++;
+  const txt=s=>s===''?'(空)':s,ffs=new Uint8Array(psLen).fill(0xff);
+
+  // 数据块各步状态
+  const s1=put(blank(),hAt,H,'lh');
+  const s2=put(s1,tAt,DIP,'di');
+  const s3=put(put(put(put(s2,0,b1(0),'z'),1,b1(1),'hd'),2,ffs,'zp'),sepAt,b1(0),'sep');
+  const s4=fillAll(sig,'ct');
+  const s5prev=fillAll(sent,'ct');if(tam)s5prev[K-1]={v:sent[K-1],r:'bad'};
+  const s5=fillAll(EM2,'em');
+  let s6=put(put(s5,0,b1(EM2[0]),yOK?'z':'bad'),1,b1(EM2[1]),tOK?'hd':'bad');
+  s6=put(s6,2,EM2.slice(2,Math.min(i,K)),sepOK?'zp':'bad');
+  if(i<K)s6=put(s6,i,b1(EM2[i]),sepOK?'sep':'bad');
+  let s7=s6;
+  if(sepOK){s7=put(s7,i+1,T2.slice(0,DIP.length),oidOK?'di':'bad');if(oidOK)s7=put(s7,hAt,H2,'lh');}
+  const s9=Array.from(EM2,(v,j)=>({v,r:v===EMre[j]?'dim':'bad'}));
+  if(valid)for(let j=0;j<K;j++)s9[j]=s3[j].v<0?s9[j]:{v:EM2[j],r:s3[j].r};
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1},x));
+  add({lb:'H',title:'H = SHA-1(M)',phase:'enc',
+    desc:`先对消息求哈希,不论消息多长,都压缩成 ${hLen} 字节的 H。H 会放在 EM 的最后 ${hLen} 个字节。这就是机制名里 "SHA1_" 的含义:哈希在机制内部完成。`,
+    formula:`H = SHA-1(M),共 ${hLen} 字节`,
+    cells:s1,tg:[[hAt,K]],rows:[['消息',T(txt(o.plain))],['M',X(M)],['H',X(H)]]});
+  add({lb:'T',title:'T = DigestInfo(SHA-1, H)',phase:'enc',
+    desc:`把 H 包装进 ASN.1 DER 结构 DigestInfo:前面 ${DIP.length} 字节是固定前缀,写明"这是一个 SHA-1 哈希"。这样验证方不仅比较哈希值,也比较哈希算法,防止被换成更弱的算法。`,
+    formula:'30 21                 SEQUENCE,33 字节\n   30 09              SEQUENCE AlgorithmIdentifier\n      06 05 2b0e03021a   OID 1.3.14.3.2.26 = SHA-1\n      05 00              NULL 参数\n   04 14              OCTET STRING,20 字节\n      H',
+    cells:s2,tg:[[tAt,hAt]],rows:[['DigestInfo 前缀',X(DIP)],['T',X(Tv)],['T 长度',T(`${tLen} 字节`)]]});
+  add({lb:'EM',title:'EM = 00 ‖ 01 ‖ FF…FF ‖ 00 ‖ T',phase:'enc',
+    desc:`最前面 00 01(块类型 01 表示签名),然后填 ${psLen} 个 FF,再加一个 00 分隔符,最后是 T,凑成 256 字节。和加密填充不同:这里没有任何随机数,PS 全是 FF,同一条消息永远得到同一个 EM。`,
+    formula:`PS 长度 = emLen − tLen − 3 = 256 − ${tLen} − 3 = ${psLen}(至少 8)\nEM = 00 ‖ 01 ‖ FF×${psLen} ‖ 00 ‖ T(${tLen}) = 256 字节`,
+    cells:s3,rows:[['EM',X(EM)]]});
+  add({lb:'签名',title:'RSA 私钥运算:s = EMᵈ mod n',phase:'enc',
+    desc:'用私钥计算 s = EMᵈ mod n,用 CRT 拆成模 p、模 q 两个 1024 位运算。因为 EM 是确定的,"再签一次"得到的签名与第一次完全相同。',
+    formula:'mP = EM^dP mod p\nmQ = EM^dQ mod q\nh  = qInv·(mP − mQ) mod p\ns  = mQ + q·h',
+    cells:s4,aux:L.crtAux(crt,sig),
+    rows:[['签名 s',X(sig)],['再签一次',X(sig2)],['两次签名',eq(sig,sig2)?T('完全相同(确定性签名)'):T('不同')]]});
+  add({lb:'sᵉ',title:'RSA 公钥运算:EM′ = sᵉ mod n',phase:'dec',
+    desc:'验证方只有公钥,计算 sᵉ mod n 还原 EM′。'+(tam?`这里的签名在传输中被翻转了 1 bit(最后一字节 ${hex(b1(tam.from))} → ${hex(b1(tam.to))}),还原出的 EM′ 是一堆无意义的字节。`:'')+
+      (o.scn==='msg'?`这里签名本身没有被改动,EM′ 会和签名时完全一样;被改动的是消息(收到的是 "${vText}")。`:''),
+    formula:'EM′ = s^e mod n    (e = 65537)',
+    cells:s5,prev:s5prev,aux:L.rsaAux(),dgBad:tam?['box-s']:[],
+    rows:[['收到的签名',X(sent)],...(tam?[['传输中被改动',BAD(`最后一字节 ${hex(b1(tam.from))} → ${hex(b1(tam.to))}`)]]:[]),['EM′',X(EM2)],['EM′ 与签名时的 EM',eq(EM2,EM)?OK('完全相同'):BAD('不同')]]});
+  add({lb:'00 01',title:'查看填充:00 01 FF…FF 00',phase:'dec',fail:!structOK,
+    desc:`EM′ 应当以 00 01 开头,接着是一串 FF,再接一个 00。${structOK?`这里有 ${ps2} 个 FF,结构正确。`:'结构不对,签名无效。'}这一步和下一步是为了讲解而把 EM′ 拆开看;规范推荐的做法是第 9 步的整体比较。`,
+    formula:'EM′[0] == 00 ?\nEM′[1] == 01 ?\nEM′[2..] 是 FF…FF(≥ 8 个),之后是 00 ?',
+    cells:s6,hi:[[0,Math.min(i+1,K)]],
+    dgBad:[...(yOK?[]:['em-00']),...(tOK?[]:['em-01']),...(sepOK?[]:['em-ps','em-sep'])],
+    rows:[['首字节',yOK?OK('00'):BAD(`${hex(b1(EM2[0]))},应为 00`)],['块类型',tOK?OK('01'):BAD(`${hex(b1(EM2[1]))},应为 01`)],
+      ['PS(FF)',sepOK?OK(`${ps2} 个 FF,之后是 00`):BAD('FF 串或分隔符不对')]]});
+  add({lb:'T',title:'取出 DigestInfo,读出 H',phase:'dec',fail:!oidOK,
+    desc:oidOK?'分隔符之后正好是 35 字节的 T:前缀表明算法是 SHA-1,后 20 字节就是签名时的哈希 H。':'分隔符之后不是合法的 SHA-1 DigestInfo,签名无效。',
+    formula:'T = EM′[分隔符之后 ..]\n前 15 字节 == SHA-1 DigestInfo 前缀 ?\nH = T 的最后 20 字节',
+    cells:s7,hi:sepOK?[[i+1,K]]:null,dgBad:oidOK?[]:['em-t','di-oid','di-h'],
+    rows:[['T′',X(T2)],['算法',oidOK?OK('SHA-1(OID 1.3.14.3.2.26)'):BAD('不是 SHA-1 DigestInfo')],['H(签名里的)',X(H2)]]});
+  add({lb:'H′',title:'H′ = SHA-1(收到的消息),重新编码',phase:'dec',
+    desc:`验证方对自己收到的消息${o.scn==='msg'?` "${vText}"`:''}求 SHA-1 得到 H′,并按第 1–3 步完全相同的方法重新编码出 EM。${o.scn==='msg'?'消息只改了一个字符,H′ 就完全不同。':''}`,
+    formula:'H′ = SHA-1(收到的消息)\nEM_重编码 = 00 ‖ 01 ‖ FF…FF ‖ 00 ‖ DigestInfo(SHA-1, H′)',
+    cells:s7,rows:[['收到的消息',T(txt(vText))],['H′',X(Hv)],['与签名里的 H',hOK?OK('相同'):BAD('不同')],['重新编码的 EM',X(EMre)]]});
+  add({lb:'比较',title:valid?'EM′ == 重新编码的 EM:签名有效':'签名无效',phase:'dec',fail:!valid,
+    desc:valid?'还原出的 EM′ 与重新编码的 EM 逐字节完全相同:消息确实由私钥持有者签名,并且没有被改动。整体比较比"解析后只看哈希"更安全,不给宽松解析留任何空间。'
+      :`还原出的 EM′ 与重新编码的 EM 有 ${diff} 个字节不同(数据块中标红的部分),签名无效。`,
+    formula:'EM′ == EM_重编码 ?    (256 字节逐字节比较)',
+    cells:s9,dgBad:valid?[]:['em-t','di-h','em-00','em-01','em-ps','em-sep'].filter((_,k)=>k<2||!structOK),
+    rows:[['不同的字节数',valid?OK('0'):BAD(`${diff} 个`)],['结论',valid?OK('签名有效'):BAD('签名无效')]]});
+  return{steps,cap};
+}
+
+const EM5=['em-00','em-01','em-ps','em-sep','em-t'];
+CryptoLab.run({
+  root:document.getElementById('lab'),
+  phaseLabels:['签名方 · 使用私钥','验证方 · 只用公钥'],
+  names:{lh:'哈希 H',di:'DigestInfo 前缀',z:'前缀 00',hd:'块类型 01',zp:'PS (FF)',sep:'分隔符 00',ct:'签名 s',em:'还原出的字节',bad:'不一致',dim:'一致'},
+  order:['z','hd','zp','sep','di','lh','ct','em','bad','dim'],
+  labels:['H','T','EM','签名','sᵉ','00 01','T','H′','比较'],
+  lanes:[['签名 · 私钥',0,4],['验证 · 公钥',4,9]],
+  read:()=>({plain:document.getElementById('plain').value,scn:document.getElementById('scn').value}),
+  build,
+  watch:{change:['scn'],input:['plain']},
+  diagram:{
+    vb:'-20 0 420 450',
+    boxes:{
+      'msg':{x:140,y:16,w:120,h:34,t:d=>d?'收到的消息 M':'消息 M',f:'--r-msg'},
+      'di-oid':{x:60,y:150,w:170,h:34,t:'DigestInfo 前缀',f:'--r-mdb'},
+      'di-h':{x:230,y:150,w:110,h:34,t:d=>d?'H / H′':'H',f:'--r-lh'},
+      'em-00':{x:20,y:250,w:30,h:34,t:'00',f:'--r-z'},
+      'em-01':{x:50,y:250,w:30,h:34,t:'01',f:'--r-lh'},
+      'em-ps':{x:80,y:250,w:150,h:34,t:'FF FF … FF',f:'--r-ps'},
+      'em-sep':{x:230,y:250,w:30,h:34,t:'00',f:'--r-sep'},
+      'em-t':{x:260,y:250,w:140,h:34,t:'T',f:'--r-mdb'},
+      'rsa':{x:100,y:330,w:200,h:34,rx:17,f:'--surface-2',t:d=>d?'EM′ = sᵉ mod n':'s = EMᵈ mod n(CRT)'},
+      'box-s':{x:20,y:404,w:360,h:34,f:'--fg',inv:1,t:d=>d?'收到的签名 s · 256 字节':'签名 s · 256 字节'}
+    },
+    circles:{'h1':{x:200,y:90,r:29,t:'SHA-1'}},
+    edges:{
+      'e-msg-h1':{p:[[200,50],[200,61]],n0:1,n1:1},
+      'e-h1-dih':{p:[[200,119],[200,134],[285,134],[285,150]],n0:1,n1:1},
+      'e-t-em':{p:[[200,184],[200,220],[330,220],[330,250]],n0:1,n1:1,rev:1},
+      'e-em-rsa':{p:[[200,284],[200,330]],n0:1,n1:1,rev:1},
+      'e-rsa-s':{p:[[200,364],[200,404]],n0:1,n1:1,rev:1}
+    },
+    ann:[[54,172,'end','T'],[14,272,'end','EM'],[14,426,'end','s']],
+    map:[
+      {i:['msg'],o:['e-msg-h1','h1','e-h1-dih','di-h']},
+      {i:['di-h'],o:['di-oid']},
+      {i:['di-oid','di-h'],o:['e-t-em','em-t','em-00','em-01','em-ps','em-sep']},
+      {i:EM5,o:['e-em-rsa','rsa','e-rsa-s','box-s']},
+      {i:['box-s'],o:['e-rsa-s','rsa','e-em-rsa',...EM5]},
+      {o:['em-00','em-01','em-ps','em-sep']},
+      {i:['em-t'],o:['e-t-em','di-oid','di-h']},
+      {i:['msg'],o:['e-msg-h1','h1','e-h1-dih','di-h']},
+      {i:['h1'],o:['di-h','em-t','em-00','em-01','em-ps','em-sep']}
+    ],
+    caption:d=>d?'<b>↑ 验证方向</b> · 只用公钥。还原 EM′ 并取出 T;同时对收到的消息重算 H′、重新编码,最后与 EM′ 逐字节比较。'
+      :'<b>↓ 签名方向</b> · 用私钥。哈希 → DigestInfo → 固定填充 00 01 FF…FF 00 → RSA 私钥运算。全程没有随机数。'
+  }
+});
+})();
+</script>
+</body>
+</html>

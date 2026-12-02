@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="PKCS#1 v1.5 签名:SHA-1 → DigestInfo → 00 01 FF…FF 00 填充 → 私钥签名;验证时重新编码并逐字节比较,以及宽松解析导致的签名伪造,附交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/rsa-pkcs-sig/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="SHA1_RSA_PKCS">
+	<meta property="og:description" content="PKCS#1 v1.5 签名:SHA-1 → DigestInfo → 00 01 FF…FF 00 填充 → 私钥签名;验证时重新编码并逐字节比较,以及宽松解析导致的签名伪造,附交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-11-30T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-11-30T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="SHA1_RSA_PKCS">
+	<meta itemprop="description" content="PKCS#1 v1.5 签名:SHA-1 → DigestInfo → 00 01 FF…FF 00 填充 → 私钥签名;验证时重新编码并逐字节比较,以及宽松解析导致的签名伪造,附交互实验台。">
+	<meta itemprop="datePublished" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="wordCount" content="672">
+
+<title>SHA1_RSA_PKCS • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/docs/crypto/rsa-pkcs-sig/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.2df3f5d512c3b69afae6bcc3c86f3c80e9b04b8c17246744e360308d15151147.js" integrity="sha256-LfP11RLDtpr65rzDyG88gOmwS4wXJGdE42AwjRUVEUc=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs-sig/" class="active">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>SHA1_RSA_PKCS</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-签名的方向">1. 签名的方向</a></li>
+    <li><a href="#2-编码结构">2. 编码结构</a></li>
+    <li><a href="#3-digestinfo">3. DigestInfo</a></li>
+    <li><a href="#4-签名步骤rfc-8017-92--821">4. 签名步骤(RFC 8017 §9.2 + §8.2.1)</a></li>
+    <li><a href="#5-验证步骤rfc-8017-822">5. 验证步骤(RFC 8017 §8.2.2)</a></li>
+    <li><a href="#6-与-v15-加密填充的区别">6. 与 v1.5 加密填充的区别</a></li>
+    <li><a href="#7-宽松解析导致的签名伪造bleichenbacher-2006">7. 宽松解析导致的签名伪造(Bleichenbacher 2006)</a></li>
+    <li><a href="#8-安全要点">8. 安全要点</a></li>
+    <li><a href="#9-交互实验台">9. 交互实验台</a></li>
+    <li><a href="#10-与-pss-对比">10. 与 PSS 对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="sha1_rsa_pkcspkcs1-v15-签名">SHA1_RSA_PKCS(PKCS#1 v1.5 签名)<a class="anchor" href="#sha1_rsa_pkcspkcs1-v15-%e7%ad%be%e5%90%8d">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>SHA1_RSA_PKCS</strong> 是使用 SHA-1 哈希的 PKCS#1 v1.5 签名。规范名称是 RSASSA-PKCS1-v1_5(<a href="https://www.rfc-editor.org/rfc/rfc8017#section-8.2">RFC 8017 §8.2</a>),编码方法是 EMSA-PKCS1-v1_5(<a href="https://www.rfc-editor.org/rfc/rfc8017#section-9.2">§9.2</a>)。在 PKCS#11 里它对应机制 <code>CKM_SHA1_RSA_PKCS</code>(由机制内部先求 SHA-1 并包装 DigestInfo);如果调用方自己准备好 DigestInfo 再传入,对应的是 <code>CKM_RSA_PKCS</code>。证书里常见的 <code>sha1WithRSAEncryption</code>、<code>sha256WithRSAEncryption</code> 用的就是这种签名。</p>
+</blockquote><h2 id="1-签名的方向">1. 签名的方向<a class="anchor" href="#1-%e7%ad%be%e5%90%8d%e7%9a%84%e6%96%b9%e5%90%91">#</a></h2>
+<p>前面的 <a href="../rsa-x509/">RSA_X_509</a>、<a href="../rsa-pkcs/">RSA_PKCS</a>、<a href="../rsa-oaep/">RSA-PKCS-OAEP</a> 讲的都是<strong>加密</strong>。签名的方向正好相反:</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>加密</th>
+					<th>签名</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>谁用私钥</td>
+					<td>接收方解密</td>
+					<td><strong>发送方签名</strong></td>
+			</tr>
+			<tr>
+					<td>谁用公钥</td>
+					<td>发送方加密</td>
+					<td><strong>任何人验证</strong></td>
+			</tr>
+			<tr>
+					<td>处理的对象</td>
+					<td>明文本身</td>
+					<td>消息的<strong>哈希</strong></td>
+			</tr>
+			<tr>
+					<td>接收方得到</td>
+					<td>明文</td>
+					<td>一个结论:有效 / 无效</td>
+			</tr>
+	</tbody>
+</table>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>签名:s = EMᵈ mod n         EM = 00 ‖ 01 ‖ FF…FF ‖ 00 ‖ DigestInfo(Hash(M))
+</span></span><span style="display:flex;"><span>验证:EM′ = sᵉ mod n        与按收到的消息重新编码的 EM 比较</span></span></code></pre></div><h2 id="2-编码结构">2. 编码结构<a class="anchor" href="#2-%e7%bc%96%e7%a0%81%e7%bb%93%e6%9e%84">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:600px;height:auto" viewBox="0 0 600 120" role="img" aria-label="EM = 00 01 FF…FF 00 DigestInfo 的字节布局" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <g stroke="#c3cfd1">
+    <rect x="10" y="30" width="40" height="40" fill="#f8fafa"/>
+    <rect x="50" y="30" width="40" height="40" fill="#b7d3f3"/>
+    <rect x="90" y="30" width="230" height="40" fill="#dce3e5"/>
+    <rect x="320" y="30" width="40" height="40" fill="#f4bed3"/>
+    <rect x="360" y="30" width="120" height="40" fill="#d3c8f2"/>
+    <rect x="480" y="30" width="110" height="40" fill="#b7d3f3"/>
+  </g>
+  <g fill="#10201f" font-size="14" text-anchor="middle">
+    <text x="30" y="55">00</text><text x="70" y="55">01</text><text x="205" y="55">FF FF … FF</text>
+    <text x="340" y="55">00</text><text x="420" y="55">OID 前缀</text><text x="535" y="55">H</text>
+  </g>
+  <g fill="#4a5b5c" font-size="11" text-anchor="middle">
+    <text x="30" y="20">1 B</text><text x="70" y="20">1 B</text><text x="205" y="20">emLen − tLen − 3 字节(≥ 8)</text>
+    <text x="340" y="20">1 B</text><text x="420" y="20">15 B</text><text x="535" y="20">20 B</text>
+    <text x="30" y="90">保证 EM&lt;n</text><text x="70" y="90">块类型</text><text x="205" y="90">固定填充,无随机数</text>
+    <text x="340" y="90">分隔符</text><text x="475" y="90">T = DigestInfo(35 字节)</text>
+  </g>
+  <text x="300" y="112" fill="#4a5b5c" font-size="11" text-anchor="middle">EM 共 emLen 字节(RSA-2048 为 256 字节,其中 PS = 218 个 FF)</text>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">PKCS#1 v1.5 签名块:EM = 00 ‖ 01 ‖ PS(FF) ‖ 00 ‖ T</figcaption>
+</figure>
+<table>
+	<thead>
+			<tr>
+					<th>字段</th>
+					<th>长度</th>
+					<th>作用</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>00</code></td>
+					<td>1 字节</td>
+					<td>让 EM 的整数值小于 n</td>
+			</tr>
+			<tr>
+					<td><code>01</code></td>
+					<td>1 字节</td>
+					<td>块类型 01 表示签名(加密用 02)</td>
+			</tr>
+			<tr>
+					<td><code>PS</code></td>
+					<td>emLen − tLen − 3 字节,至少 8</td>
+					<td>全部为 <code>FF</code> 的固定填充</td>
+			</tr>
+			<tr>
+					<td><code>00</code></td>
+					<td>1 字节</td>
+					<td>分隔符</td>
+			</tr>
+			<tr>
+					<td><code>T</code></td>
+					<td>tLen 字节</td>
+					<td>DigestInfo:哈希算法标识 + 哈希值</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="3-digestinfo">3. DigestInfo<a class="anchor" href="#3-digestinfo">#</a></h2>
+<p>DigestInfo 是一个 ASN.1 DER 结构,把&quot;用了哪种哈希&quot;和&quot;哈希值&quot;一起签进去,防止攻击者把签名挪用到更弱的哈希算法上:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>DigestInfo ::= SEQUENCE {
+</span></span><span style="display:flex;"><span>    digestAlgorithm  AlgorithmIdentifier,   -- 哈希算法 OID + NULL 参数
+</span></span><span style="display:flex;"><span>    digest           OCTET STRING           -- 哈希值
+</span></span><span style="display:flex;"><span>}</span></span></code></pre></div><p>实际实现时不需要 ASN.1 编码器:每种哈希的前缀都是固定的,直接拼上哈希值即可(RFC 8017 §9.2 注 1):</p>
+<table>
+	<thead>
+			<tr>
+					<th>哈希</th>
+					<th>DigestInfo 前缀</th>
+					<th>前缀 + 哈希 = tLen</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>SHA-1</td>
+					<td><code>30 21 30 09 06 05 2b 0e 03 02 1a 05 00 04 14</code></td>
+					<td>15 + 20 = 35</td>
+			</tr>
+			<tr>
+					<td>SHA-224</td>
+					<td><code>30 2d 30 0d 06 09 60 86 48 01 65 03 04 02 04 05 00 04 1c</code></td>
+					<td>19 + 28 = 47</td>
+			</tr>
+			<tr>
+					<td>SHA-256</td>
+					<td><code>30 31 30 0d 06 09 60 86 48 01 65 03 04 02 01 05 00 04 20</code></td>
+					<td>19 + 32 = 51</td>
+			</tr>
+			<tr>
+					<td>SHA-384</td>
+					<td><code>30 41 30 0d 06 09 60 86 48 01 65 03 04 02 02 05 00 04 30</code></td>
+					<td>19 + 48 = 67</td>
+			</tr>
+			<tr>
+					<td>SHA-512</td>
+					<td><code>30 51 30 0d 06 09 60 86 48 01 65 03 04 02 03 05 00 04 40</code></td>
+					<td>19 + 64 = 83</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="4-签名步骤rfc-8017-92--821">4. 签名步骤(RFC 8017 §9.2 + §8.2.1)<a class="anchor" href="#4-%e7%ad%be%e5%90%8d%e6%ad%a5%e9%aa%a4rfc-8017-92--821">#</a></h2>
+<p>以 RSA-2048、SHA-1 为例:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>1. H  = SHA-1(M)                            20 字节
+</span></span><span style="display:flex;"><span>2. T  = DigestInfo 前缀 ‖ H                 35 字节
+</span></span><span style="display:flex;"><span>3. PS = emLen − tLen − 3 个 FF              218 字节
+</span></span><span style="display:flex;"><span>4. EM = 00 ‖ 01 ‖ PS ‖ 00 ‖ T               256 字节
+</span></span><span style="display:flex;"><span>5. s  = EM^d mod n                          RSA 私钥运算</span></span></code></pre></div><p>全程没有随机数:<strong>同一条消息、同一把私钥,签名永远相同</strong>。</p>
+<h2 id="5-验证步骤rfc-8017-822">5. 验证步骤(RFC 8017 §8.2.2)<a class="anchor" href="#5-%e9%aa%8c%e8%af%81%e6%ad%a5%e9%aa%a4rfc-8017-822">#</a></h2>
+<p>规范推荐的做法是<strong>重新编码后整体比较</strong>,而不是解析:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>6. EM′ = s^e mod n                          RSA 公钥运算
+</span></span><span style="display:flex;"><span>7. H′  = SHA-1(收到的消息)
+</span></span><span style="display:flex;"><span>8. EM″ = 00 ‖ 01 ‖ FF…FF ‖ 00 ‖ DigestInfo 前缀 ‖ H′
+</span></span><span style="display:flex;"><span>9. EM′ == EM″ → 签名有效;否则无效          256 字节逐字节比较</span></span></code></pre></div><p>另一种常见实现是<strong>解析</strong> EM′:检查 <code>00 01</code>、跳过 FF、找到 <code>00</code>、解析 ASN.1、取出哈希再比较。这种写法很容易因为&quot;宽松&quot;而出漏洞,见第 7 节。实验台里把第 6–7 步拆开展示只是为了讲解,最终判定用的是整体比较。</p>
+<h2 id="6-与-v15-加密填充的区别">6. 与 v1.5 加密填充的区别<a class="anchor" href="#6-%e4%b8%8e-v15-%e5%8a%a0%e5%af%86%e5%a1%ab%e5%85%85%e7%9a%84%e5%8c%ba%e5%88%ab">#</a></h2>
+<p>同一套 <code>00 ‖ BT ‖ PS ‖ 00 ‖ 数据</code> 格式,签名和加密的用法完全不同:</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>签名(本篇)</th>
+					<th>加密(<a href="../rsa-pkcs/">RSA_PKCS</a>)</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>块类型 BT</td>
+					<td><code>01</code></td>
+					<td><code>02</code></td>
+			</tr>
+			<tr>
+					<td>PS</td>
+					<td>全部 <code>FF</code></td>
+					<td>非零随机字节</td>
+			</tr>
+			<tr>
+					<td>数据</td>
+					<td>DigestInfo(哈希)</td>
+					<td>明文</td>
+			</tr>
+			<tr>
+					<td>私钥用于</td>
+					<td>生成签名</td>
+					<td>解密</td>
+			</tr>
+			<tr>
+					<td>确定性</td>
+					<td>是</td>
+					<td>否</td>
+			</tr>
+			<tr>
+					<td>Bleichenbacher 1998 填充预言机</td>
+					<td>不适用(验证只用公钥,没有可询问的私钥操作)</td>
+					<td>适用</td>
+			</tr>
+			<tr>
+					<td>现状</td>
+					<td>实现正确时仍被认为安全,广泛用于 X.509 证书</td>
+					<td>不推荐新系统使用</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="7-宽松解析导致的签名伪造bleichenbacher-2006">7. 宽松解析导致的签名伪造(Bleichenbacher 2006)<a class="anchor" href="#7-%e5%ae%bd%e6%9d%be%e8%a7%a3%e6%9e%90%e5%af%bc%e8%87%b4%e7%9a%84%e7%ad%be%e5%90%8d%e4%bc%aa%e9%80%a0bleichenbacher-2006">#</a></h2>
+<p>2006 年 Bleichenbacher 指出:如果验证方采用&quot;解析&quot;写法,并且<strong>不检查 DigestInfo 之后是否还有多余字节</strong>,那么在 e = 3 时,攻击者<strong>不需要私钥</strong>就能伪造签名:</p>
+<ol>
+<li>构造 <code>EM = 00 01 FF 00 ‖ DigestInfo(H) ‖ 垃圾字节</code>,只保留很短的 FF 串,把剩下的空间都留给末尾的&quot;垃圾&quot;;</li>
+<li>通过调整垃圾字节,让 EM 接近一个完全立方数,直接计算立方根得到 s;</li>
+<li>验证方计算 <code>s³</code>,解析出正确的 <code>00 01 FF 00 DigestInfo(H)</code>,忽略后面的垃圾,于是判定&quot;签名有效&quot;。</li>
+</ol>
+<p>之后又出现了多种变体,例如 2014 年针对 NSS 的 BERserk(利用 ASN.1 长度字段的宽松解析)。</p>
+<p><strong>防御:<strong>按第 5 节</strong>重新编码并逐字节比较整个 EM</strong>。这样任何多余字节、长度字段花样或 FF 串长度不对都会导致比较失败,也不需要写 ASN.1 解析器。</p>
+<h2 id="8-安全要点">8. 安全要点<a class="anchor" href="#8-%e5%ae%89%e5%85%a8%e8%a6%81%e7%82%b9">#</a></h2>
+<ul>
+<li><strong>SHA-1 已不推荐用于签名</strong>。2017 年 SHAttered 攻击给出了实际的 SHA-1 碰撞,2020 年出现了选择前缀碰撞。v1.5 签名没有随机 salt,碰撞攻击可以直接转化为签名伪造。新系统应改用 <code>SHA256_RSA_PKCS</code> 或 <code>SHA256_RSA_PKCS_PSS</code>。</li>
+<li>实现正确时,v1.5 签名目前没有已知的实际攻击,但它没有安全证明。新协议(例如 TLS 1.3 的握手签名)要求使用 <a href="../rsa-pss/">PSS</a>。</li>
+<li>签名密钥和加密密钥分开使用。</li>
+<li>签名不提供保密性,消息本身是明文发送的。</li>
+</ul>
+<h2 id="9-交互实验台">9. 交互实验台<a class="anchor" href="#9-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台把 v1.5 签名的 9 个步骤逐一展开:前 4 步是签名方用私钥签名,后 5 步是验证方用公钥验证。左侧原理图会<strong>高亮当前步骤所在的位置</strong>,右侧是 256 字节 EM 的实时状态,下方是本步的公式和真实数值。</p>
+<p>可以试试:</p>
+<ul>
+<li>第 4 步:&ldquo;再签一次&quot;的签名与第一次完全相同,确定性签名</li>
+<li>「消息被改动」:填充和 DigestInfo 检查全部通过,只在第 9 步整体比较时发现 H 所在的 20 个字节不同</li>
+<li>「签名被改动 1 bit」:EM′ 变成乱码,在第 6 步填充检查就失败</li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/pkcs1sig-lab.html" title="SHA1_RSA_PKCS 实验台" loading="lazy"></iframe>
+<p><a href="/crypto/pkcs1sig-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="10-与-pss-对比">10. 与 PSS 对比<a class="anchor" href="#10-%e4%b8%8e-pss-%e5%af%b9%e6%af%94">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>SHA1_RSA_PKCS(v1.5)</th>
+					<th><a href="../rsa-pss/">SHA1_RSA_PKCS_PSS</a></th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>编码</td>
+					<td><code>00 01 FF…FF 00 ‖ DigestInfo</code></td>
+					<td><code>maskedDB ‖ H ‖ bc</code></td>
+			</tr>
+			<tr>
+					<td>随机性</td>
+					<td>无</td>
+					<td>随机 salt</td>
+			</tr>
+			<tr>
+					<td>哈希算法标识</td>
+					<td>签进 DigestInfo</td>
+					<td>不签入,由参数约定</td>
+			</tr>
+			<tr>
+					<td>验证方式</td>
+					<td>重新编码后整体比较</td>
+					<td>还原 salt,重算 H′ 后比较</td>
+			</tr>
+			<tr>
+					<td>安全证明</td>
+					<td>无</td>
+					<td>有</td>
+			</tr>
+			<tr>
+					<td>使用情况</td>
+					<td>X.509 证书、TLS 1.2、代码签名等,非常普遍</td>
+					<td>TLS 1.3 握手签名必须使用</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8017#section-8.2">RFC 8017 — PKCS #1 v2.2, §8.2 RSASSA-PKCS1-v1_5 与 §9.2 EMSA-PKCS1-v1_5</a></li>
+<li>H. Finney. <em>Bleichenbacher&rsquo;s RSA signature forgery based on implementation error</em>(2006 年 CRYPTO rump session 的整理)</li>
+<li>Intel Security. <em>BERserk Vulnerability</em>(2014)</li>
+<li>M. Stevens 等. <em>The first collision for full SHA-1</em>(SHAttered). CRYPTO 2017</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/rsa-oaep/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>RSA-PKCS-OAEP</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/crypto/rsa-pss/" class="flex align-center">
+        <span>SHA1_RSA_PKCS_PSS</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-签名的方向">1. 签名的方向</a></li>
+    <li><a href="#2-编码结构">2. 编码结构</a></li>
+    <li><a href="#3-digestinfo">3. DigestInfo</a></li>
+    <li><a href="#4-签名步骤rfc-8017-92--821">4. 签名步骤(RFC 8017 §9.2 + §8.2.1)</a></li>
+    <li><a href="#5-验证步骤rfc-8017-822">5. 验证步骤(RFC 8017 §8.2.2)</a></li>
+    <li><a href="#6-与-v15-加密填充的区别">6. 与 v1.5 加密填充的区别</a></li>
+    <li><a href="#7-宽松解析导致的签名伪造bleichenbacher-2006">7. 宽松解析导致的签名伪造(Bleichenbacher 2006)</a></li>
+    <li><a href="#8-安全要点">8. 安全要点</a></li>
+    <li><a href="#9-交互实验台">9. 交互实验台</a></li>
+    <li><a href="#10-与-pss-对比">10. 与 PSS 对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

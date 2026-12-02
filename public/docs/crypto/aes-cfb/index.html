@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AES 的 CFB 密文反馈模式:移位寄存器、段长 s(CFB-128 / CFB-8 / CFB-1)、加密串行解密并行、不需要填充;错误传播与 CFB-8 的自同步,以及 IV 重用的后果,附交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/docs/crypto/aes-cfb/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="AES_CFB">
+	<meta property="og:description" content="AES 的 CFB 密文反馈模式:移位寄存器、段长 s(CFB-128 / CFB-8 / CFB-1)、加密串行解密并行、不需要填充;错误传播与 CFB-8 的自同步,以及 IV 重用的后果,附交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-12-01T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-12-01T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="AES_CFB">
+	<meta itemprop="description" content="AES 的 CFB 密文反馈模式:移位寄存器、段长 s(CFB-128 / CFB-8 / CFB-1)、加密串行解密并行、不需要填充;错误传播与 CFB-8 的自同步,以及 IV 重用的后果,附交互实验台。">
+	<meta itemprop="datePublished" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="wordCount" content="367">
+
+<title>AES_CFB • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1313/docs/crypto/aes-cfb/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.f4dd7c8dfd682a85f372c4b55d801b7f94383fa2838603062d84e4140591c763.js" integrity="sha256-9N18jf1oKoXzcsS1XYAbf5Q4P6KDhgMGLYTkFAWRx2M=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/sdwan/" class="">
+      Huawei SD-WAN</a>
+  
+
+          
+  <ul>
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/wlan/" class="">
+      WLAN Technology</a>
+  
+
+          
+  <ul>
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/nac/" class="">
+      NAC Technology</a>
+  
+
+          
+  <ul>
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/switch/" class="">
+      Switch Technology</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/switch/m-lag-techinical/" class="">
+      M-LAG Techinical</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/python/" class="">
+      Python Technology</a>
+  
+
+          
+  <ul>
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cfb/" class="active">
+      AES_CFB</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/crypto/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tools/" class="">
+      Network Tools</a>
+  
+
+          
+  <ul>
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tools/option43/" class="">
+      Huawei Option 43</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tools/subnet/" class="">
+      IP &amp; Subnet Calculator</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tools/ip-lookup/" class="">
+      Public IP Lookup</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tools/batch-generator/" class="">
+      Batch Config Generator</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tools/config-reader/" class="">
+      Configuration Reader</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tools/time/" class="">
+      Time &amp; Timestamp Tools</a>
+  
+
+        </li>
+      
+    
+      
+        <li>
+          
+  
+  
+
+  
+    <a href="/docs/tools/config-compare/" class="">
+      Configuration Compare</a>
+  
+
+        </li>
+      
+    
+  </ul>
+
+        </li>
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>AES_CFB</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-原理">1. 原理</a></li>
+    <li><a href="#2-错误传播与自同步">2. 错误传播与自同步</a></li>
+    <li><a href="#3-iv-的要求">3. IV 的要求</a></li>
+    <li><a href="#4-只保密不认证">4. 只保密,不认证</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-与其他模式对比">6. 与其他模式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="aes_cfb">AES_CFB<a class="anchor" href="#aes_cfb">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>AES_CFB</strong> 是以 CFB(Cipher Feedback,密文反馈)模式使用 AES,定义见 <a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A §6.3</a>。在 PKCS#11 里按段长有 <code>CKM_AES_CFB128</code>、<code>CKM_AES_CFB64</code>、<code>CKM_AES_CFB8</code>、<code>CKM_AES_CFB1</code> 四个机制,参数都是 16 字节的 IV;在 OpenSSL 里对应 <code>aes-128-cfb</code>(即 CFB-128)、<code>aes-128-cfb8</code>、<code>aes-128-cfb1</code>。</p>
+</blockquote><p>CFB 介于 <a href="../aes-cbc/">CBC</a> 和 <a href="../aes-ctr/">CTR</a> 之间:和 CTR 一样,AES 只用来生成密钥流,明文只参与异或;和 CBC 一样,下一段的输入取决于上一段的<strong>密文</strong>,所以块与块串成一条链。</p>
+<h2 id="1-原理">1. 原理<a class="anchor" href="#1-%e5%8e%9f%e7%90%86">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:600px;height:auto" viewBox="0 0 600 220" role="img" aria-label="CFB-128 加密:上一块密文作为下一次 AES 的输入,结果与明文异或" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="60" y="10" width="110" height="30" rx="3" fill="#f5d17f"/><rect x="250" y="10" width="110" height="30" rx="3" fill="#e1e8ea"/><rect x="440" y="10" width="110" height="30" rx="3" fill="#e1e8ea"/>
+    <rect x="60" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/><rect x="250" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/><rect x="440" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/>
+    <rect x="136" y="116" width="44" height="28" rx="3" fill="#b9e5c6"/><rect x="326" y="116" width="44" height="28" rx="3" fill="#b9e5c6"/><rect x="516" y="116" width="44" height="28" rx="3" fill="#b9e5c6"/>
+    <rect x="60" y="178" width="110" height="30" rx="3" fill="#10201f"/><rect x="250" y="178" width="110" height="30" rx="3" fill="#10201f"/><rect x="440" y="178" width="110" height="30" rx="3" fill="#10201f"/>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="#10201f">
+    <text x="115" y="30">IV</text><text x="305" y="30">I₁ = C₀</text><text x="495" y="30">I₂ = C₁</text>
+    <text x="115" y="82">AES_K</text><text x="305" y="82">AES_K</text><text x="495" y="82">AES_K</text>
+    <text x="158" y="135">P₀</text><text x="348" y="135">P₁</text><text x="538" y="135">P₂</text>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="#edf1f2"><text x="115" y="198">C₀</text><text x="305" y="198">C₁</text><text x="495" y="198">C₂</text></g>
+  <g stroke="#4a5b5c" stroke-width="1.4" fill="none">
+    <path d="M115 40V60" marker-end="url(#fa)"/><path d="M305 40V60" marker-end="url(#fa)"/><path d="M495 40V60" marker-end="url(#fa)"/>
+    <path d="M115 92V117" marker-end="url(#fa)"/><path d="M305 92V117" marker-end="url(#fa)"/><path d="M495 92V117" marker-end="url(#fa)"/>
+    <path d="M136 130H128" marker-end="url(#fa)"/><path d="M326 130H318" marker-end="url(#fa)"/><path d="M516 130H508" marker-end="url(#fa)"/>
+    <path d="M115 141V176" marker-end="url(#fa)"/><path d="M305 141V176" marker-end="url(#fa)"/><path d="M495 141V176" marker-end="url(#fa)"/>
+    <path d="M170 193H210V25H248" marker-end="url(#fa)"/><path d="M360 193H400V25H438" marker-end="url(#fa)"/>
+  </g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="115" cy="130" r="11"/><circle cx="305" cy="130" r="11"/><circle cx="495" cy="130" r="11"/></g>
+  <path d="M104 130h22M115 119v22M294 130h22M305 119v22M484 130h22M495 119v22" stroke="#b3261e"/>
+  <text x="216" y="110" font-size="11" fill="#4a5b5c">反馈</text><text x="406" y="110" font-size="11" fill="#4a5b5c">反馈</text>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">CFB-128 加密:IV 和之后每一块密文依次送进 AES,结果作为密钥流与明文异或</figcaption>
+</figure>
+<p>一般形式(段长 s 位,寄存器 I 固定 128 位):</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>I₀ = IV
+</span></span><span style="display:flex;"><span>Oⱼ = AES_K(Iⱼ)
+</span></span><span style="display:flex;"><span>Cⱼ = Pⱼ ⊕ MSB_s(Oⱼ)(取 AES 输出的前 s 位)
+</span></span><span style="display:flex;"><span>Iⱼ₊₁ = LSB₁₂₈₋ₛ(Iⱼ) ‖ Cⱼ(寄存器左移 s 位,补入刚得到的密文)
+</span></span><span style="display:flex;"><span>解密:Pⱼ = Cⱼ ⊕ MSB_s(AES_K(Iⱼ))</span></span></code></pre></div><ul>
+<li><strong>CFB-128</strong>:s = 128,寄存器直接换成上一块密文,<code>Cⱼ = Pⱼ ⊕ AES_K(Cⱼ₋₁)</code>。</li>
+<li><strong>CFB-8</strong>:s = 8,每处理 1 字节就要做一次完整的 AES,吞吐量只有 CFB-128 的 1/16。</li>
+<li><strong>CFB-1</strong>:每处理 1 <strong>位</strong>做一次 AES,慢 128 倍,只在少数按位传输的场景出现。</li>
+</ul>
+<p>几个性质:</p>
+<ul>
+<li><strong>不需要填充</strong>:最后一段不足时只用密钥流的前几位,密文和明文一样长。</li>
+<li><strong>加密只能串行</strong>:每一段要等上一段的密文出来。</li>
+<li><strong>解密可以并行</strong>:所有寄存器的值都能直接从收到的密文得到。</li>
+<li><strong>只用 AES 的加密方向</strong>:解密也是 <code>AES_K</code>,不需要 AES 逆运算。</li>
+</ul>
+<h2 id="2-错误传播与自同步">2. 错误传播与自同步<a class="anchor" href="#2-%e9%94%99%e8%af%af%e4%bc%a0%e6%92%ad%e4%b8%8e%e8%87%aa%e5%90%8c%e6%ad%a5">#</a></h2>
+<p>一个出错的密文段从进入寄存器到被完全移出,会影响 ⌈128 / s⌉ 个后续段:</p>
+<table>
+	<thead>
+			<tr>
+					<th>段长</th>
+					<th>某个密文字节被改了 1 位</th>
+					<th>丢了 1 个字节</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>CFB-128</td>
+					<td>本块同一位精确翻转,<strong>下一块</strong>整块乱码,之后正常</td>
+					<td>块边界整体错位,之后<strong>全部</strong>无法恢复</td>
+			</tr>
+			<tr>
+					<td>CFB-8</td>
+					<td>本字节同一位精确翻转,后面 16 字节乱码,之后正常</td>
+					<td>后面约 16 字节乱码,然后<strong>自动恢复</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p>注意 CFB-128 和 CBC 的错误模式正好相反:CBC 是&quot;本块乱码 + 下一块精确翻转&quot;,CFB 是&quot;本块精确翻转 + 下一块乱码&quot;。</p>
+<p>CFB-8 的<strong>自同步</strong>性质是它存在的主要理由:在串口、早期的终端加密这类按字符传输、可能丢字节的链路上,丢一个字节只会损坏一小段数据,不需要重新协商。实验台里在第 4 字节丢一个字节,第 4–19 字节是乱码,从第 20 字节起完全正确。</p>
+<h2 id="3-iv-的要求">3. IV 的要求<a class="anchor" href="#3-iv-%e7%9a%84%e8%a6%81%e6%b1%82">#</a></h2>
+<p>CFB 的 IV 要求和 <a href="../aes-cbc/">CBC</a> 相同:<strong>不需要保密,但必须不可预测</strong>,每次加密用新的随机值。</p>
+<p>IV 重复时,两条消息在第一个不同的段之前密钥流完全相同:</p>
+<ul>
+<li>相同的明文前缀得到相同的密文前缀;</li>
+<li>第一个不同的段还会泄露 <code>P ⊕ P′</code>(CFB-128 下是一整块 16 字节,CFB-8 下是 1 字节);</li>
+<li>之后寄存器里装进了不同的密文,密钥流就分开了。</li>
+</ul>
+<p>这比 CTR 的计数器重用(整条消息全部泄露)要轻,但同样不能接受。</p>
+<h2 id="4-只保密不认证">4. 只保密,不认证<a class="anchor" href="#4-%e5%8f%aa%e4%bf%9d%e5%af%86%e4%b8%8d%e8%ae%a4%e8%af%81">#</a></h2>
+<p>和 ECB、CBC、CTR 一样,CFB 没有完整性保护。密文本段的位翻转会精确地翻转明文的同一位,攻击者只需要牺牲下一段(CFB-128 下是下一块)。实验台里把密文第 4 字节异或 <code>08</code>,&ldquo;pay <strong>1</strong>00&rdquo; 变成 &ldquo;pay <strong>9</strong>00&rdquo;,解密方没有任何报错。</p>
+<p>需要完整性时,应该使用 <a href="../aes-gcm/">AES-GCM</a> 这样的认证加密模式,或者在 CFB 之后再加 MAC(Encrypt-then-MAC)。</p>
+<h2 id="5-交互实验台">5. 交互实验台<a class="anchor" href="#5-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台把 CFB 拆成 8 步:前 4 步是加密(输入、第一段、反馈、其余段),第 5–7 步是解密方(收到、解密、错误传播),第 8 步演示 IV 重用。右边 256 字节数据块的每一行是 16 字节。</p>
+<p>可以试试:</p>
+<ul>
+<li>「段长」在 CFB-128 和 CFB-8 之间切换:原理图上的寄存器左移箭头(≪ s)只在 CFB-8 下出现</li>
+<li>CFB-128 +「密文被改动」:第 6 步第 4 字节精确变成 &ldquo;9&rdquo;,第 16–31 字节整块乱码</li>
+<li>CFB-8 +「传输中丢了 1 个字节」:乱码只持续 16 字节,然后自动恢复;同样的条件在 CFB-128 下,后面的数据全部无法恢复</li>
+<li>第 8 步:同一个 IV、开头相同的两条消息,密文前缀完全一样</li>
+<li>「示例 → NIST F.3.13」:CFB-128 密文应为 <code>3b3fd92eb72dad20…</code>;「示例 → NIST F.3.7」:CFB-8 密文应为 <code>3b79424c9c0dd436…</code></li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-cfb-lab.html" title="AES_CFB 实验台" loading="lazy"></iframe>
+<p><a href="/crypto/aes-cfb-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="6-与其他模式对比">6. 与其他模式对比<a class="anchor" href="#6-%e4%b8%8e%e5%85%b6%e4%bb%96%e6%a8%a1%e5%bc%8f%e5%af%b9%e6%af%94">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th><a href="../aes-cbc/">CBC</a></th>
+					<th>CFB-128</th>
+					<th>CFB-8</th>
+					<th><a href="../aes-ctr/">CTR</a></th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>填充</td>
+					<td>需要</td>
+					<td>不需要</td>
+					<td>不需要</td>
+					<td>不需要</td>
+			</tr>
+			<tr>
+					<td>IV</td>
+					<td>不可预测</td>
+					<td>不可预测</td>
+					<td>不可预测</td>
+					<td>唯一</td>
+			</tr>
+			<tr>
+					<td>加密并行</td>
+					<td>不可以</td>
+					<td>不可以</td>
+					<td>不可以</td>
+					<td>可以</td>
+			</tr>
+			<tr>
+					<td>解密并行</td>
+					<td>可以</td>
+					<td>可以</td>
+					<td>可以</td>
+					<td>可以</td>
+			</tr>
+			<tr>
+					<td>用到 AES 逆运算</td>
+					<td>是</td>
+					<td>否</td>
+					<td>否</td>
+					<td>否</td>
+			</tr>
+			<tr>
+					<td>每字节 AES 次数</td>
+					<td>1/16</td>
+					<td>1/16</td>
+					<td>1</td>
+					<td>1/16</td>
+			</tr>
+			<tr>
+					<td>1 位密文错误</td>
+					<td>本块乱码 + 下一块同位翻转</td>
+					<td>本块同位翻转 + 下一块乱码</td>
+					<td>本字节翻转 + 后 16 字节乱码</td>
+					<td>只有同一位翻转</td>
+			</tr>
+			<tr>
+					<td>丢 1 字节后恢复</td>
+					<td>否</td>
+					<td>否</td>
+					<td>是(自同步)</td>
+					<td>否</td>
+			</tr>
+			<tr>
+					<td>PKCS#11</td>
+					<td><code>CKM_AES_CBC</code></td>
+					<td><code>CKM_AES_CFB128</code></td>
+					<td><code>CKM_AES_CFB8</code></td>
+					<td><code>CKM_AES_CTR</code></td>
+			</tr>
+	</tbody>
+</table>
+<p>今天 CFB 主要出现在一些老协议和存量系统里(例如 OpenPGP 使用一种 CFB 变体)。新设计一般直接选择 CTR 或 GCM。</p>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A — Recommendation for Block Cipher Modes of Operation</a>,§6.3 与附录 F.3(CFB 测试向量)</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc4880#section-13.9">RFC 4880 §13.9 — OpenPGP CFB mode</a></li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/aes-cbc/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_CBC</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/crypto/aes-ofb/" class="flex align-center">
+        <span>AES_OFB</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-原理">1. 原理</a></li>
+    <li><a href="#2-错误传播与自同步">2. 错误传播与自同步</a></li>
+    <li><a href="#3-iv-的要求">3. IV 的要求</a></li>
+    <li><a href="#4-只保密不认证">4. 只保密,不认证</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-与其他模式对比">6. 与其他模式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

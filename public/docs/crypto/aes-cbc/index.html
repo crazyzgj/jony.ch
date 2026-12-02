@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AES 的 CBC 模式:IV 与密文块链接、加密串行解密并行、PKCS#7 填充(CKM_AES_CBC_PAD),以及位翻转攻击、IV 篡改和填充预言机攻击,附交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/aes-cbc/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="AES_CBC">
+	<meta property="og:description" content="AES 的 CBC 模式:IV 与密文块链接、加密串行解密并行、PKCS#7 填充(CKM_AES_CBC_PAD),以及位翻转攻击、IV 篡改和填充预言机攻击,附交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-11-30T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-11-30T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="AES_CBC">
+	<meta itemprop="description" content="AES 的 CBC 模式:IV 与密文块链接、加密串行解密并行、PKCS#7 填充(CKM_AES_CBC_PAD),以及位翻转攻击、IV 篡改和填充预言机攻击,附交互实验台。">
+	<meta itemprop="datePublished" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="wordCount" content="350">
+
+<title>AES_CBC • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/docs/crypto/aes-cbc/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.2df3f5d512c3b69afae6bcc3c86f3c80e9b04b8c17246744e360308d15151147.js" integrity="sha256-LfP11RLDtpr65rzDyG88gOmwS4wXJGdE42AwjRUVEUc=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cbc/" class="active">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>AES_CBC</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-原理">1. 原理</a></li>
+    <li><a href="#2-iv-的要求">2. IV 的要求</a></li>
+    <li><a href="#3-填充">3. 填充</a></li>
+    <li><a href="#4-cbc-的弱点只有保密没有完整性">4. CBC 的弱点:只有保密,没有完整性</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-与-ecb-对比">6. 与 ECB 对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="aes_cbc">AES_CBC<a class="anchor" href="#aes_cbc">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>AES_CBC</strong> 是以 CBC(Cipher Block Chaining,密码块链接)模式使用 AES,定义见 <a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A §6.2</a>。在 PKCS#11 里有两个机制:<code>CKM_AES_CBC</code>(不填充,输入必须是 16 字节的整数倍)和 <code>CKM_AES_CBC_PAD</code>(自动做 PKCS#7 填充);在 OpenSSL 里对应 <code>aes-128-cbc</code> 等(默认带 PKCS#7 填充)。</p>
+</blockquote><p><a href="../aes-ecb/">AES_ECB</a> 的问题是块与块完全独立,相同的明文块会得到相同的密文块。CBC 的改进很直接:<strong>加密每个块之前,先把它和上一个密文块异或</strong>,让所有块串成一条链。</p>
+<h2 id="1-原理">1. 原理<a class="anchor" href="#1-%e5%8e%9f%e7%90%86">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:600px;height:auto" viewBox="0 0 600 220" role="img" aria-label="CBC 加密:每个明文块先与前一个密文块异或再加密" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="130" y="10" width="90" height="30" rx="3" fill="#b9e5c6"/><rect x="300" y="10" width="90" height="30" rx="3" fill="#b9e5c6"/><rect x="470" y="10" width="90" height="30" rx="3" fill="#b9e5c6"/>
+    <rect x="130" y="110" width="90" height="34" rx="17" fill="#e1e8ea"/><rect x="300" y="110" width="90" height="34" rx="17" fill="#e1e8ea"/><rect x="470" y="110" width="90" height="34" rx="17" fill="#e1e8ea"/>
+    <rect x="130" y="180" width="90" height="30" rx="3" fill="#10201f"/><rect x="300" y="180" width="90" height="30" rx="3" fill="#10201f"/><rect x="470" y="180" width="90" height="30" rx="3" fill="#10201f"/>
+    <rect x="20" y="55" width="60" height="30" rx="3" fill="#f5d17f"/>
+  </g>
+  <g font-size="13" text-anchor="middle">
+    <g fill="#10201f"><text x="175" y="30">P₀</text><text x="345" y="30">P₁</text><text x="515" y="30">P₂</text><text x="50" y="75">IV</text>
+    <text x="175" y="132">AES_K</text><text x="345" y="132">AES_K</text><text x="515" y="132">AES_K</text></g>
+    <g fill="#edf1f2"><text x="175" y="200">C₀</text><text x="345" y="200">C₁</text><text x="515" y="200">C₂</text></g>
+  </g>
+  <g stroke="#4a5b5c" stroke-width="1.4" fill="none">
+    <path d="M175 40V58" marker-end="url(#ca)"/><path d="M345 40V58" marker-end="url(#ca)"/><path d="M515 40V58" marker-end="url(#ca)"/>
+    <path d="M175 82V108" marker-end="url(#ca)"/><path d="M345 82V108" marker-end="url(#ca)"/><path d="M515 82V108" marker-end="url(#ca)"/>
+    <path d="M175 144V178" marker-end="url(#ca)"/><path d="M345 144V178" marker-end="url(#ca)"/><path d="M515 144V178" marker-end="url(#ca)"/>
+    <path d="M80 70H161" marker-end="url(#ca)"/>
+    <path d="M220 195H255V70H331" marker-end="url(#ca)"/><path d="M390 195H425V70H501" marker-end="url(#ca)"/>
+  </g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="175" cy="70" r="11"/><circle cx="345" cy="70" r="11"/><circle cx="515" cy="70" r="11"/></g>
+  <path d="M164 70h22M175 59v22M334 70h22M345 59v22M504 70h22M515 59v22" stroke="#b3261e"/>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">CBC 加密:每个明文块先和前一个密文块(第一块和 IV)异或,再用 AES 加密</figcaption>
+</figure>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>加密:C₋₁ = IV
+</span></span><span style="display:flex;"><span>      Cᵢ = AES_K(Pᵢ ⊕ Cᵢ₋₁)
+</span></span><span style="display:flex;"><span>解密:Pᵢ = AES⁻¹_K(Cᵢ) ⊕ Cᵢ₋₁
+</span></span><span style="display:flex;"><span>发送:IV ‖ C₀ ‖ C₁ ‖ …</span></span></code></pre></div><ul>
+<li>每个密文块都依赖于它之前的<strong>全部</strong>明文块,所以相同的明文块不再得到相同的密文块。</li>
+<li><strong>加密只能串行</strong>(Cᵢ 要等 Cᵢ₋₁ 算完),<strong>解密可以并行</strong>(每块只依赖两个相邻的密文块)。</li>
+<li>单个密文块损坏,只影响解密出的两个块(本块整块乱码,下一块对应位翻转),不会一路传播下去。</li>
+</ul>
+<h2 id="2-iv-的要求">2. IV 的要求<a class="anchor" href="#2-iv-%e7%9a%84%e8%a6%81%e6%b1%82">#</a></h2>
+<p>IV(初始向量)是 16 字节,作为&quot;第 −1 个密文块&quot;参与第一块的异或。</p>
+<table>
+	<thead>
+			<tr>
+					<th>要求</th>
+					<th>原因</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>不需要保密</td>
+					<td>通常直接放在密文前面一起发送</td>
+			</tr>
+			<tr>
+					<td><strong>必须不可预测</strong></td>
+					<td>每次加密用新的随机值。CBC 本身是确定性的:同一密钥、同一 IV、同一明文,得到完全相同的密文</td>
+			</tr>
+			<tr>
+					<td>不能被攻击者提前知道</td>
+					<td>2011 年的 BEAST 攻击正是利用 TLS 1.0 把上一条记录的最后一个密文块当作下一条记录的 IV,IV 可预测</td>
+			</tr>
+	</tbody>
+</table>
+<p>IV 重复使用时,两条消息只要开头相同,密文开头也相同,攻击者就能看出它们的公共前缀。</p>
+<h2 id="3-填充">3. 填充<a class="anchor" href="#3-%e5%a1%ab%e5%85%85">#</a></h2>
+<p>CBC 和 ECB 一样只能处理 16 字节的整数倍,所以需要填充:</p>
+<ul>
+<li><code>CKM_AES_CBC</code>:不填充,由调用方保证长度;</li>
+<li><code>CKM_AES_CBC_PAD</code>:自动做 <strong>PKCS#7</strong> 填充,补 <code>n = 16 − (len mod 16)</code> 个值为 <code>n</code> 的字节,长度刚好是 16 的倍数时补一整块。</li>
+</ul>
+<p>解密方去填充时要检查最后 <code>n</code> 个字节是否都等于 <code>n</code>。这一步会带来下面的<strong>填充预言机攻击</strong>。</p>
+<h2 id="4-cbc-的弱点只有保密没有完整性">4. CBC 的弱点:只有保密,没有完整性<a class="anchor" href="#4-cbc-%e7%9a%84%e5%bc%b1%e7%82%b9%e5%8f%aa%e6%9c%89%e4%bf%9d%e5%af%86%e6%b2%a1%e6%9c%89%e5%ae%8c%e6%95%b4%e6%80%a7">#</a></h2>
+<p>CBC 只防止别人<strong>读</strong>数据,不防止别人<strong>改</strong>数据。攻击者不需要密钥就能做到:</p>
+<p><strong>IV 篡改</strong>。P₀ = AES⁻¹_K(C₀) ⊕ IV,IV 只参与异或。把 IV 的某个字节异或 Δ,P₀ 的同一个字节也被异或 Δ,其余全部不变。实验台里把 IV 第 4 字节异或 <code>08</code>(&lsquo;1&rsquo; ⊕ &lsquo;9&rsquo;),&ldquo;pay <strong>1</strong>00 to alice&rdquo; 就变成了 &ldquo;pay <strong>9</strong>00 to alice&rdquo;。</p>
+<p><strong>位翻转攻击</strong>。把密文块 Cᵢ 的某一位翻转:Pᵢ 整块变成乱码,而 Pᵢ₊₁ 的<strong>同一位</strong>精确地翻转。攻击者牺牲一块,就能精确改写下一块。</p>
+<p><strong>填充预言机攻击(Vaudenay 2002)</strong>。如果解密方对&quot;填充错误&quot;和&quot;其他错误&quot;有不同反应(不同的错误码、不同的响应时间),攻击者就可以:</p>
+<ol>
+<li>修改 Cᵢ₋₁ 的最后一个字节,提交 <code>Cᵢ₋₁′ ‖ Cᵢ</code>,观察是否报&quot;填充错误&quot;;</li>
+<li>最多 256 次尝试,就能找到使解密结果以 <code>01</code> 结尾的值,从而推出 Pᵢ 的最后一个字节;</li>
+<li>逐字节重复,<strong>不需要密钥就能解出全部明文</strong>,平均每字节约 128 次询问。</li>
+</ol>
+<p>这个攻击曾影响 ASP.NET、Java Server Faces、TLS(POODLE 2014、Lucky 13 2013)等大量系统。</p>
+<p><strong>防御:</strong></p>
+<ul>
+<li>加密后再计算 MAC(Encrypt-then-MAC),解密前先验证 MAC,验证失败直接拒绝,根本不去解密和检查填充;</li>
+<li>更好的做法是直接使用<strong>带认证的加密模式</strong>,如 <a href="../aes-gcm/">AES-GCM</a> 或 ChaCha20-Poly1305。TLS 1.3 已经完全移除了 CBC。</li>
+</ul>
+<h2 id="5-交互实验台">5. 交互实验台<a class="anchor" href="#5-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台把 CBC 拆成 10 步:前 7 步是加密(分块、IV、⊕ IV、AES、链接、其余块、与 ECB 对比),后 3 步是解密。右边 256 字节数据块的<strong>每一行就是一个 AES 块</strong>。AES 本身的轮变换见 <a href="../aes-ecb/">AES_ECB</a>。</p>
+<p>可以试试:</p>
+<ul>
+<li>第 7 步:默认明文里有 3 个相同的 &ldquo;YELLOW SUBMARINE&rdquo; 块,ECB 密文重复,CBC 密文全都不同</li>
+<li>「随机生成」IV:同样的明文,密文完全不同</li>
+<li>「C₀ 被翻转 1 bit」:第 10 步 P₀ 整块乱码,P₁ 只有第 4 字节变了(&ldquo;YELLOW&rdquo; → &ldquo;YELLNW&rdquo;),而且没有任何报错</li>
+<li>「IV 被改动」:第 9 步 &ldquo;pay 100 to alice&rdquo; 变成 &ldquo;pay 900 to alice&rdquo;,只有 1 个字节不同</li>
+<li>「示例 → NIST SP 800-38A」:密文应以 <code>7649abac8119b246…</code> 开头</li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-cbc-lab.html" title="AES_CBC 实验台" loading="lazy"></iframe>
+<p><a href="/crypto/aes-cbc-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="6-与-ecb-对比">6. 与 ECB 对比<a class="anchor" href="#6-%e4%b8%8e-ecb-%e5%af%b9%e6%af%94">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>ECB</th>
+					<th>CBC</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>相同明文块 → 相同密文块</td>
+					<td>是</td>
+					<td>否</td>
+			</tr>
+			<tr>
+					<td>IV</td>
+					<td>不需要</td>
+					<td>16 字节,必须不可预测</td>
+			</tr>
+			<tr>
+					<td>加密并行</td>
+					<td>可以</td>
+					<td>不可以</td>
+			</tr>
+			<tr>
+					<td>解密并行</td>
+					<td>可以</td>
+					<td>可以</td>
+			</tr>
+			<tr>
+					<td>一个密文块出错的影响</td>
+					<td>只影响本块</td>
+					<td>本块乱码 + 下一块对应位翻转</td>
+			</tr>
+			<tr>
+					<td>完整性保护</td>
+					<td>无</td>
+					<td>无(需另加 MAC)</td>
+			</tr>
+			<tr>
+					<td>典型攻击</td>
+					<td>剪切拼接、模式泄露</td>
+					<td>位翻转、填充预言机</td>
+			</tr>
+			<tr>
+					<td>PKCS#11</td>
+					<td><code>CKM_AES_ECB</code></td>
+					<td><code>CKM_AES_CBC</code>、<code>CKM_AES_CBC_PAD</code></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A — Recommendation for Block Cipher Modes of Operation</a>,§6.2 与附录 F.2(CBC 测试向量)</li>
+<li>S. Vaudenay. <em>Security Flaws Induced by CBC Padding</em>. EUROCRYPT 2002</li>
+<li>B. Möller, T. Duong, K. Kotowicz. <em>This POODLE Bites: Exploiting the SSL 3.0 Fallback</em>(2014)</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc5652#section-6.3">RFC 5652 §6.3 — PKCS#7 / CMS 填充</a></li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/aes-ecb/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_ECB</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/crypto/aes-cfb/" class="flex align-center">
+        <span>AES_CFB</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-原理">1. 原理</a></li>
+    <li><a href="#2-iv-的要求">2. IV 的要求</a></li>
+    <li><a href="#3-填充">3. 填充</a></li>
+    <li><a href="#4-cbc-的弱点只有保密没有完整性">4. CBC 的弱点:只有保密,没有完整性</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-与-ecb-对比">6. 与 ECB 对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MGF1 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>MGF1 实验台</h1>
+    <p class="lead">MGF1 把一个短的 seed 扩展成任意长度的掩码:反复计算 Hash(seed ‖ 计数器),拼接起来再截断。页面里的每个哈希块都是当场算出来的真实结果。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">seed(按 UTF-8 编码成字节)</label>
+      <input type="text" id="plain" value="hello" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="hash">哈希函数</label>
+      <select id="hash"><option value="SHA-1" selected>SHA-1(hLen = 20)</option><option value="SHA-256">SHA-256(hLen = 32)</option></select>
+    </div>
+    <div class="field">
+      <label for="mlen">掩码长度 maskLen(1–256 字节)</label>
+      <input type="text" id="mlen" value="50" inputmode="numeric" autocomplete="off">
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,cat,eq,b1,xor,X,T,OK,BAD,blank,put}=L;
+const SAMPLE=TE.encode('The quick brown fox jumps over the lazy dog. ');
+
+function build(o){
+  const HS=L.HASH[o.hash],hLen=HS.len,maskLen=parseInt(o.mlen,10);
+  const seed=TE.encode(o.plain);
+  const cap=`seed ${seed.length} 字节`;
+  if(!(maskLen>=1&&maskLen<=K))return{error:'掩码长度请输入 1 到 256 之间的整数(实验台用 256 字节数据块展示)。',cap};
+  const G=L.mgf1(HS,seed,maskLen),mask=G.out,nb=G.blocks.length,total=nb*hLen,cut=total-maskLen;
+  const ctr=c=>Uint8Array.of(c>>>24,(c>>>16)&255,(c>>>8)&255,c&255);
+  // 第 7 步:用掩码遮住一段同样长的数据
+  const data=new Uint8Array(maskLen);for(let i=0;i<maskLen;i++)data[i]=SAMPLE[i%SAMPLE.length];
+  const masked=xor(data,mask),back=xor(masked,mask);
+  // 第 8 步:seed 最后一个字节翻转最低位
+  const seed2=seed.slice();if(seed2.length)seed2[seed2.length-1]^=1;else{}
+  const seedX=seed.length?seed2:b1(1);
+  const mask2=L.mgf1(HS,seedX,maskLen).out;
+  let dB=0,db=0;for(let i=0;i<maskLen;i++){if(mask[i]!==mask2[i])dB++;let x=mask[i]^mask2[i];while(x){db+=x&1;x>>=1;}}
+
+  // 数据块:块按奇偶着色,截断部分变暗
+  const reg=i=>((i/hLen|0)%2?'sd':'lh');
+  const upto=n=>{let c=blank();for(let i=0;i<Math.min(n*hLen,K);i++)c[i]={v:G.blocks[i/hLen|0].d[i%hLen],r:reg(i)};return c;};
+  const s3=upto(1),s4=upto(Math.min(2,nb)),s5=upto(nb);
+  const s6=s5.map((c,i)=>i<maskLen||c.v<0?c:{v:c.v,r:'dim'});
+  const s7=put(blank(),0,masked,'mdb');
+  const s8=put(blank(),0,mask2,'zp').map((c,i)=>i<maskLen&&mask2[i]!==mask[i]?{v:c.v,r:'bad'}:c);
+  const seedCells=c=>put(put(blank(),0,seed,'m'),seed.length,ctr(c),'hd');
+  const blk=(i)=>i<nb?G.blocks[i].d:new Uint8Array(0);
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'seed',title:'输入:seed、哈希、掩码长度',
+    desc:`MGF1 有三个输入:seed(这里是 ${seed.length} 字节)、哈希函数 ${HS.name}(每块输出 ${hLen} 字节)、需要的掩码长度 maskLen = ${maskLen} 字节。需要的块数是 ⌈${maskLen} ÷ ${hLen}⌉ = ${nb}。右边的 256 字节数据块会逐块填入输出。`,
+    formula:`MGF1(seed, maskLen) with Hash = ${HS.name}\n块数 = ⌈maskLen ÷ hLen⌉ = ⌈${maskLen} ÷ ${hLen}⌉ = ${nb}`,
+    cells:blank(),rows:[['seed',X(seed)],['seed 文本',T(o.plain||'(空)')],['hLen',T(`${hLen} 字节`)],['maskLen',T(`${maskLen} 字节`)],['块数',T(String(nb))]]});
+  add({lb:'‖ C',title:'拼接 seed ‖ C,C 是 4 字节计数器',
+    desc:'计数器 C 从 0 开始,用 I2OSP 编码成 4 字节大端整数(00000000、00000001 …),接在 seed 后面。每一块的输入只差在这 4 个字节上。右边的小网格是第 0 块的哈希输入。',
+    formula:'C = I2OSP(counter, 4)    counter = 0, 1, 2, …\n输入 = seed ‖ C',
+    cells:blank(),aux:{type:'mask',title:'第 0 块的哈希输入 seed ‖ 00000000',cells:seedCells(0)},
+    rows:[['C(第 0 块)',X(ctr(0))],['seed ‖ C',X(cat(seed,ctr(0)))],['长度',T(`${seed.length} + 4 = ${seed.length+4} 字节`)]]});
+  add({lb:'块 0',title:`第 0 块:${HS.name}(seed ‖ 00000000)`,
+    desc:`对 seed ‖ 00000000 求哈希,得到第一块 ${hLen} 字节输出,放在掩码的最前面。`,
+    formula:`T₀ = ${HS.name}(seed ‖ 00000000)`,
+    cells:s3,tg:[[0,Math.min(hLen,K)]],rows:[['T₀',X(blk(0))]]});
+  add({lb:'块 1',title:nb>1?`第 1 块:计数器加 1,再求一次哈希`:'只需要 1 块',
+    desc:nb>1?`计数器加 1 变成 00000001,对 seed ‖ 00000001 求哈希,得到的第二块和第一块毫无关系,接在后面。`:`maskLen = ${maskLen} ≤ hLen = ${hLen},一块就够了,不需要再算。`,
+    formula:nb>1?`T₁ = ${HS.name}(seed ‖ 00000001)\nT = T₀ ‖ T₁`:'块数 = 1',
+    cells:s4,tg:nb>1?[[hLen,Math.min(2*hLen,K)]]:null,
+    aux:nb>1?{type:'mask',title:'第 1 块的哈希输入 seed ‖ 00000001',cells:seedCells(1)}:null,
+    rows:nb>1?[['C',X(ctr(1))],['T₁',X(blk(1))]]:[['说明',T('只需要第 0 块')]]});
+  add({lb:'其余',title:`重复到第 ${nb-1} 块`,
+    desc:nb>2?`照此循环,直到拼出的长度不小于 maskLen:一共 ${nb} 块,${total} 字节。下面列出了每一块的计算。`:`这次一共只需要 ${nb} 块,${total} 字节。下面列出了每一块的计算。`,
+    formula:`T = T₀ ‖ T₁ ‖ … ‖ T${nb-1}    共 ${nb} × ${hLen} = ${total} 字节`,
+    cells:s5,tg:nb>2?[[2*hLen,Math.min(total,K)]]:null,
+    aux:{type:'mgf',title:`MGF1 逐块计算(${HS.name})`,hname:HS.name,tag:'seed',blocks:G.blocks,need:maskLen},
+    rows:[['块数',T(String(nb))],['拼接后长度',T(`${total} 字节`)]]});
+  add({lb:'截断',title:`截断到 ${maskLen} 字节`,
+    desc:cut?`拼出的 ${total} 字节比需要的多 ${cut} 字节,丢掉最后一块末尾的 ${cut} 字节(数据块中变暗的部分),剩下的就是掩码。`:`拼出的长度正好是 ${maskLen} 字节,不需要截断。`,
+    formula:`mask = T 的前 maskLen 字节 = T[0 .. ${maskLen})`,
+    cells:s6,rows:[['丢弃',T(`${cut} 字节`)],['mask',X(mask)]]});
+  add({lb:'⊕',title:'用作掩码:data ⊕ mask',phase:'dec',
+    desc:`掩码本身没有意义,它的用途是和同样长度的数据逐字节异或。只要双方用同一个 seed,就能算出同一个 mask,所以异或两次就能还原数据。OAEP 用它遮住 DB 和 seed,PSS 用它遮住 DB。这里用一段示例英文作为数据。`,
+    formula:'masked = data ⊕ mask\ndata   = masked ⊕ mask',
+    cells:s7,aux:{type:'mask',title:'原始数据 data',cells:put(blank(),0,data,'m')},
+    rows:[['data',X(data)],['masked',X(masked)],['再异或一次',eq(back,data)?OK('还原出原始数据'):BAD('不一致')]]});
+  add({lb:'雪崩',title:'seed 改 1 bit,掩码完全不同',phase:'dec',
+    desc:`把 seed 最后一个字节的最低位翻转,重新计算 MGF1。${maskLen} 字节里有 ${dB} 个字节发生了变化(标红),${maskLen*8} 位中有 ${dB?db:0} 位不同,约 ${(dB?db/(maskLen*8)*100:0).toFixed(0)}%,接近理想的 50%。这正是 OAEP 能发现篡改的原因:密文任何改动都会让解出的 seed 变化,进而让整个掩码面目全非。`,
+    formula:`seed′ = seed 的最后一位取反\nmask′ = MGF1(seed′, ${maskLen})`,
+    cells:s8,
+    rows:[['seed′',X(seedX)],['mask′',X(mask2)],['不同的字节',T(`${dB} / ${maskLen}`)],['不同的位',T(`${db} / ${maskLen*8}`)]]});
+  return{steps,cap};
+}
+
+CryptoLab.run({
+  root:document.getElementById('lab'),
+  phaseLabels:['MGF1 · 生成掩码','MGF1 · 应用与性质'],
+  names:{m:'seed / 数据',hd:'计数器 C',lh:'块 0、2、4…',sd:'块 1、3、5…',dim:'截断丢弃',mdb:'掩码后的数据',zp:'未变化',bad:'发生变化'},
+  order:['m','hd','lh','sd','dim','mdb','zp','bad'],
+  labels:['seed','‖ C','块 0','块 1','其余','截断','⊕','雪崩'],
+  lanes:[['生成掩码',0,6],['应用与性质',6,8]],
+  read:()=>({plain:document.getElementById('plain').value,hash:document.getElementById('hash').value,mlen:document.getElementById('mlen').value}),
+  build,
+  watch:{change:['hash'],input:['plain','mlen']},
+  diagram:{
+    vb:'-20 0 420 560',
+    boxes:{
+      'seed':{x:20,y:20,w:170,h:34,t:'seed',f:'--r-msg'},
+      'ctr':{x:220,y:20,w:160,h:34,t:'C = 0, 1, 2, …',f:'--r-lh'},
+      'cat':{x:100,y:100,w:200,h:34,t:'seed ‖ C(4 字节)',f:'--surface-2'},
+      'b0':{x:20,y:262,w:90,h:34,t:'T₀',f:'--r-lh'},
+      'b1':{x:110,y:262,w:90,h:34,t:'T₁',f:'--r-sd'},
+      'b2':{x:200,y:262,w:90,h:34,t:'T₂',f:'--r-lh'},
+      'bdots':{x:290,y:262,w:40,h:34,t:'…',f:'--surface'},
+      'blast':{x:330,y:262,w:70,h:34,t:'Tₙ₋₁',f:'--r-sd'},
+      'mask':{x:20,y:340,w:330,h:34,t:'mask(maskLen 字节)',f:'--r-mk'},
+      'cut':{x:350,y:340,w:50,h:34,t:'丢弃',f:'--surface-2'},
+      'data':{x:20,y:420,w:120,h:34,t:'data',f:'--r-msg'},
+      'out':{x:100,y:500,w:200,h:34,t:'data ⊕ mask',f:'--r-mdb',hatch:1}
+    },
+    circles:{
+      'h':{x:200,y:192,r:30,t:'Hash'},
+      'x1':{x:200,y:437,r:10,xor:1}
+    },
+    edges:{
+      'e-seed-cat':{p:[[105,54],[105,77],[160,77],[160,100]],n0:1,n1:1},
+      'e-ctr-cat':{p:[[300,54],[300,77],[240,77],[240,100]],n0:1,n1:1},
+      'e-cat-h':{p:[[200,134],[200,162]],n0:1,n1:1},
+      'e-h-b':{p:[[200,222],[200,262]],n0:1,n1:1},
+      'e-loop':{p:[[230,192],[395,192],[395,70],[360,70],[360,54]],n0:1,n1:1},
+      'e-t-mask':{p:[[185,296],[185,340]],n0:1,n1:1},
+      'e-mask-x':{p:[[200,374],[200,427]],n0:1,n1:1},
+      'e-data-x':{p:[[140,437],[190,437]],n0:1,n1:1},
+      'e-x-out':{p:[[200,447],[200,500]],n0:1,n1:1}
+    },
+    ann:[[14,283,'end','T'],[402,186,'end','C + 1']],
+    map:[
+      {o:['seed']},
+      {i:['seed'],o:['ctr','e-seed-cat','e-ctr-cat','cat']},
+      {i:['cat'],o:['e-cat-h','h','e-h-b','b0']},
+      {i:['seed'],o:['e-loop','ctr','e-ctr-cat','cat','e-cat-h','h','e-h-b','b1']},
+      {o:['e-loop','h','e-h-b','b2','bdots','blast']},
+      {i:['b0','b1','b2','bdots','blast'],o:['e-t-mask','mask','cut']},
+      {i:['mask','data'],o:['e-data-x','e-mask-x','x1','e-x-out','out']},
+      {o:['seed','mask']}
+    ],
+    caption:d=>d?'<b>应用</b> · 掩码只用来异或。双方用同一个 seed 就能算出同一个 mask;seed 只要有一位不同,mask 就完全不同。'
+      :'<b>生成掩码</b> · 计数器模式:同一个哈希函数、同一个 seed,只把末尾的 4 字节计数器加 1,就能得到一串互不相关的输出块。'
+  }
+});
+})();
+</script>
+<script>addEventListener('load',()=>{document.querySelectorAll('.node')[5].click();const b=[...document.querySelectorAll('.hexv')].pop();b.click();const ok=b.textContent==='4c0af1f9eb7489fcd78f404698d3dd46b012cd9298cd87fb6e649ce26e333f73b33c8dc8d253440825f12a88e9f2556292d8';document.body.insertAdjacentHTML('afterbegin','<h1 style=font-size:60px>'+(ok?'MATCH':'DIFF '+b.textContent)+'</h1>');});</script></body>
+</html>

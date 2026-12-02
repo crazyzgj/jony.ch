@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_CTR 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_CTR 实验台</h1>
+    <p class="lead">CTR = 用 AES 加密一串递增的计数器块得到密钥流,再和明文异或。AES 只用来生成密钥流,所以不需要填充,加解密都可以并行,解密也只用 AES 的加密方向。右边的 256 字节数据块每一行就是一个 16 字节的块。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">明文</label>
+      <input type="text" id="plain" value="pay 100 to alice, ref #2026-12-01, CTR demo" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">明文格式</label>
+      <select id="pmode"><option value="text" selected>文本(UTF-8)</option><option value="hex">十六进制</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">密钥(十六进制:32 / 48 / 64 位 = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="2b7e151628aed2a6abf7158809cf4f3c" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field wide">
+      <label for="ctr">初始计数器块 CTR₀(32 位十六进制,16 字节)</label>
+      <div class="seedrow">
+        <input type="text" id="ctr" value="" autocomplete="off" spellcheck="false" style="flex:1">
+        <button type="button" class="btn" id="rectr">随机 nonce</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="bits">计数器位数(只递增最低的 n 位)</label>
+      <select id="bits"><option value="128">128 位(整个块)</option><option value="64">64 位</option><option value="32" selected>32 位</option></select>
+    </div>
+    <div class="field">
+      <label for="scn">解密时的条件</label>
+      <select id="scn">
+        <option value="ok" selected>一切正常</option>
+        <option value="flip">密文被改动(1 → 9)</option>
+        <option value="desync">计数器不同步(从 CTR₀+1 开始)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="preset">示例</label>
+      <select id="preset">
+        <option value="">— 选择示例 —</option>
+        <option value="def">转账消息(默认)</option>
+        <option value="nist">NIST SP 800-38A F.5.1</option>
+        <option value="wrap">32 位计数器回绕</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,xor,X,T,OK,BAD,blank,put}=L,A=L.AES;
+const $=id=>document.getElementById(id);
+const FB=4;   // 篡改位置:第 4 字节("pay 100" 中的 "1")
+const OTHER=TE.encode('pay 999 to mallory, all funds now! ');
+const newCtr=()=>hex(L.randPool(12,false))+'00000001';
+$('ctr').value=newCtr();
+
+/* 只递增最低 bits 位(PKCS#11 CK_AES_CTR_PARAMS.ulCounterBits),高位保持不变 */
+function addCtr(c0,i,bits){
+  const v=BigInt('0x'+hex(c0)),m=(1n<<BigInt(bits))-1n;
+  const lo=(v&m)+BigInt(i),wrap=lo>m;
+  const n=(v&~m&((1n<<128n)-1n))|(lo&m);
+  return{c:unhex(n.toString(16).padStart(32,'0')),wrap};
+}
+function keystream(ks,c0,bits,nb,from=0){
+  const ctrs=[],S=[],wraps=[];
+  for(let i=0;i<nb;i++){const r=addCtr(c0,i+from,bits);ctrs.push(r.c);wraps.push(r.wrap);S.push(A.encryptBlock(ks,r.c).out);}
+  return{ctrs,S,wraps};
+}
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase(),ch=o.ctr.replace(/\s+/g,'').toLowerCase(),bits=+o.bits;
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`密钥需要 32、48 或 64 个十六进制字符(当前 ${kh.length} 个)。`,cap:''};
+  if(!/^[0-9a-f]{32}$/.test(ch))return{error:`初始计数器块需要正好 32 个十六进制字符,即 16 字节(当前 ${ch.length} 个)。`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'十六进制明文只能包含 0-9、a-f,且长度为偶数。',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  const cap=`${P.length} 字节,不需要填充`;
+  if(P.length<1)return{error:'请输入至少 1 字节明文。',cap};
+  if(P.length>K)return{error:'明文超过 256 字节(16 个块),请缩短。',cap};
+  const key=unhex(kh),C0=unhex(ch),ks=A.expandKey(key),kb=key.length*8;
+  const nb=Math.ceil(P.length/16),E=keystream(ks,C0,bits,nb),KS=cat(...E.S).slice(0,P.length),C=xor(P,KS);
+  const anyWrap=E.wraps.some(w=>w),wrapAt=E.wraps.indexOf(true);
+  const fixedHex=hex(C0).slice(0,32-bits/4),cntHex=hex(C0).slice(32-bits/4);
+  // 传输与篡改
+  let sC=C.slice(),note='';
+  if(o.scn==='flip'&&C.length>FB){sC[FB]^=0x08;note=`密文第 ${FB} 字节异或 08('1' ⊕ '9')`;}
+  if(o.scn==='desync')note='接收方的计数器比发送方多走了一步,从 CTR₀+1 开始';
+  const RK=keystream(ks,C0,bits,nb,o.scn==='desync'?1:0),RKS=cat(...RK.S).slice(0,P.length),Pd=xor(sC,RKS);
+  const decOK=eq(Pd,P);
+  // nonce 重用
+  const P2=new Uint8Array(P.length);for(let i=0;i<P.length;i++)P2[i]=OTHER[i%OTHER.length];
+  const C2=xor(P2,KS),cx=xor(C,C2),px=xor(P,P2),rec=xor(cx,P);
+  const show=u=>o.pmode==='hex'?X(u):T(new TextDecoder().decode(u)||'(空)');
+  const blk=(u,i)=>u.slice(16*i,16*i+16);
+  const last=nb-1,Pk=xor(blk(C,last),E.S[last].slice(0,blk(C,last).length));
+
+  // 数据块各步状态
+  const ptC=put(blank(),0,P,'m');
+  const ksC=put(blank(),0,KS,'mk');
+  const ctC=put(blank(),0,C,'ct');
+  const sentC=(()=>{const c=blank();for(let i=0;i<sC.length;i++)c[i]={v:sC[i],r:sC[i]!==C[i]?'bad':'ct'};return c;})();
+  const outC=(()=>{const c=blank();for(let i=0;i<Pd.length;i++)c[i]={v:Pd[i],r:Pd[i]!==P[i]?'bad':'m'};return c;})();
+  const raC=(()=>{const c=blank();for(let i=0;i<C.length;i++)c[i]={v:C[i],r:'dim'};return put(c,16*last,Pk,'m');})();
+  const reuseC=put(blank(),0,cx,'em');
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'输入',title:'输入:密钥、初始计数器块、明文',
+    desc:`CTR 有三个输入:AES-${kb} 密钥;16 字节的初始计数器块 CTR₀(同一把密钥下,每条消息的计数器区间都不能和别的消息重叠);明文 ${P.length} 字节,任意长度,不需要填充。常见的布局是 nonce ‖ 计数器:前 ${16-bits/8} 字节固定,最低 ${bits/8} 字节逐块加 1。`,
+    formula:`输入:K、CTR₀(128 位)、P(${P.length} 字节)\n输出:C(${P.length} 字节)`,
+    cells:ptC,rows:[['明文',show(P)],['CTR₀',X(C0)],['固定部分',fixedHex?X(unhex(fixedHex)):T('(无,整个块都是计数器)')],['计数器部分',X(unhex(cntHex))],['算法',T(`AES-${kb}-CTR,计数器 ${bits} 位`)]]});
+  add({lb:'计数器',title:`计数器块:CTR₀ … CTR₀+${nb-1}`,fail:anyWrap,
+    desc:`明文有 ${nb} 块,就需要 ${nb} 个计数器块。每块只把最低 ${bits} 位当作整数加 1,高位保持不变。${anyWrap?`第 ${wrapAt} 块的计数器已经超出 ${bits} 位,回绕到了 0。回绕后的计数器块可能和本密钥下其他消息用过的重复,密钥流也就重复了,实现必须拒绝这样的长度。`:`${bits} 位计数器最多可加密 2^${bits} 块,这里远远不会回绕。`}`,
+    formula:`CTRᵢ = 高 ${128-bits} 位 ‖ ((低 ${bits} 位 + i) mod 2^${bits})`,
+    cells:ptC,dgBad:anyWrap?['ctr2']:[],
+    aux:{type:'list',title:'计数器块',items:E.ctrs.map((c,i)=>[`CTR₀+${i}${E.wraps[i]?'(回绕)':''}`,c])},
+    rows:[['块数',T(String(nb))],['回绕',anyWrap?BAD(`是,第 ${wrapAt} 块起`):OK('否')]]});
+  add({lb:'密钥流',title:`AES 加密每个计数器块,得到 ${nb} 块密钥流`,
+    desc:'对每个计数器块做一次 AES 加密(这里用的正是 ECB 加密单个块),拼起来就是密钥流。密钥流只取决于密钥和计数器,和明文无关:可以提前算好,各块之间互不依赖,可以完全并行。数据块里显示的是截到明文长度的密钥流。',
+    formula:'Sᵢ = AES_K(CTRᵢ)    i = 0 … n−1\n密钥流 = S₀ ‖ S₁ ‖ … (截到 len(P))',
+    cells:ksC,aux:{type:'list',title:'计数器块 → 密钥流',items:E.ctrs.map((c,i)=>[`AES_K(…${hex(c).slice(24)})`,E.S[i]])},
+    rows:[['密钥流',X(KS)]]});
+  add({lb:'⊕',title:'C = P ⊕ 密钥流',
+    desc:`明文和密钥流逐字节异或就是密文。最后一块${P.length%16?`只有 ${P.length%16} 字节,只用密钥流的前 ${P.length%16} 字节,多余的丢掉`:'正好 16 字节'},所以密文和明文一样长,不需要填充。发送时把 CTR₀(或其中的 nonce)和密文一起发出。`,
+    formula:'Cᵢ = Pᵢ ⊕ Sᵢ\n发送:CTR₀ ‖ C',
+    cells:ctC,aux:{type:'list',title:'第 0 块',items:[['P₀',blk(P,0)],['S₀',E.S[0].slice(0,blk(P,0).length)],['C₀ = P₀ ⊕ S₀',blk(C,0)]]},
+    rows:[['密文 C',X(C)],['长度',T(`${C.length} 字节,与明文相同`)]]});
+  add({lb:'收到',title:note?(o.scn==='flip'?'收到的密文(已被篡改)':'收到的密文(计数器不同步)'):'收到的数据',phase:'dec',
+    desc:note?`${o.scn==='flip'?'攻击者没有密钥,但修改了传输中的密文':'密文本身没有问题,但'}:${note}。`:'解密方收到 CTR₀ 和密文。',
+    formula:'收到:CTR₀ ‖ C′',
+    cells:sentC,dgBad:o.scn==='flip'?['c0']:o.scn==='desync'?['ctr0']:[],
+    rows:[['C′',X(sC)],['使用的起始计数器',X(RK.ctrs[0])]]});
+  add({lb:'解密',title:decOK?'P = C ⊕ 密钥流(与加密完全相同)':o.scn==='flip'?'解密"成功",但明文已被改写':'解密结果全是乱码',phase:'dec',fail:!decOK,
+    desc:decOK?'解密就是再做一次完全相同的运算:用同样的计数器生成同样的密钥流,和密文异或。整个过程只用 AES 的加密方向,不需要 AES 逆运算。':
+      o.scn==='flip'?'CTR 的密文和明文是逐位对应的:密文某一位翻转,解出的明文同一位精确地翻转,其他字节完全不受影响,也没有任何报错。攻击者只要知道(或猜到)明文的格式,就能把 "pay 100" 改成 "pay 900"。这比 CBC 的位翻转攻击还容易,因为没有一块会被牺牲成乱码。':
+      '计数器差一步,每一块都用错了密钥流,整条消息全是乱码。CTR 本身也不会报错,接收方只能看出"内容不对"。',
+    formula:'Pᵢ = C′ᵢ ⊕ AES_K(CTRᵢ)',
+    cells:outC,dgBad:decOK?[]:o.scn==='flip'?['p0']:['p0','p1','p2'],
+    rows:[['解出的明文',show(Pd)],['与原文一致',decOK?OK('是'):BAD('否')],['有没有报错',decOK?T('—'):BAD('没有:CTR 不能发现任何改动')]]});
+  add({lb:'随机访问',title:`随机访问:只解密第 ${last} 块`,phase:'dec',
+    desc:`因为第 i 块的密钥流只取决于 CTR₀+i,可以直接跳到任意一块解密,不用处理前面的块。磁盘加密、大文件的分段下载、视频跳转播放都依赖这个性质。这里直接算出第 ${last} 块,其余块不用碰。`,
+    formula:`CTR₀+${last} → S${last} = AES_K(CTR₀+${last})\nP${last} = C${last} ⊕ S${last}`,
+    cells:raC,
+    aux:{type:'list',title:`第 ${last} 块`,items:[[`CTR₀+${last}`,E.ctrs[last]],[`S${last}`,E.S[last]],[`C${last}`,blk(C,last)],[`P${last}`,Pk]]},
+    rows:[[`P${last}`,show(Pk)],['与原文第 '+last+' 块一致',eq(Pk,blk(P,last))?OK('是'):BAD('否')]]});
+  add({lb:'计数器重用',title:'致命错误:同一个计数器加密两条消息',phase:'reuse',fail:true,
+    desc:'CTR 本质上是一个流密码:同一把密钥、同一个计数器,就产生同一段密钥流。用它加密两条消息,C ⊕ C′ = P ⊕ P′,密钥流被完全抵消。攻击者只要知道其中一条明文,就能直接算出另一条;即使两条都不知道,也常常能从 P ⊕ P′ 中把两条明文一起猜出来。',
+    formula:'C  = P  ⊕ KS\nC′ = P′ ⊕ KS    (同一个 CTR₀ → 同一个 KS)\nC ⊕ C′ = P ⊕ P′  →  P′ = C ⊕ C′ ⊕ P',
+    cells:reuseC,dgBad:['ctr0','ctr1','ctr2'],
+    aux:{type:'list',title:'同一个 CTR₀ 加密的第二条消息',items:[['P′',P2],['C′',C2],['C ⊕ C′',cx],['= P ⊕ P′',px]]},
+    rows:[['已知 P,算出的 P′',show(rec)],['与 P′ 一致',eq(rec,P2)?BAD('是:第二条消息被完全还原'):OK('否')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  def:{plain:'pay 100 to alice, ref #2026-12-01, CTR demo',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',bits:'32'},
+  nist:{plain:'6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710',
+    pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',bits:'128',ctr:'f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff'},
+  wrap:{plain:'counter wraps here: the 3rd block reuses ...0000 keystream',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',bits:'32',ctr:'f0f1f2f3f4f5f6f7f8f9fafbfffffffe'}
+};
+const encAll=['e-e0x','e-e1x','e-e2x','e-p0','e-p1','e-p2','x0','x1','x2','e-x0c','e-x1c','e-x2c','c0','c1','c2'];
+const decAll=['e-e0x','e-e1x','e-e2x','e-x0c','e-x1c','e-x2c','x0','x1','x2','e-p0','e-p1','e-p2','p0','p1','p2'];
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'加密方 · 密钥 K + CTR₀',dec:'解密方 · 同样的运算',reuse:'错误用法 · 计数器重用'},
+  names:{m:'明文',mk:'密钥流',ct:'密文',bad:'被改动 / 出错的字节',dim:'不需要处理',em:'C ⊕ C′ = P ⊕ P′'},
+  order:['m','mk','ct','bad','dim','em'],
+  labels:['输入','计数器','密钥流','⊕','收到','解密','随机访问','计数器重用'],
+  lanes:[['加密',0,4],['解密方',4,7],['错误用法',7,8]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,ctr:$('ctr').value,bits:$('bits').value,scn:$('scn').value}),
+  build,
+  watch:{change:['pmode','bits','scn'],input:['plain','key','ctr']},
+  diagram:{
+    vb:'0 0 430 230',
+    boxes:{
+      'ctr0':{x:40,y:16,w:100,h:30,t:'CTR₀',f:'--r-sd'},
+      'ctr1':{x:180,y:16,w:100,h:30,t:'CTR₀+1',f:'--r-sd'},
+      'ctr2':{x:320,y:16,w:100,h:30,t:'CTR₀+2 …',f:'--r-sd'},
+      'e0':{x:40,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e1':{x:180,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e2':{x:320,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'p0':{x:15,y:126,w:44,h:30,t:d=>d?'P₀′':'P₀',f:'--r-msg'},
+      'p1':{x:155,y:126,w:44,h:30,t:d=>d?'P₁′':'P₁',f:'--r-msg'},
+      'p2':{x:295,y:126,w:44,h:30,t:d=>d?'P₂′':'P₂',f:'--r-msg'},
+      'c0':{x:40,y:185,w:100,h:30,t:'C₀',f:'--fg',inv:1},
+      'c1':{x:180,y:185,w:100,h:30,t:'C₁',f:'--fg',inv:1},
+      'c2':{x:320,y:185,w:100,h:30,t:'C₂ …',f:'--fg',inv:1}
+    },
+    circles:{'x0':{x:90,y:141,r:10,xor:1},'x1':{x:230,y:141,r:10,xor:1},'x2':{x:370,y:141,r:10,xor:1}},
+    edges:{
+      'e-inc1':{p:[[140,31],[180,31]],n0:1,n1:1},'e-inc2':{p:[[280,31],[320,31]],n0:1,n1:1},
+      'e-c0':{p:[[90,46],[90,68]],n0:1,n1:1},'e-c1':{p:[[230,46],[230,68]],n0:1,n1:1},'e-c2':{p:[[370,46],[370,68]],n0:1,n1:1},
+      'e-e0x':{p:[[90,98],[90,131]],n0:1,n1:1},'e-e1x':{p:[[230,98],[230,131]],n0:1,n1:1},'e-e2x':{p:[[370,98],[370,131]],n0:1,n1:1},
+      'e-p0':{p:[[59,141],[80,141]],n0:1,n1:1,rev:1},'e-p1':{p:[[199,141],[220,141]],n0:1,n1:1,rev:1},'e-p2':{p:[[339,141],[360,141]],n0:1,n1:1,rev:1},
+      'e-x0c':{p:[[90,151],[90,185]],n0:1,n1:1,rev:1},'e-x1c':{p:[[230,151],[230,185]],n0:1,n1:1,rev:1},'e-x2c':{p:[[370,151],[370,185]],n0:1,n1:1,rev:1}
+    },
+    ann:[[160,24,'middle','+1'],[300,24,'middle','+1']],
+    map:[
+      {o:['p0','p1','p2','ctr0']},
+      {i:['ctr0'],o:['e-inc1','ctr1','e-inc2','ctr2']},
+      {i:['ctr0','ctr1','ctr2'],o:['e-c0','e-c1','e-c2','e0','e1','e2']},
+      {i:['p0','p1','p2','e0','e1','e2'],o:encAll},
+      {o:['ctr0','c0','c1','c2']},
+      {i:['ctr0','ctr1','ctr2','e0','e1','e2','c0','c1','c2'],o:decAll},
+      {i:['ctr0','c2'],o:['ctr2','e-c2','e2','e-e2x','x2','e-x2c','e-p2','p2']},
+      {o:['ctr0','ctr1','ctr2','e0','e1','e2','c0','c1','c2']}
+    ],
+    caption:d=>d?'<b>解密方</b> · 用同样的计数器生成同样的密钥流,和密文异或就得到明文。只用 AES 加密方向,没有任何完整性检查。'
+      :'<b>CTR 加密</b> · 计数器块逐个加 1 再用 AES 加密得到密钥流,C = P ⊕ AES_K(CTR₀+i)。各块互不依赖,可以并行。'
+  }
+});
+$('rectr').addEventListener('click',()=>{$('ctr').value=newCtr();lab.rebuild();});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key','bits'])$(k).value=p[k];
+  $('ctr').value=p.ctr||newCtr();
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

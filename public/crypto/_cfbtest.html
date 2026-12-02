@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><body style="font:20px monospace"><div id="out">running</div>
+<iframe id="f" src="aes-cfb-lab.html" style="width:1400px;height:1250px"></iframe>
+<script>
+const f=document.getElementById('f'),out=[];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+f.onload=async()=>{
+  const d=f.contentDocument,w=f.contentWindow;
+  const txt=()=>d.body.textContent.replace(/[\s✓✗]+/g,'');
+  const setv=(id,v)=>{const e=d.getElementById(id);e.value=v;e.dispatchEvent(new w.Event('change'));};
+  const step=async n=>{d.querySelectorAll('.node')[n-1].click();await wait(400);};
+  const has=s=>txt().includes(s)?'PASS':'FAIL';
+  setv('preset','n128');await wait(300);await step(4);
+  const bl=['3b3fd92eb72dad20333449f8e83cfb4a','c8a64537a0b3a93fcde3cdad9f1ce58b','26751f67a3cbb140b1808cf187a4f4df','c04b05357c5d1c0eeac4c66f9ff7f2e6'];
+  out.push('CFB128 KAT: '+bl.map(has).join(' '));
+  await step(6);out.push('CFB128 dec: '+has('出错的字节无'));
+  setv('preset','n8');await wait(300);await step(4);
+  out.push('CFB8 KAT: '+['3b','79','42','4c','9c','0d','d4','36'].map((b,i)=>has(`I${i}→C${i}=${b}`)).join(' '));
+  setv('preset','def');setv('scn','flip');await wait(300);await step(6);out.push('128 flip: '+has('pay900toalice')+' '+(txt().match(/出错的字节[^之]*/)||'')+' '+(txt().match(/之后是否恢复[^本]{0,30}/)||''));
+  setv('scn','drop');await wait(300);await step(6);out.push('128 drop: '+(txt().match(/之后是否恢复[^本]{0,30}/)||''));
+  setv('seg','8');await wait(300);await step(6);out.push('8 drop: '+(txt().match(/出错的字节[^之]*/)||'')+' '+(txt().match(/之后是否恢复[^本]{0,30}/)||''));
+  setv('scn','flip');await wait(300);await step(6);out.push('8 flip: '+(txt().match(/出错的字节[^之]*/)||''));
+  await step(8);out.push('8 reuse: '+(txt().match(/相同的密文前缀[^本]{0,40}/)||''));
+  setv('seg','128');await wait(300);await step(8);out.push('128 reuse: '+(txt().match(/相同的密文前缀[^本]{0,40}/)||''));
+  setv('seg','8');setv('scn','drop');await wait(300);await step(6);await wait(2500);
+  document.getElementById('out').innerHTML=out.join('<br>');
+};
+</script>

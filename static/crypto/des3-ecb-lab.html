@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DES3_ECB 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>DES3_ECB 实验台</h1>
+    <p class="lead">先拆开看 DES 如何加密一个 8 字节的块(初始置换、16 轮 Feistel、F 函数里的 S 盒),再看 3DES 如何把 DES 做三次(加密-解密-加密),最后看 ECB 模式下相同的明文块如何暴露出来。右边的 256 字节数据块每一行是 16 字节,也就是 <b>2 个 DES 块</b>。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">明文</label>
+      <input type="text" id="plain" value="ATTACK!!pay 100!ATTACK!!ATTACK!!to alice" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">明文格式</label>
+      <select id="pmode"><option value="text" selected>文本(UTF-8)</option><option value="hex">十六进制</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">密钥(十六进制:48 位 = 三密钥 K1‖K2‖K3,32 位 = 双密钥 K1‖K2,16 位 = 单 DES)</label>
+      <input type="text" id="key" value="0123456789abcdef23456789abcdef01456789abcdef0123" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="pad">填充</label>
+      <select id="pad"><option value="pkcs7" selected>PKCS#7(补到 8 的倍数)</option><option value="none">不填充(同 CKM_DES3_ECB)</option></select>
+    </div>
+    <div class="field">
+      <label for="preset">示例</label>
+      <select id="preset">
+        <option value="">— 选择示例 —</option>
+        <option value="rep">重复块(默认)</option>
+        <option value="sp">NIST SP 800-67 示例(三密钥)</option>
+        <option value="two">双密钥 3DES(K3 = K1)</option>
+        <option value="one">K1 = K2 = K3(退化为单 DES)</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js?v=20261201"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,X,T,OK,BAD,blank,put}=L,D=L.DES;
+const $=id=>document.getElementById(id);
+const bh=D.bh,b6=D.b6;
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase();
+  if(!/^[0-9a-f]*$/.test(kh)||![16,32,48].includes(kh.length))return{error:`密钥需要 16、32 或 48 个十六进制字符(当前 ${kh.length} 个)。`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'十六进制明文只能包含 0-9、a-f,且长度为偶数。',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  let padLen=0;if(o.pad==='pkcs7')padLen=8-(P.length%8);
+  const cap=`${P.length} 字节${padLen?` + 填充 ${padLen} 字节`:''}`;
+  if(o.pad==='none'&&(P.length===0||P.length%8))return{error:`不填充时明文长度必须是 8 的正整数倍(当前 ${P.length} 字节)。CKM_DES3_ECB 本身不做填充,可以改选 PKCS#7。`,cap};
+  if(P.length+padLen>K)return{error:'明文加填充超过 256 字节(32 个 DES 块),请缩短明文。',cap};
+  const key=unhex(kh),tk=D.tdesKeys(key),[k1,k2,k3]=tk.k;
+  const kind=key.length===24?'三密钥(3TDEA)':key.length===16?'双密钥(2TDEA,K3 = K1)':'单密钥(K1 = K2 = K3)';
+  const degen=eq(k1,k2)||eq(k2,k3);
+  const PP=cat(P,new Uint8Array(padLen).fill(padLen)),nb=PP.length/8;
+  const blocks=[],enc=[];for(let i=0;i<nb;i++){blocks.push(PP.slice(8*i,8*i+8));enc.push(D.tdesEnc(tk,blocks[i]));}
+  const cts=enc.map(e=>e.out),C=cat(...cts);
+  const dec=cts.map(c=>D.tdesDec(tk,c)),DD=cat(...dec.map(d=>d.out)),dPad=DD[DD.length-1];
+  const padOK=o.pad!=='pkcs7'||(dPad>=1&&dPad<=8&&DD.slice(DD.length-dPad).every(x=>x===dPad));
+  const Pout=o.pad==='pkcs7'&&padOK?DD.slice(0,DD.length-dPad):DD;
+  // 第 0 块在 K1 下的 DES 加密(EDE 的第一步)
+  const b0=blocks[0],tr=D.crypt(tk.s[0],b0),r1=tr.rounds[0],F1=r1.F;
+  const sub1=tk.s[0].sub;
+  // 相同块分组
+  const grp=new Map();cts.forEach((c,i)=>{const h=hex(c);grp.set(h,(grp.get(h)||[]).concat(i));});
+  const dupGroups=[...grp.values()].filter(g=>g.length>1);
+  const cls=new Array(nb).fill('ct');dupGroups.forEach((g,k)=>g.forEach(i=>cls[i]='d'+(k%4)));
+  const show=u=>o.pmode==='hex'?X(u):T(new TextDecoder().decode(u)||'(空)');
+
+  // 数据块各步状态
+  const base=(()=>{let c=put(blank(),0,P,'m');if(padLen)c=put(c,P.length,new Uint8Array(padLen).fill(padLen),'sep');return c;})();
+  const row0=(b,r)=>put(base,0,b,r);
+  const allCt=put(blank(),0,C,'ct');
+  const dupC=(()=>{let c=blank();for(let i=0;i<nb;i++)c=put(c,8*i,cts[i],cls[i]);return c;})();
+  const decC=(()=>{let c=put(blank(),0,Pout,'m');if(o.pad==='pkcs7')c=put(c,Pout.length,DD.slice(Pout.length),padOK?'sep':'bad');return c;})();
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'分块',title:`明文分成 ${nb} 个 8 字节的块`,
+    desc:`DES 和 3DES 的分组只有 64 位(8 字节),是 AES 的一半。明文 ${P.length} 字节${padLen?`,用 PKCS#7 补 ${padLen} 个值为 ${padLen.toString(16).padStart(2,'0')} 的字节`:''},共 ${nb} 块。右边数据块每一行是 2 个块。`,
+    formula:`块数 = ${nb}\n${o.pad==='pkcs7'?`PKCS#7:补 n = 8 − (len mod 8) 个值为 n 的字节,这里 n = ${padLen}`:'不填充:长度必须是 8 的倍数'}`,
+    cells:base,rows:[['明文',show(P)],['长度',T(cap)],['P₀(第 0 块)',X(b0)]]});
+  add({lb:'密钥',title:`3DES 密钥:${kind}`,
+    desc:`3DES 的密钥是 3 个 DES 密钥 K1、K2、K3。24 字节是三个独立的密钥;16 字节时 K3 = K1(双密钥);8 字节时三个相同,3DES 就退化成单 DES。每个 DES 密钥 8 字节,但每个字节的最低位是奇校验位,算法不使用,实际只有 56 位。${degen?'注意:当前 K1 = K2 或 K2 = K3,前两步或后两步互相抵消,结果和单 DES 完全一样。':''}`,
+    formula:'3DES 加密 = E_K3( D_K2( E_K1(P) ) )\n每个 DES 密钥:64 位,其中 8 位校验位 → 有效 56 位',
+    cells:base,dgBad:degen?['D2']:[],
+    aux:{type:'list',title:'三个 DES 密钥',items:[['K1',k1],['K2',k2],['K3',k3]]},
+    rows:[['类型',degen?BAD(`${kind},等同单 DES`):T(kind)],['K1',X(k1)],['K2',X(k2)],['K3',X(k3)]]});
+  add({lb:'子密钥',title:'子密钥:PC-1 → 循环左移 → PC-2,共 16 个',
+    desc:'先看 3DES 的第一步 E_K1。DES 用 PC-1 从 64 位密钥里选出 56 位(丢掉 8 个校验位),分成 C、D 两半各 28 位;每轮把 C、D 各循环左移 1 或 2 位,再用 PC-2 从中选出 48 位,作为这一轮的子密钥 kᵢ。',
+    formula:'C₀‖D₀ = PC-1(K)              56 位\nCᵢ = Cᵢ₋₁ ⋘ sᵢ,Dᵢ = Dᵢ₋₁ ⋘ sᵢ   sᵢ = 1,1,2,2,2,2,2,2,1,2,2,2,2,2,2,1\nkᵢ = PC-2(Cᵢ‖Dᵢ)             48 位',
+    cells:base,aux:{type:'list',title:'K1 的 16 个子密钥(48 位)',items:sub1.map((k,i)=>[`k${i+1}`,bh(k)])},
+    rows:[['K1',X(k1)],['PC-1(K1)',T(bh(tk.s[0].pc1))]]});
+  add({lb:'IP',title:'初始置换 IP,分成 L₀ 和 R₀',
+    desc:'64 位明文块先按固定的表重新排列位置(初始置换 IP),再分成左右两半各 32 位。IP 不增加安全性,据说是为了方便 1970 年代的硬件按字节装载数据。右边第 0 行前 8 字节显示的是 IP 之后的结果。',
+    formula:'L₀‖R₀ = IP(P₀)',
+    cells:row0(D.bytes(tr.ip),'em'),tg:[[0,8]],
+    rows:[['P₀',X(b0)],['IP(P₀)',T(bh(tr.ip))],['L₀',T(bh(r1.L))],['R₀',T(bh(r1.R))]]});
+  add({lb:'F 函数',title:'第 1 轮 · F(R₀, k₁):扩展 → 异或 → S 盒 → 置换',
+    desc:`F 函数是 DES 的核心:① E 扩展把 32 位的 R 扩展成 48 位(每 4 位一组,左右各借 1 位);② 和 48 位子密钥异或;③ 分成 8 组 6 位,分别查 8 个 S 盒,每组的第 1、6 位选行、中间 4 位选列,输出 4 位,共 32 位;④ P 置换打乱位置。S 盒是 DES 唯一的非线性部分。例如 S1:第一组 ${F1.x.slice(0,6).join('')} → 行 ${F1.look[0].row}、列 ${F1.look[0].col} → ${F1.look[0].v}。`,
+    formula:'F(R, k) = P( S( E(R) ⊕ k ) )\nE:32 → 48 位    S₁…S₈:6 → 4 位    P:32 位置换',
+    cells:row0(D.bytes(tr.ip),'em'),tg:[[4,8]],
+    aux:{type:'list',title:'F(R₀, k₁) 的中间值',items:[['R₀',bh(r1.R)],['E(R₀)',b6(F1.e)],['k₁',b6(r1.k)],['⊕',b6(F1.x)],['S 盒',F1.look.map((l,j)=>`S${j+1}:${l.v.toString(16)}`).join(' ')],['S 输出',bh(F1.s)],['P → F',bh(F1.p)]]},
+    rows:[['F(R₀, k₁)',T(bh(F1.p))]]});
+  add({lb:'Feistel',title:'第 1 轮 · L₁ = R₀,R₁ = L₀ ⊕ F(R₀, k₁)',
+    desc:'这是 Feistel 结构:右半边原样搬到左边,左半边和 F 的输出异或后成为新的右半边。F 本身不需要可逆:解密时用同样的结构、把子密钥倒过来用,就能一步步还原。所以 DES 的加密和解密是同一套电路。',
+    formula:'Lᵢ = Rᵢ₋₁\nRᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, kᵢ)',
+    cells:row0(D.bytes(r1.nL.concat(r1.nR)),'em'),tg:[[0,8]],
+    aux:{type:'list',title:'第 1 轮',items:[['L₀',bh(r1.L)],['F(R₀, k₁)',bh(F1.p)],['R₁ = L₀ ⊕ F',bh(r1.nR)],['L₁ = R₀',bh(r1.nL)]]},
+    rows:[['L₁',T(bh(r1.nL))],['R₁',T(bh(r1.nR))]]});
+  add({lb:'16 轮',title:'重复 16 轮',
+    desc:'同样的一轮重复 16 次,每轮用不同的子密钥。每一轮只改变一半的数据,所以需要较多的轮数才能让每一位输出都依赖每一位输入。下面列出了每一轮结束时的 L 和 R。',
+    formula:'for i = 1 … 16:\n  Lᵢ = Rᵢ₋₁\n  Rᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, kᵢ)',
+    cells:row0(D.bytes(tr.rounds[15].nL.concat(tr.rounds[15].nR)),'em'),tg:[[0,8]],
+    aux:{type:'list',title:'每轮结束时 Lᵢ ‖ Rᵢ',items:tr.rounds.map((r,i)=>[`第 ${i+1} 轮`,bh(r.nL)+' '+bh(r.nR)])},
+    rows:[['L₁₆',T(bh(tr.rounds[15].nL))],['R₁₆',T(bh(tr.rounds[15].nR))]]});
+  add({lb:'IP⁻¹',title:'交换左右,逆置换 IP⁻¹ → E_K1(P₀)',
+    desc:'16 轮之后把左右两半交换(R₁₆‖L₁₆),再做初始置换的逆置换 IP⁻¹,就得到 DES 的输出。最后的交换让解密可以直接复用同一个结构。到这里完成的是 3DES 三步中的第一步 E_K1。',
+    formula:'E_K1(P₀) = IP⁻¹(R₁₆ ‖ L₁₆)',
+    cells:row0(tr.out,'em'),tg:[[0,8]],
+    rows:[['R₁₆ ‖ L₁₆',T(bh(tr.pre))],['E_K1(P₀)',X(tr.out)]]});
+  add({lb:'EDE',title:'3DES:E_K1 → D_K2 → E_K3',phase:'tdes',
+    desc:`3DES 把整个 DES 做三次:先用 K1 加密,再用 K2 解密,最后用 K3 加密。中间用"解密"而不是"加密",是为了向下兼容:把三个密钥设成相同,前两步互相抵消,3DES 就变成了单 DES,老设备可以继续互通。为什么不是做两次(2DES)?因为中间相遇攻击:攻击者从两端分别穷举 K1 和 K2,在中间对上,只需要约 2⁵⁷ 次运算,和单 DES 差不多。三次 DES 用同样的攻击也要 2¹¹² 次。`,
+    formula:'C = E_K3( D_K2( E_K1(P) ) )\nP = D_K1( E_K2( D_K3(C) ) )',
+    cells:row0(cts[0],'ct'),tg:[[0,8]],dgBad:degen?['D2']:[],
+    aux:{type:'list',title:'第 0 块的三步',items:[['P₀',b0],['E_K1(P₀)',enc[0].a],['D_K2(…)',enc[0].b],['E_K3(…) = C₀',cts[0]]]},
+    rows:[['C₀',X(cts[0])],['与单 DES(K1)相同',eq(cts[0],tr.out)?BAD('是:密钥退化,只相当于单 DES'):OK('否')]]});
+  add({lb:'ECB',title:'ECB 模式:每个块独立加密',phase:'ecb',
+    desc:`CKM_DES3_ECB 就是用同一把 3DES 密钥把 ${nb} 个块各自独立地加密,块与块之间没有任何联系。`,
+    formula:'Cᵢ = 3DES_K(Pᵢ)    i = 0 … n−1',
+    cells:allCt,aux:{type:'list',title:'逐块加密',items:blocks.map((b,i)=>[`P${i} → C${i}`,hex(cts[i])])},
+    rows:[['密文 C',X(C)],['长度',T(`${C.length} 字节`)]]});
+  add({lb:'相同块',title:dupGroups.length?'相同的明文块 → 相同的密文块':'这次没有重复的块',phase:'ecb',fail:dupGroups.length>0,
+    desc:dupGroups.length?`和 AES_ECB 一样,相同的明文块总是得到相同的密文块。这里有 ${dupGroups.length} 组重复(相同颜色):${dupGroups.map(g=>g.map(i=>'C'+i).join(' = ')).join(';')}。DES 的块只有 8 字节,比 AES 更容易出现重复:一个 8 字节的字段、一串空格、全零的数据都会直接暴露。`
+      :'输入中没有重复的 8 字节块。试试默认的"重复块"示例,"ATTACK!!" 出现了 3 次。',
+    formula:'Pᵢ == Pⱼ  ⟹  Cᵢ == Cⱼ',
+    cells:dupC,dgBad:dupGroups.length?['c0','c1','c2','c3']:[],
+    rows:[['块数',T(String(nb))],['不同的密文块',T(String(grp.size))],['重复的组',dupGroups.length?BAD(dupGroups.map(g=>g.map(i=>'C'+i).join('=')).join(',')):OK('无')]]});
+  add({lb:'解密',title:'解密:D_K1(E_K2(D_K3(C))),再去掉填充',phase:'dec',fail:!padOK,
+    desc:`解密把三步倒过来:先用 K3 解密,再用 K2 加密,最后用 K1 解密。每一次 DES 解密都是同一个 16 轮 Feistel 结构,只是子密钥从 k₁₆ 倒着用到 k₁。${o.pad==='pkcs7'?`最后读取最后一个字节 ${dPad.toString(16).padStart(2,'0')},${padOK?`去掉 ${dPad} 个填充字节`:'填充格式不正确'}。`:''}`,
+    formula:'Pᵢ = D_K1( E_K2( D_K3(Cᵢ) ) )',
+    cells:decC,aux:{type:'list',title:'逐块解密',items:cts.map((c,i)=>[`C${i} → P${i}`,hex(dec[i].out)])},
+    rows:[['解密结果',show(Pout)],['与原文一致',eq(Pout,P)?OK('是'):BAD('否')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  rep:{plain:'ATTACK!!pay 100!ATTACK!!ATTACK!!to alice',pmode:'text',key:'0123456789abcdef23456789abcdef01456789abcdef0123',pad:'pkcs7'},
+  sp:{plain:'The qufck brown fox jump',pmode:'text',key:'0123456789abcdef23456789abcdef01456789abcdef0123',pad:'none'},
+  two:{plain:'ATTACK!!pay 100!ATTACK!!ATTACK!!to alice',pmode:'text',key:'0123456789abcdef23456789abcdef01',pad:'pkcs7'},
+  one:{plain:'0123456789abcdef',pmode:'hex',key:'133457799bbcdff1133457799bbcdff1133457799bbcdff1',pad:'none'}
+};
+const ecbAll=['p0','p1','p2','p3','ep0','ep1','ep2','ep3','e0','e1','e2','e3','ec0','ec1','ec2','ec3','c0','c1','c2','c3'];
+const feistel=['l','r','e-r-f','f','e-ks-f','e-l-x','e-f-x','xr','e-xr','r2','e-rl','l2'];
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'DES 加密一个块 · 3DES 的第一步 E_K1',tdes:'3DES · 加密-解密-加密',ecb:'ECB 模式 · 同一把 3DES 密钥',dec:'ECB 解密'},
+  names:{m:'明文',sep:'PKCS#7 填充',em:'第 0 块的中间状态',ct:'密文',d0:'重复块 A',d1:'重复块 B',d2:'重复块 C',d3:'重复块 D',bad:'填充错误'},
+  order:['m','sep','em','ct','d0','d1','d2','d3','bad'],
+  labels:['分块','密钥','子密钥','IP','F 函数','Feistel','16 轮','IP⁻¹','EDE','ECB','相同块','解密'],
+  lanes:[['DES 加密一个块',0,8],['3DES',8,9],['ECB 模式',9,11],['解密',11,12]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,pad:$('pad').value}),
+  build,
+  watch:{change:['pmode','pad'],input:['plain','key']},
+  diagram:{
+    vb:'0 0 440 590',
+    boxes:{
+      'pt':{x:10,y:12,w:95,h:30,t:'P₀(8 字节)',f:'--r-msg'},
+      'ks':{x:125,y:12,w:105,h:30,t:'k₁ … k₁₆',f:'--r-sd'},
+      'ip':{x:10,y:62,w:220,h:30,t:'IP 初始置换',f:'--surface-2'},
+      'l':{x:10,y:112,w:95,h:30,t:'Lᵢ₋₁',f:'--surface'},
+      'r':{x:135,y:112,w:95,h:30,t:'Rᵢ₋₁',f:'--surface'},
+      'f':{x:135,y:162,w:95,h:30,t:'F(R, kᵢ)',f:'--r-lh'},
+      'l2':{x:10,y:236,w:95,h:30,t:'Lᵢ',f:'--surface'},
+      'r2':{x:135,y:236,w:95,h:30,t:'Rᵢ',f:'--surface'},
+      'fp':{x:10,y:306,w:220,h:30,t:'交换 + IP⁻¹',f:'--surface-2'},
+      'out':{x:10,y:356,w:220,h:30,t:'E_K1(P₀)',f:'--fg',inv:1},
+      'fe':{x:10,y:432,w:220,h:28,t:'E 扩展 32 → 48 位',f:'--r-lh'},
+      'fk':{x:10,y:472,w:220,h:28,t:'⊕ 子密钥 kᵢ(48 位)',f:'--r-sd'},
+      'fs':{x:10,y:512,w:220,h:28,t:'S₁ … S₈:6 → 4 位',f:'--r-lh'},
+      'fpp':{x:10,y:552,w:220,h:28,t:'P 置换 → F 输出',f:'--r-lh'},
+      'tp':{x:290,y:12,w:120,h:30,t:'P₀',f:'--r-msg'},
+      'E1':{x:290,y:62,w:120,h:30,rx:15,t:d=>d?'D_K1':'E_K1',f:'--surface-2'},
+      'D2':{x:290,y:112,w:120,h:30,rx:15,t:d=>d?'E_K2':'D_K2',f:'--surface-2'},
+      'E3':{x:290,y:162,w:120,h:30,rx:15,t:d=>d?'D_K3':'E_K3',f:'--surface-2'},
+      'tc':{x:290,y:212,w:120,h:30,t:'C₀',f:'--fg',inv:1},
+      'p0':{x:290,y:300,w:32,h:30,t:'P₀',f:'--r-msg'},'c0':{x:378,y:300,w:32,h:30,t:'C₀',f:'--fg',inv:1},
+      'p1':{x:290,y:362,w:32,h:30,t:'P₁',f:'--r-msg'},'c1':{x:378,y:362,w:32,h:30,t:'C₁',f:'--fg',inv:1},
+      'p2':{x:290,y:424,w:32,h:30,t:'P₂',f:'--r-msg'},'c2':{x:378,y:424,w:32,h:30,t:'C₂',f:'--fg',inv:1},
+      'p3':{x:290,y:486,w:32,h:30,t:'…',f:'--r-msg'},'c3':{x:378,y:486,w:32,h:30,t:'…',f:'--fg',inv:1}
+    },
+    circles:{
+      'xr':{x:57,y:177,r:10,xor:1},
+      'e0':{x:350,y:315,r:13,t:d=>d?'D':'E'},'e1':{x:350,y:377,r:13,t:d=>d?'D':'E'},'e2':{x:350,y:439,r:13,t:d=>d?'D':'E'},'e3':{x:350,y:501,r:13,t:d=>d?'D':'E'}
+    },
+    edges:{
+      'e-pt-ip':{p:[[57,42],[57,62]],n0:1,n1:1},
+      'e-ip-l':{p:[[57,92],[57,112]],n0:1,n1:1},'e-ip-r':{p:[[182,92],[182,112]],n0:1,n1:1},
+      'e-r-f':{p:[[160,142],[160,162]],n0:1,n1:1},
+      'e-ks-f':{p:[[230,27],[250,27],[250,177],[230,177]],n0:1,n1:1},
+      'e-l-x':{p:[[57,142],[57,167]],n0:1,n1:1},
+      'e-f-x':{p:[[135,177],[67,177]],n0:1,n1:1},
+      'e-xr':{p:[[57,187],[57,200],[182,222],[182,236]],n0:1,n1:1},
+      'e-rl':{p:[[210,142],[210,150],[240,150],[240,205],[57,222],[57,236]],n0:1,n1:1},
+      'e-l2fp':{p:[[57,266],[57,306]],n0:1,n1:1},'e-r2fp':{p:[[182,266],[182,306]],n0:1,n1:1},
+      'e-fp-out':{p:[[120,336],[120,356]],n0:1,n1:1},
+      'e-fe':{p:[[120,460],[120,472]],n0:1,n1:1},'e-fk':{p:[[120,500],[120,512]],n0:1,n1:1},'e-fs':{p:[[120,540],[120,552]],n0:1,n1:1},
+      'e-tp':{p:[[350,42],[350,62]],n0:1,n1:1,rev:1},'e-12':{p:[[350,92],[350,112]],n0:1,n1:1,rev:1},
+      'e-23':{p:[[350,142],[350,162]],n0:1,n1:1,rev:1},'e-3c':{p:[[350,192],[350,212]],n0:1,n1:1,rev:1},
+      'ep0':{p:[[322,315],[334,315]],n0:1,n1:1,rev:1},'ec0':{p:[[366,315],[378,315]],n0:1,n1:1,rev:1},
+      'ep1':{p:[[322,377],[334,377]],n0:1,n1:1,rev:1},'ec1':{p:[[366,377],[378,377]],n0:1,n1:1,rev:1},
+      'ep2':{p:[[322,439],[334,439]],n0:1,n1:1,rev:1},'ec2':{p:[[366,439],[378,439]],n0:1,n1:1,rev:1},
+      'ep3':{p:[[322,501],[334,501]],n0:1,n1:1,rev:1},'ec3':{p:[[366,501],[378,501]],n0:1,n1:1,rev:1}
+    },
+    ann:[[120,290,'middle','× 16 轮'],[120,422,'middle','F 函数内部'],[350,282,'middle','ECB 模式(E = 3DES)'],[350,540,'middle','每块独立,'],[350,556,'middle','同一把密钥']],
+    map:[
+      {o:['pt','tp','p0','p1','p2','p3']},
+      {o:['E1','D2','E3']},
+      {i:['E1'],o:['ks']},
+      {i:['pt'],o:['e-pt-ip','ip','e-ip-l','e-ip-r','l','r']},
+      {i:['r','ks'],o:['e-r-f','e-ks-f','f','fe','e-fe','fk','e-fk','fs','e-fs','fpp']},
+      {i:['l','r','f'],o:['e-l-x','e-f-x','xr','e-xr','r2','e-rl','l2']},
+      {o:[...feistel]},
+      {i:['l2','r2'],o:['e-l2fp','e-r2fp','fp','e-fp-out','out']},
+      {i:['tp','out'],o:['e-tp','E1','e-12','D2','e-23','E3','e-3c','tc']},
+      {o:ecbAll},
+      {i:['p0','p1','p2','p3'],o:['c0','c1','c2','c3']},
+      {i:['c0','c1','c2','c3'],o:['tc','e-3c','E3','e-23','D2','e-12','E1','e-tp','tp','ec0','ec1','ec2','ec3','e0','e1','e2','e3','ep0','ep1','ep2','ep3','p0','p1','p2','p3']}
+    ],
+    caption:d=>d?'<b>解密</b> · 每块独立地做 D_K3 → E_K2 → D_K1(箭头反向),最后去掉 PKCS#7 填充。'
+      :'<b>左:DES 加密一个块</b>(IP + 16 轮 Feistel + IP⁻¹,下方是 F 函数内部)。<b>右上:3DES</b> 把 DES 做三次;<b>右下:ECB</b> 把每个块独立加密。'
+  }
+});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key','pad'])$(k).value=p[k];
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

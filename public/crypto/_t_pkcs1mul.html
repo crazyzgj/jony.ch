@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RSA_PKCS 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>RSA_PKCS 实验台</h1>
+    <p class="lead">PKCS#1 v1.5 加密填充:把明文填成 00 02 ‖ PS ‖ 00 ‖ M,用公钥加密,再用私钥还原并检查格式。页面里的随机数和模幂都是当场算出来的真实结果。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">明文</label>
+      <input type="text" id="plain" value="hello pkcs" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="scn">解密时的条件</label>
+      <select id="scn">
+        <option value="ok" selected>一切正常</option>
+        <option value="tamper">密文被改动 1 bit</option>
+        <option value="mul">攻击者把密文乘以 2ᵉ</option>
+      </select>
+    </div>
+    <div class="field">
+      <span class="lab">PS 随机数</span>
+      <div class="seedrow">
+        <label class="chk"><input type="checkbox" id="fixseed">固定</label>
+        <button type="button" class="btn" id="reseed">换一个</button>
+      </div>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,cat,eq,b1,X,T,OK,BAD,blank,put,fillAll}=L;
+let pool=L.randPool(1024,false);
+
+function build(o){
+  const M=TE.encode(o.plain),mLen=M.length,maxLen=K-11;
+  const cap=`${mLen} / ${maxLen} 字节`;
+  if(mLen>maxLen)return{error:`明文 ${mLen} 字节,超过上限 ${maxLen} 字节(k − 11)。请缩短明文。`,cap};
+  const psLen=K-mLen-3,PS=new Uint8Array(psLen);
+  let skipped=0,j=0;
+  for(let i=0;i<psLen;){const v=o.pool[j++%o.pool.length];if(v===0){skipped++;continue;}PS[i++]=v;}
+  const EM=cat(b1(0),b1(2),PS,b1(0),M);
+  const c=L.rsaPublic(EM);
+  let sent=c,tam=null;
+  if(o.scn==='tamper'){tam=L.tamperLast(c);sent=tam.sent;}
+  if(o.scn==='mul')sent=L.mulCipher(c,2);
+  const crt=L.rsaPrivateCRT(L.b2n(sent)),EM2=L.n2b(crt.m,K);
+  const yOK=EM2[0]===0,tOK=EM2[1]===2,hdOK=yOK&&tOK;
+  let sep=-1;for(let i=2;i<K;i++)if(EM2[i]===0){sep=i;break;}
+  const ps2=sep<0?K-2:sep-2,sepOK=sep>=0&&ps2>=8,ok=hdOK&&sepOK,M2=ok?EM2.slice(sep+1):null;
+  const sepAt=2+psLen,txt=s=>s===''?'(空)':s;
+
+  // 数据块各步状态
+  const s1=put(blank(),K-mLen,M,'m');
+  const s2=put(s1,2,PS,'ps');
+  const s3=put(put(put(s2,0,b1(0),'z'),1,b1(2),'hd'),sepAt,b1(0),'sep');
+  const s4=fillAll(c,'ct');
+  const s5prev=fillAll(sent,'ct');if(tam)s5prev[K-1]={v:sent[K-1],r:'bad'};
+  const s5=fillAll(EM2,'em');
+  const s6=put(put(s5,0,b1(EM2[0]),yOK?'z':'bad'),1,b1(EM2[1]),tOK?'hd':'bad');
+  let s7;
+  if(sep<0)s7=put(s6,2,EM2.slice(2),'bad');
+  else{s7=put(s6,2,EM2.slice(2,sep),sepOK?'ps':'bad');s7=put(s7,sep,b1(0),sepOK?'sep':'bad');}
+  let s8=s7.map(c=>({v:c.v,r:'dim'}));if(ok)s8=put(s8,sep+1,M2,'m');
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1},x));
+  add({lb:'M',title:'明文 M',phase:'enc',
+    desc:`要加密的数据,UTF-8 编码后共 ${mLen} 字节。它会放在 256 字节编码块 EM 的最末尾。`,
+    formula:`k = 256 字节(RSA-2048 的模数长度)\nM 最长 = k − 11 = ${maxLen} 字节`,
+    cells:s1,rows:[['文本',T(txt(o.plain))],['M',X(M)],['长度',T(`${mLen} 字节,上限 ${maxLen}`)]]});
+  add({lb:'PS',title:'PS:非零随机字节',phase:'enc',
+    desc:`PS 的长度由 M 决定:k − mLen − 3 = ${psLen} 字节。每个字节都必须非零:随机数生成器给出 00 时要丢掉重取,${skipped?`这次一共丢弃了 ${skipped} 个 00。`:'这次恰好没有遇到 00。'}PS 至少 8 字节,它是 v1.5 填充唯一的随机性来源。`,
+    formula:`PS 长度 = k − mLen − 3 = 256 − ${mLen} − 3 = ${psLen}\nPS[i] ∈ {01 … ff}`,
+    cells:s2,tg:[[2,sepAt]],
+    rows:[['PS',X(PS)],['长度',psLen>=8?OK(`${psLen} 字节 ≥ 8`):BAD(`${psLen} 字节 < 8`)],['丢弃的 00',T(`${skipped} 个`)]]});
+  add({lb:'EM',title:'EM = 00 ‖ 02 ‖ PS ‖ 00 ‖ M',phase:'enc',
+    desc:'最前面加 00 02,PS 与 M 之间加一个 00 分隔符,凑成 256 字节。首字节 00 保证 EM < n;02 是块类型,表示加密填充(签名填充用 01)。解密时靠 PS 之后的第一个 00 找到 M 的起点,这正是 PS 必须非零的原因。',
+    formula:`EM = 00 ‖ 02 ‖ PS(${psLen}) ‖ 00 ‖ M(${mLen})\n   = 2 + ${psLen} + 1 + ${mLen} = 256 字节`,
+    cells:s3,rows:[['EM',X(EM)],['EM < n',OK(`首字节 00,n 的最高字节是 ${hex(L.nBytes.slice(0,1))}`)]]});
+  add({lb:'RSA',title:'RSA 公钥运算:c = EMᵉ mod n',phase:'enc',
+    desc:`把 EM 当作 2048 位整数,计算 c = EMᵉ mod n。${L.RSA_DESC}`,
+    formula:'c = EM^e mod n    (e = 65537 = 0x010001)',
+    cells:s4,aux:L.rsaAux(),
+    rows:[['c',X(c)],['密文长度',T('256 字节')]]});
+  add({lb:'CRT',title:'RSA 私钥运算:EM′ = cᵈ mod n',phase:'dec',
+    desc:'接收方用私钥还原 EM′,用 CRT 拆成模 p、模 q 两个 1024 位运算再合并。'+
+      (tam?`这里的密文在传输中被翻转了 1 bit(最后一字节 ${hex(b1(tam.from))} → ${hex(b1(tam.to))}),还原出来的 EM′ 是一堆无意义的字节。`:'')+
+      (o.scn==='mul'?'这里攻击者截获 c 后,不知道私钥也能把它乘以 2ᵉ mod n。由于 RSA 的乘法同态性 (2·EM)ᵉ = 2ᵉ·EMᵉ,解出来的 EM′ 正好是 2·EM mod n。':''),
+    formula:L.CRT_FORMULA,
+    cells:s5,prev:s5prev,aux:L.crtAux(crt,EM2),dgBad:tam?['box-c']:[],
+    rows:[['收到的密文',X(sent)],...(tam?[['传输中被改动',BAD(`最后一字节 ${hex(b1(tam.from))} → ${hex(b1(tam.to))}`)]]:[]),
+      ...(o.scn==='mul'?[['攻击者构造',T('c′ = c · 2ᵉ mod n')]]:[]),
+      ['EM′',X(EM2)],['EM′ 与加密时的 EM',eq(EM2,EM)?OK('完全相同'):BAD('不同')]]});
+  add({lb:'00 02',title:'检查头部 00 02',phase:'dec',fail:!hdOK,
+    desc:`EM′ 的前两个字节必须是 00 02。${hdOK?'通过。':'未通过,这个密文不是"PKCS 合规"的。'}`+
+      (o.scn==='mul'?'注意:2·EM 的头部变成了 00 04。接收方是否报"格式错误",本身就泄露了 2·m 落在哪个区间。Bleichenbacher 攻击正是靠成千上万次这样的询问,一步步缩小范围,最终解出明文。':''),
+    formula:'EM′[0] == 00 ?\nEM′[1] == 02 ?',
+    cells:s6,hi:[[0,2]],dgBad:[...(yOK?[]:['em-00']),...(tOK?[]:['em-02'])],
+    rows:[['首字节',yOK?OK('00'):BAD(`${hex(b1(EM2[0]))},应为 00`)],['块类型',tOK?OK('02'):BAD(`${hex(b1(EM2[1]))},应为 02`)]]});
+  add({lb:'00',title:'找分隔符 00',phase:'dec',fail:!sepOK,
+    desc:'从第 3 个字节往后找第一个 00:它之前是 PS,必须至少 8 字节;它之后就是 M。'+
+      (sep<0?'整个 EM′ 里找不到 00。':(ps2<8?`第一个 00 出现在第 ${sep} 字节,PS 只有 ${ps2} 字节,不足 8 字节。`:`第一个 00 在第 ${sep} 字节,PS 共 ${ps2} 字节。`)),
+    formula:'PS = EM′[2 .. 第一个 00)\nlen(PS) ≥ 8 ?',
+    cells:s7,hi:[[2,sep<0?K:sep+1]],dgBad:sepOK?[]:['em-ps','em-sep'],
+    rows:[['分隔符位置',sep<0?BAD('找不到'):T(`第 ${sep} 字节`)],['PS 长度',sepOK?OK(`${ps2} 字节 ≥ 8`):BAD(sep<0?'—':`${ps2} 字节 < 8`)]]});
+  const failed=[!yOK&&'首字节不是 00',!tOK&&'块类型不是 02',!sepOK&&'分隔符或 PS 长度不对'].filter(Boolean);
+  add({lb:'M',title:ok?'输出明文 M':'解密失败',phase:'dec',fail:!ok,
+    desc:ok?'分隔符 00 之后的字节就是 M。v1.5 没有任何完整性校验:只要格式碰巧合规,接收方就会接受。':
+      '格式检查没有通过,解密函数不输出明文,并且必须只返回统一的错误、花费相同的时间。不同的错误提示或耗时差异都会变成 Bleichenbacher 攻击需要的"预言机"。',
+    formula:ok?`M = EM′[${sep+1}..],共 ${M2.length} 字节`:'无输出',
+    cells:s8,
+    rows:ok?[['明文 (UTF-8)',T(txt(new TextDecoder().decode(M2)))],['M',X(M2)],['与原文一致',eq(M2,M)?OK('是'):BAD('否')]]
+      :[['返回结果',BAD('解密失败,没有任何明文')],['内部原因(仅本页显示)',T(failed.join('、'))]]});
+  return{steps,cap,dgOpt:o.scn==='mul'?['atk','e-atk']:[]};
+}
+
+const EMR=['em-00','em-02','em-ps','em-sep','em-m'];
+CryptoLab.run({
+  root:document.getElementById('lab'),
+  names:{m:'明文 M',ps:'PS 非零随机',z:'前缀 00',hd:'块类型 02',sep:'分隔符 00',ct:'密文 c',em:'还原出的字节',bad:'校验失败',dim:'不输出'},
+  order:['m','ps','z','hd','sep','ct','em','bad','dim'],
+  labels:['M','PS','EM','RSA','CRT','00 02','00','M'],
+  lanes:[['加密 · 公钥',0,4],['解密 · 私钥',4,8]],
+  read:()=>({plain:document.getElementById('plain').value,scn:document.getElementById('scn').value,
+    pool:document.getElementById('fixseed').checked?L.randPool(1024,true):pool}),
+  build,
+  watch:{change:['scn','fixseed'],input:['plain']},
+  diagram:{
+    vb:'-20 0 420 350',
+    boxes:{
+      'rng':{x:20,y:24,w:150,h:36,t:'随机源(非零)',f:'--surface-2'},
+      'in-m':{x:250,y:24,w:130,h:36,t:d=>d?'输出 M':'明文 M',f:'--r-msg'},
+      'em-00':{x:20,y:130,w:30,h:36,t:'00',f:'--r-z'},
+      'em-02':{x:50,y:130,w:30,h:36,t:'02',f:'--r-lh'},
+      'em-ps':{x:80,y:130,w:170,h:36,t:'PS(≥ 8 字节)',f:'--r-sd'},
+      'em-sep':{x:250,y:130,w:30,h:36,t:'00',f:'--r-sep'},
+      'em-m':{x:280,y:130,w:100,h:36,t:'M',f:'--r-msg'},
+      'rsa':{x:100,y:214,w:200,h:36,f:'--surface-2',rx:18,t:d=>d?'EM′ = cᵈ mod n(CRT)':'c = EMᵉ mod n'},
+      'atk':{x:318,y:214,w:80,h:36,f:'--r-bad',t:'× 2ᵉ',opt:1},
+      'box-c':{x:20,y:298,w:360,h:36,f:'--fg',inv:1,t:d=>d?'收到的密文 c · 256 字节':'密文 c · 256 字节'}
+    },
+    edges:{
+      'e-rng-ps':{p:[[95,60],[95,95],[165,95],[165,130]],n0:1,n1:1},
+      'e-m':{p:[[315,60],[315,95],[330,95],[330,130]],n0:1,n1:1,rev:1},
+      'e-em-rsa':{p:[[200,166],[200,214]],n0:1,n1:1,rev:1},
+      'e-rsa-c':{p:[[200,250],[200,298]],n0:1,n1:1,rev:1},
+      'e-atk':{p:[[358,250],[358,298]],n0:1,n1:1,opt:1}
+    },
+    ann:[[20,124,'start','EM(k = 256 字节)'],[14,320,'end','c']],
+    map:[
+      {o:['in-m','e-m','em-m']},
+      {o:['rng','e-rng-ps','em-ps']},
+      {i:['em-ps','em-m'],o:['em-00','em-02','em-sep']},
+      {i:EMR,o:['e-em-rsa','rsa','e-rsa-c','box-c']},
+      {i:['box-c','atk','e-atk'],o:['e-rsa-c','rsa','e-em-rsa',...EMR]},
+      {o:['em-00','em-02']},
+      {i:['em-00','em-02'],o:['em-ps','em-sep']},
+      {i:['em-sep'],o:['em-m','e-m','in-m']}
+    ],
+    caption:d=>d?'<b>↑ 解密方向</b> · 用私钥。先检查 00 02 头部,再找 PS 之后的第一个 00,剩下的就是 M。'
+      :'<b>↓ 加密方向</b> · 只用公钥。随机性只来自 PS;00 02 和分隔符 00 是固定格式,没有哈希校验。'
+  }
+});
+document.getElementById('reseed').addEventListener('click',()=>{pool=L.randPool(1024,false);document.getElementById('fixseed').dispatchEvent(new Event('change'));});
+document.getElementById('fixseed').addEventListener('change',e=>{document.getElementById('reseed').disabled=e.target.checked;});
+})();
+</script>
+<script>addEventListener('load',()=>{const s=document.getElementById('scn');s.value='mul';s.dispatchEvent(new Event('change'));document.querySelectorAll('.node')[5].click();});window.onerror=(m)=>{document.body.insertAdjacentHTML('afterbegin','<h1 style=color:red>'+m+'</h1>')};</script></body>
+</html>

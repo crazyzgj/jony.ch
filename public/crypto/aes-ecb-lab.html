@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_ECB 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_ECB 实验台</h1>
+    <p class="lead">先拆开看 AES 如何加密一个 16 字节的块(4×4 状态矩阵、10 轮变换),再看 ECB 模式如何把每个块独立加密,以及为什么相同的明文块会暴露出来。右边的 256 字节数据块每一行就是一个 AES 块。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">明文</label>
+      <input type="text" id="plain" value="YELLOW SUBMARINEpay 100 to aliceYELLOW SUBMARINEYELLOW SUBMARINE" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">明文格式</label>
+      <select id="pmode"><option value="text" selected>文本(UTF-8)</option><option value="hex">十六进制</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">密钥(十六进制:32 / 48 / 64 位 = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="2b7e151628aed2a6abf7158809cf4f3c" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="pad">填充</label>
+      <select id="pad"><option value="pkcs7" selected>PKCS#7</option><option value="none">不填充(同 CKM_AES_ECB)</option></select>
+    </div>
+    <div class="field">
+      <label for="preset">示例</label>
+      <select id="preset">
+        <option value="">— 选择示例 —</option>
+        <option value="rep">重复块(默认)</option>
+        <option value="fips">FIPS-197 附录 C.1 测试向量</option>
+        <option value="nist">NIST SP 800-38A F.1.1(4 块)</option>
+        <option value="img">"图案"明文(16 行)</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,X,T,OK,BAD,blank,put}=L,A=L.AES;
+const $=id=>document.getElementById(id);
+const OPN={ARK:'AddRoundKey',SB:'SubBytes',SR:'ShiftRows',MC:'MixColumns'};
+
+function build(o){
+  // 输入
+  const kh=o.key.replace(/\s+/g,'').toLowerCase();
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`密钥需要 32、48 或 64 个十六进制字符(当前 ${kh.length} 个)。`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'十六进制明文只能包含 0-9、a-f,且长度为偶数。',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  const key=unhex(kh),ks=A.expandKey(key),bits=key.length*8;
+  let padLen=0;
+  if(o.pad==='pkcs7')padLen=16-(P.length%16);
+  const cap=`${P.length} 字节${padLen?` + 填充 ${padLen} 字节`:''}`;
+  if(o.pad==='none'&&(P.length===0||P.length%16))return{error:`不填充时明文长度必须是 16 的正整数倍(当前 ${P.length} 字节)。CKM_AES_ECB 本身不做填充,可以改选 PKCS#7。`,cap};
+  if(P.length+padLen>K)return{error:`明文加填充超过 256 字节(16 个块),请缩短明文。`,cap};
+  const PP=cat(P,new Uint8Array(padLen).fill(padLen)),nb=PP.length/16;
+  const blocks=[],cts=[];
+  for(let i=0;i<nb;i++){const b=PP.slice(16*i,16*i+16);blocks.push(b);}
+  const r0=A.encryptBlock(ks,blocks[0]);
+  for(let i=0;i<nb;i++)cts.push(i===0?r0.out:A.encryptBlock(ks,blocks[i]).out);
+  const C=cat(...cts);
+  const dec=[];for(let i=0;i<nb;i++)dec.push(A.decryptBlock(ks,cts[i]));
+  const D=cat(...dec),dPad=D[D.length-1];
+  const padOK=o.pad!=='pkcs7'||(dPad>=1&&dPad<=16&&D.slice(D.length-dPad).every(x=>x===dPad));
+  const Pout=o.pad==='pkcs7'?D.slice(0,D.length-dPad):D;
+  const tr=r0.trace,at=(r,op)=>tr.find(t=>t.r===r&&t.op===op).s,Nr=ks.Nr;
+
+  // 相同块分组
+  const grp=new Map();cts.forEach((c,i)=>{const h=hex(c);grp.set(h,(grp.get(h)||[]).concat(i));});
+  const dupGroups=[...grp.values()].filter(g=>g.length>1);
+  const rowCls=new Array(nb).fill('ct');dupGroups.forEach((g,k)=>g.forEach(i=>rowCls[i]='d'+(k%4)));
+
+  // 数据块各步状态
+  const ptCells=()=>{let c=put(blank(),0,P,'m');if(padLen)c=put(c,P.length,new Uint8Array(padLen).fill(padLen),'sep');return c;};
+  const base=ptCells();
+  const withRow0=(b,r)=>put(base,0,b,r);
+  const allCt=put(blank(),0,C,'ct');
+  const dupCells=(()=>{let c=blank();for(let i=0;i<nb;i++)c=put(c,16*i,cts[i],rowCls[i]);return c;})();
+  const decCells=(()=>{let c=put(blank(),0,Pout,'m');if(o.pad==='pkcs7')c=put(c,Pout.length,D.slice(Pout.length),padOK?'sep':'bad');return c;})();
+  const S=(label,b,hl)=>({label,b,hl});
+  const row1=[1,5,9,13,2,6,10,14,3,7,11,15];
+  const b0=blocks[0],k0=ks.rk[0];
+  const sb0=at(0,'ARK'),sb1=at(1,'SB'),sr1=at(1,'SR'),mc1=at(1,'MC'),ark1=at(1,'ARK');
+  const last=at(Nr,'ARK');
+  const txt=s=>s===''?'(空)':s;
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'分块',title:`明文分成 ${nb} 个 16 字节的块`,
+    desc:`AES 是分组密码,一次只处理 16 字节。明文 ${P.length} 字节${padLen?`,用 PKCS#7 填充 ${padLen} 个值为 ${padLen.toString(16).padStart(2,'0')} 的字节`:''},共 ${nb} 块。右边数据块的每一行就是一个块。${o.pad==='pkcs7'&&P.length%16===0?'注意:明文刚好是 16 的倍数时,PKCS#7 仍会补一个完整的块(16 个 10),否则解密方无法区分填充和数据。':''}`,
+    formula:`块数 = ${nb}\n${o.pad==='pkcs7'?`PKCS#7:补 n = 16 − (len mod 16) 个字节,每个字节的值都是 n\n这里 n = ${padLen}`:'不填充:长度必须是 16 的倍数'}`,
+    cells:base,rows:[['明文',o.pmode==='hex'?X(P):T(txt(o.plain))],['长度',T(cap)],['P₀(第 0 块)',X(b0)]]});
+  add({lb:'密钥扩展',title:`密钥扩展:AES-${bits},${Nr} 轮,${Nr+1} 个轮密钥`,
+    desc:`AES-${bits} 的密钥是 ${key.length} 字节。密钥扩展把它展开成 ${Nr+1} 个 16 字节的轮密钥 K₀…K${Nr},每轮用一个。扩展过程用到 S-box、循环移位和轮常数 Rcon,保证每个轮密钥都和原始密钥非线性相关。`,
+    formula:`Nk = ${key.length/4} 个字,Nr = Nk + 6 = ${Nr}\nw[i] = w[i−Nk] ⊕ (i mod Nk == 0 ? SubWord(RotWord(w[i−1])) ⊕ Rcon : w[i−1])`,
+    cells:base,aux:{type:'list',title:'轮密钥',items:ks.rk.map((k,i)=>[`K${i}`,k])},
+    rows:[['密钥',X(key)],['算法',T(`AES-${bits}`)],['轮数 Nr',T(String(Nr))]]});
+  add({lb:'K₀',title:'初始轮:state = P₀ ⊕ K₀',
+    desc:'把第 0 块按列填进 4×4 的状态矩阵(第 0–3 字节是第一列),先和 K₀ 逐字节异或。之后的每一轮都在这个 4×4 矩阵上操作。右边数据块第 0 行显示的就是当前的状态。',
+    formula:'state[r, c] = P₀[r + 4c] ⊕ K₀[r + 4c]',
+    cells:withRow0(sb0,'em'),tg:[[0,16]],aux:{type:'state',title:'AddRoundKey(K₀)',mats:[S('P₀',b0),'⊕',S('K₀',k0),'=',S('state',sb0)]},
+    rows:[['state',X(sb0)]]});
+  add({lb:'SubBytes',title:'第 1 轮 · SubBytes:逐字节查 S-box',
+    desc:`每个字节独立地通过 S-box 替换。S-box 是 GF(2⁸) 上的求逆再加一个仿射变换,是 AES 唯一的非线性部分。例如左上角 ${sb0[0].toString(16).padStart(2,'0')} → ${sb1[0].toString(16).padStart(2,'0')}。`,
+    formula:'state[i] = S-box[state[i]]',
+    cells:withRow0(sb1,'em'),tg:[[0,16]],aux:{type:'state',title:'SubBytes',mats:[S('之前',sb0,[0]),'→',S('之后',sb1,[0])],note:`S-box[${sb0[0].toString(16).padStart(2,'0')}] = ${sb1[0].toString(16).padStart(2,'0')}`},
+    rows:[['state',X(sb1)]]});
+  add({lb:'ShiftRows',title:'第 1 轮 · ShiftRows:按行循环左移',
+    desc:'第 0 行不动,第 1 行左移 1 格,第 2 行左移 2 格,第 3 行左移 3 格。这样每一列的 4 个字节会分散到 4 个不同的列里,配合下一步实现扩散。',
+    formula:'第 r 行循环左移 r 个字节    (r = 0, 1, 2, 3)',
+    cells:withRow0(sr1,'em'),tg:[[0,16]],aux:{type:'state',title:'ShiftRows',mats:[S('之前',sb1,row1),'→',S('之后',sr1,row1)]},
+    rows:[['state',X(sr1)]]});
+  add({lb:'MixColumns',title:'第 1 轮 · MixColumns:按列做矩阵乘法',
+    desc:'每一列看作 GF(2⁸) 上的 4 维向量,左乘固定矩阵 [2 3 1 1; 1 2 3 1; 1 1 2 3; 3 1 1 2]。一列中任何一个字节变化,都会影响这一列的全部 4 个字节。高亮的是第 0 列。',
+    formula:'[b0]   [2 3 1 1] [a0]\n[b1] = [1 2 3 1] [a1]\n[b2]   [1 1 2 3] [a2]\n[b3]   [3 1 1 2] [a3]    (GF(2⁸) 上的乘法和异或)',
+    cells:withRow0(mc1,'em'),tg:[[0,16]],aux:{type:'state',title:'MixColumns',mats:[S('之前',sr1,[0,1,2,3]),'→',S('之后',mc1,[0,1,2,3])]},
+    rows:[['state',X(mc1)]]});
+  add({lb:'K₁',title:'第 1 轮 · AddRoundKey(K₁)',
+    desc:'和第 1 个轮密钥逐字节异或,第 1 轮结束。一轮 = SubBytes → ShiftRows → MixColumns → AddRoundKey。',
+    formula:'state = state ⊕ K₁',
+    cells:withRow0(ark1,'em'),tg:[[0,16]],aux:{type:'state',title:'AddRoundKey(K₁)',mats:[S('之前',mc1),'⊕',S('K₁',ks.rk[1]),'=',S('之后',ark1)]},
+    rows:[['第 1 轮结束后',X(ark1)]]});
+  add({lb:`第 2–${Nr-1} 轮`,title:`第 2 到第 ${Nr-1} 轮:重复相同的四步`,
+    desc:`同样的四步再重复 ${Nr-2} 轮。经过两轮之后,输入的每一位就已经影响到状态中的每一个字节。下面列出了每一轮结束时的状态。`,
+    formula:`for r = 2 … ${Nr-1}:\n  SubBytes → ShiftRows → MixColumns → AddRoundKey(K_r)`,
+    cells:withRow0(at(Nr-1,'ARK'),'em'),tg:[[0,16]],
+    aux:{type:'list',title:'每轮结束时的状态',items:Array.from({length:Nr-1},(_,i)=>[`第 ${i+1} 轮后`,at(i+1,'ARK')])},
+    rows:[[`第 ${Nr-1} 轮后`,X(at(Nr-1,'ARK'))]]});
+  add({lb:'最后一轮',title:`第 ${Nr} 轮(最后一轮,没有 MixColumns)→ C₀`,
+    desc:`最后一轮只有 SubBytes、ShiftRows 和 AddRoundKey(K${Nr}),去掉 MixColumns 是为了让加密和解密的结构对称。输出就是第 0 块的密文 C₀。`,
+    formula:`C₀ = AddRoundKey(ShiftRows(SubBytes(state)), K${Nr})`,
+    cells:withRow0(last,'ct'),tg:[[0,16]],
+    aux:{type:'state',title:`第 ${Nr} 轮`,mats:[S('SubBytes',at(Nr,'SB')),'→',S('ShiftRows',at(Nr,'SR')),'⊕',S(`K${Nr}`,ks.rk[Nr]),'=',S('C₀',last)]},
+    rows:[['C₀',X(last)]]});
+  add({lb:'ECB',title:'ECB 模式:每个块独立加密',phase:'ecb',
+    desc:`ECB(Electronic Codebook,电子密码本)是最简单的模式:用同一把密钥,把 ${nb} 个块各自独立地加密。块与块之间没有任何联系,可以并行计算,也可以单独解密任意一块。`,
+    formula:'Cᵢ = AES_K(Pᵢ)    i = 0 … n−1',
+    cells:allCt,aux:{type:'list',title:'逐块加密',items:blocks.map((b,i)=>[`P${i} → C${i}`,hex(cts[i])])},
+    rows:[['密文 C',X(C)],['长度',T(`${C.length} 字节`)]]});
+  add({lb:'相同块',title:dupGroups.length?'相同的明文块 → 相同的密文块':'这次没有重复的块',phase:'ecb',fail:dupGroups.length>0,
+    desc:dupGroups.length?`ECB 的致命问题:相同的明文块总是得到相同的密文块。这里有 ${dupGroups.length} 组重复(相同颜色的行):${dupGroups.map(g=>g.map(i=>'C'+i).join(' = ')).join(';')}。攻击者不需要密钥,就能看出哪些块的内容相同,也能把密文块调换、删除或重放。`
+      :'输入中没有重复的 16 字节块,所以密文看起来也互不相同。试试"重复块"或"图案"示例。',
+    formula:'Pᵢ == Pⱼ  ⟹  Cᵢ == Cⱼ',
+    cells:dupCells,dgBad:dupGroups.length?['c0','c1','c2','c3']:[],
+    rows:[['块数',T(String(nb))],['不同的密文块',T(String(grp.size))],['重复的组',dupGroups.length?BAD(dupGroups.map(g=>g.map(i=>'C'+i).join('=')).join(',')):OK('无')]]});
+  add({lb:'解密',title:'解密:每块独立解密,再去掉填充',phase:'dec',fail:!padOK,
+    desc:`解密同样逐块独立进行,使用 AES 的逆运算(InvShiftRows、InvSubBytes、AddRoundKey、InvMixColumns,轮密钥倒序使用)。${o.pad==='pkcs7'?`最后读取最后一个字节 ${dPad.toString(16).padStart(2,'0')},${padOK?`去掉 ${dPad} 个填充字节`:'填充格式不正确'}。`:''}`,
+    formula:'Pᵢ = AES⁻¹_K(Cᵢ)',
+    cells:decCells,aux:{type:'list',title:'逐块解密',items:cts.map((c,i)=>[`C${i} → P${i}`,hex(dec[i])])},
+    rows:[['解密结果',o.pmode==='hex'?X(Pout):T(txt(new TextDecoder().decode(Pout)))],['与原文一致',eq(Pout,P)?OK('是'):BAD('否')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  rep:{plain:'YELLOW SUBMARINEpay 100 to aliceYELLOW SUBMARINEYELLOW SUBMARINE',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',pad:'pkcs7'},
+  fips:{plain:'00112233445566778899aabbccddeeff',pmode:'hex',key:'000102030405060708090a0b0c0d0e0f',pad:'none'},
+  nist:{plain:'6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710',pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',pad:'none'},
+  img:{plain:'................'+'......####......'+'....########....'+'..############..'+'..############..'+'....########....'+'......####......'+'................'+'................'+'......####......'+'....########....'+'..############..'+'..############..'+'....########....'+'......####......'+'................',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',pad:'none'}
+};
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'AES 加密一个块 · 密钥 K',ecb:'ECB 模式 · 密钥 K',dec:'ECB 解密 · 密钥 K'},
+  names:{m:'明文',sep:'PKCS#7 填充',em:'第 0 块的中间状态',ct:'密文',d0:'重复块 A',d1:'重复块 B',d2:'重复块 C',d3:'重复块 D',bad:'填充错误'},
+  order:['m','sep','em','ct','d0','d1','d2','d3','bad'],
+  labels:['分块','密钥扩展','K₀','SubBytes','ShiftRows','MixColumns','K₁','中间轮','最后一轮','ECB','相同块','解密'],
+  lanes:[['AES 加密一个块',0,9],['ECB 模式',9,11],['解密',11,12]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,pad:$('pad').value}),
+  build,
+  watch:{change:['pmode','pad'],input:['plain','key']},
+  diagram:{
+    vb:'-20 0 420 620',
+    boxes:{
+      'key':{x:20,y:16,w:80,h:32,t:'密钥 K',f:'--r-sd'},
+      'rk':{x:130,y:16,w:90,h:32,t:'K₀…K_Nr',f:'--r-sd'},
+      'pt':{x:20,y:72,w:200,h:32,t:'明文块 P₀(16 字节)',f:'--r-msg'},
+      'ark0':{x:20,y:128,w:200,h:32,t:'AddRoundKey(K₀)',f:'--surface-2'},
+      'sb':{x:20,y:186,w:200,h:32,t:'SubBytes',f:'--r-lh'},
+      'sr':{x:20,y:234,w:200,h:32,t:'ShiftRows',f:'--r-lh'},
+      'mc':{x:20,y:282,w:200,h:32,t:'MixColumns',f:'--r-lh'},
+      'ark':{x:20,y:330,w:200,h:32,t:'AddRoundKey(Kᵢ)',f:'--surface-2'},
+      'fsb':{x:20,y:404,w:200,h:32,t:'SubBytes',f:'--r-lh'},
+      'fsr':{x:20,y:452,w:200,h:32,t:'ShiftRows',f:'--r-lh'},
+      'fark':{x:20,y:500,w:200,h:32,t:'AddRoundKey(K_Nr)',f:'--surface-2'},
+      'ctb':{x:20,y:560,w:200,h:32,t:'密文块 C₀',f:'--fg',inv:1},
+      'p0':{x:292,y:128,w:32,h:32,t:'P₀',f:'--r-msg'},'c0':{x:368,y:128,w:32,h:32,t:'C₀',f:'--fg',inv:1},
+      'p1':{x:292,y:200,w:32,h:32,t:'P₁',f:'--r-msg'},'c1':{x:368,y:200,w:32,h:32,t:'C₁',f:'--fg',inv:1},
+      'p2':{x:292,y:272,w:32,h:32,t:'P₂',f:'--r-msg'},'c2':{x:368,y:272,w:32,h:32,t:'C₂',f:'--fg',inv:1},
+      'p3':{x:292,y:344,w:32,h:32,t:'…',f:'--r-msg'},'c3':{x:368,y:344,w:32,h:32,t:'…',f:'--fg',inv:1}
+    },
+    circles:{
+      'e0':{x:346,y:144,r:12,t:d=>d?'D':'E'},'e1':{x:346,y:216,r:12,t:d=>d?'D':'E'},
+      'e2':{x:346,y:288,r:12,t:d=>d?'D':'E'},'e3':{x:346,y:360,r:12,t:d=>d?'D':'E'}
+    },
+    edges:{
+      'e-key-rk':{p:[[100,32],[130,32]],n0:1,n1:1},
+      'e-pt-ark0':{p:[[120,104],[120,128]],n0:1,n1:1},
+      'e-ark0-sb':{p:[[120,160],[120,186]],n0:1,n1:1},
+      'e-sb-sr':{p:[[120,218],[120,234]],n0:1,n1:1},
+      'e-sr-mc':{p:[[120,266],[120,282]],n0:1,n1:1},
+      'e-mc-ark':{p:[[120,314],[120,330]],n0:1,n1:1},
+      'e-loop':{p:[[220,346],[230,346],[230,202],[220,202]],n0:1,n1:1},
+      'e-ark-fsb':{p:[[120,362],[120,404]],n0:1,n1:1},
+      'e-fsb-fsr':{p:[[120,436],[120,452]],n0:1,n1:1},
+      'e-fsr-fark':{p:[[120,484],[120,500]],n0:1,n1:1},
+      'e-fark-ct':{p:[[120,532],[120,560]],n0:1,n1:1},
+      'ep0':{p:[[324,144],[334,144]],n0:1,n1:1,rev:1},'ec0':{p:[[358,144],[368,144]],n0:1,n1:1,rev:1},
+      'ep1':{p:[[324,216],[334,216]],n0:1,n1:1,rev:1},'ec1':{p:[[358,216],[368,216]],n0:1,n1:1,rev:1},
+      'ep2':{p:[[324,288],[334,288]],n0:1,n1:1,rev:1},'ec2':{p:[[358,288],[368,288]],n0:1,n1:1,rev:1},
+      'ep3':{p:[[324,360],[334,360]],n0:1,n1:1,rev:1},'ec3':{p:[[358,360],[368,360]],n0:1,n1:1,rev:1}
+    },
+    ann:[[346,112,'middle','ECB 模式'],[346,400,'middle','每块独立,'],[346,416,'middle','同一把密钥'],[234,278,'start','×(Nr−1)'],[120,396,'middle','最后一轮:没有 MixColumns']],
+    map:(()=>{
+      const ecbAll=['p0','p1','p2','p3','ep0','ep1','ep2','ep3','e0','e1','e2','e3','ec0','ec1','ec2','ec3','c0','c1','c2','c3'];
+      return[
+        {o:['pt','p0','p1','p2','p3']},
+        {i:['key'],o:['e-key-rk','rk']},
+        {i:['pt','rk'],o:['e-pt-ark0','ark0']},
+        {i:['ark0'],o:['e-ark0-sb','sb']},
+        {i:['sb'],o:['e-sb-sr','sr']},
+        {i:['sr'],o:['e-sr-mc','mc']},
+        {i:['mc','rk'],o:['e-mc-ark','ark']},
+        {o:['e-loop','sb','e-sb-sr','sr','e-sr-mc','mc','e-mc-ark','ark']},
+        {i:['ark'],o:['e-ark-fsb','fsb','e-fsb-fsr','fsr','e-fsr-fark','fark','e-fark-ct','ctb']},
+        {i:['key'],o:ecbAll},
+        {i:['p0','p1','p2','p3'],o:['c0','c1','c2','c3']},
+        {i:['c0','c1','c2','c3','key'],o:['ec0','ec1','ec2','ec3','e0','e1','e2','e3','ep0','ep1','ep2','ep3','p0','p1','p2','p3']}
+      ];})(),
+    caption:d=>d?'<b>解密</b> · 每块独立做 AES 逆运算,轮密钥倒序使用;最后去掉 PKCS#7 填充。'
+      :'<b>左:AES 加密一个块</b>(初始 AddRoundKey + Nr 轮)。<b>右:ECB 模式</b>,用同一把密钥把每个块独立加密。'
+  }
+});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key','pad'])$(k).value=p[k];
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

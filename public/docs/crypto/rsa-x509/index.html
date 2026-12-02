@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="原始 RSA(教科书 RSA):密钥生成、c = mᵉ mod n 的原理,以及它为什么不能直接用来加密——确定性、可延展、无法发现篡改,附交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/rsa-x509/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="RSA_X_509">
+	<meta property="og:description" content="原始 RSA(教科书 RSA):密钥生成、c = mᵉ mod n 的原理,以及它为什么不能直接用来加密——确定性、可延展、无法发现篡改,附交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-11-30T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-11-30T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="RSA_X_509">
+	<meta itemprop="description" content="原始 RSA(教科书 RSA):密钥生成、c = mᵉ mod n 的原理,以及它为什么不能直接用来加密——确定性、可延展、无法发现篡改,附交互实验台。">
+	<meta itemprop="datePublished" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="wordCount" content="380">
+
+<title>RSA_X_509 • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/docs/crypto/rsa-x509/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.2df3f5d512c3b69afae6bcc3c86f3c80e9b04b8c17246744e360308d15151147.js" integrity="sha256-LfP11RLDtpr65rzDyG88gOmwS4wXJGdE42AwjRUVEUc=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-x509/" class="active">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>RSA_X_509</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-rsa-的数学原理">1. RSA 的数学原理</a></li>
+    <li><a href="#2-输入格式">2. 输入格式</a></li>
+    <li><a href="#3-为什么不能直接用来加密数据">3. 为什么不能直接用来加密数据</a></li>
+    <li><a href="#4-正当用途">4. 正当用途</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-三种-rsa-加密方式对比">6. 三种 RSA 加密方式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="rsa_x_509原始-rsa">RSA_X_509(原始 RSA)<a class="anchor" href="#rsa_x_509%e5%8e%9f%e5%a7%8b-rsa">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>RSA_X_509</strong> 指不加任何填充的&quot;原始 RSA&quot;,也叫教科书 RSA(textbook RSA)。在 PKCS#11 里它对应机制 <code>CKM_RSA_X_509</code>,在 OpenSSL 里对应 <code>RSA_NO_PADDING</code>。它是 <a href="../rsa-pkcs/">RSA_PKCS</a> 和 <a href="../rsa-oaep/">RSA-PKCS-OAEP</a> 的底层运算:那两种方案都是先填充,再做这里的模幂。</p>
+</blockquote><h2 id="1-rsa-的数学原理">1. RSA 的数学原理<a class="anchor" href="#1-rsa-%e7%9a%84%e6%95%b0%e5%ad%a6%e5%8e%9f%e7%90%86">#</a></h2>
+<p><strong>密钥生成:</strong></p>
+<ol>
+<li>选两个大素数 <code>p</code>、<code>q</code>(RSA-2048 中各 1024 位)</li>
+<li>模数 <code>n = p · q</code>,公开</li>
+<li><code>φ(n) = (p − 1)(q − 1)</code></li>
+<li>选公钥指数 <code>e</code>,通常 <code>e = 65537</code>,要求 <code>gcd(e, φ(n)) = 1</code></li>
+<li>私钥指数 <code>d = e⁻¹ mod φ(n)</code>,保密</li>
+</ol>
+<p>得到公钥 <code>(n, e)</code>,私钥 <code>(n, d)</code>。</p>
+<p><strong>加密与解密:</strong></p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>加密:c = mᵉ mod n
+</span></span><span style="display:flex;"><span>解密:m = cᵈ mod n</span></span></code></pre></div><p>之所以能还原,是因为 <code>e·d ≡ 1 (mod φ(n))</code>,由欧拉定理 <code>(mᵉ)ᵈ = m^(e·d) ≡ m (mod n)</code>。</p>
+<p><strong>一个能手算的小例子:</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>参数</th>
+					<th>值</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>p, q</td>
+					<td>61, 53</td>
+			</tr>
+			<tr>
+					<td>n = p·q</td>
+					<td>3233</td>
+			</tr>
+			<tr>
+					<td>φ(n) = 60 × 52</td>
+					<td>3120</td>
+			</tr>
+			<tr>
+					<td>e</td>
+					<td>17</td>
+			</tr>
+			<tr>
+					<td>d = 17⁻¹ mod 3120</td>
+					<td>2753(17 × 2753 = 46801 = 15 × 3120 + 1)</td>
+			</tr>
+			<tr>
+					<td>明文 m</td>
+					<td>65</td>
+			</tr>
+			<tr>
+					<td>密文 c = 65¹⁷ mod 3233</td>
+					<td>2790</td>
+			</tr>
+			<tr>
+					<td>解密 2790²⁷⁵³ mod 3233</td>
+					<td>65</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="2-输入格式">2. 输入格式<a class="anchor" href="#2-%e8%be%93%e5%85%a5%e6%a0%bc%e5%bc%8f">#</a></h2>
+<p>原始 RSA 的输入就是一个 <strong>k 字节的整数</strong>(k 是模数长度,RSA-2048 为 256 字节):</p>
+<ul>
+<li>明文不足 k 字节时,在<strong>左边补 00</strong>。前导 00 不改变整数的值。</li>
+<li>整数值必须 <strong>小于 n</strong>,否则无法还原。</li>
+<li>解密输出也是 k 字节,接收方必须事先知道明文长度才能去掉前导 00;如果明文本身以 00 开头,就无法与补齐的 00 区分。</li>
+</ul>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>m = 00 00 … 00 ‖ M        共 k 字节,0 ≤ m &lt; n
+</span></span><span style="display:flex;"><span>c = mᵉ mod n              共 k 字节</span></span></code></pre></div><h2 id="3-为什么不能直接用来加密数据">3. 为什么不能直接用来加密数据<a class="anchor" href="#3-%e4%b8%ba%e4%bb%80%e4%b9%88%e4%b8%8d%e8%83%bd%e7%9b%b4%e6%8e%a5%e7%94%a8%e6%9d%a5%e5%8a%a0%e5%af%86%e6%95%b0%e6%8d%ae">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>问题</th>
+					<th>说明</th>
+					<th>实验台里怎么看</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>确定性</strong></td>
+					<td>没有随机数,同一明文永远得到同一密文。攻击者可以猜测明文、自己加密后与截获的密文比对(例如&quot;同意/拒绝&quot;这类只有几种可能的消息)。</td>
+					<td>第 3 步的&quot;再加密一次&quot;</td>
+			</tr>
+			<tr>
+					<td><strong>可延展</strong></td>
+					<td>乘法同态:<code>(m₁·m₂)ᵉ = m₁ᵉ·m₂ᵉ</code>。攻击者把 c 乘以 <code>sᵉ</code>,接收方就会解出 <code>s·m</code>,全程不需要私钥。</td>
+					<td>选择&quot;攻击者把密文乘以 2ᵉ&quot;</td>
+			</tr>
+			<tr>
+					<td><strong>无法发现篡改</strong></td>
+					<td>没有任何格式或冗余可以校验,解出什么就输出什么。</td>
+					<td>选择&quot;密文被改动 1 bit&quot;</td>
+			</tr>
+			<tr>
+					<td><strong>小明文</strong></td>
+					<td>如果 <code>mᵉ &lt; n</code>(例如 e = 3、m 很短),模运算不起作用,直接开 e 次方根就能得到明文。</td>
+					<td>—</td>
+			</tr>
+			<tr>
+					<td><strong>广播攻击</strong></td>
+					<td>同一明文用 e = 3 发给三个人,攻击者可用中国剩余定理合并三个密文,再开立方根(Håstad 攻击)。</td>
+					<td>—</td>
+			</tr>
+	</tbody>
+</table>
+<p>所有这些问题,都要靠<strong>随机化的填充</strong>来解决:<a href="../rsa-pkcs/">RSA_PKCS</a> 加入随机 PS 和固定格式,<a href="../rsa-oaep/">RSA-PKCS-OAEP</a> 进一步加入哈希校验和两轮 Feistel 掩码。</p>
+<h2 id="4-正当用途">4. 正当用途<a class="anchor" href="#4-%e6%ad%a3%e5%bd%93%e7%94%a8%e9%80%94">#</a></h2>
+<p>原始 RSA 并非毫无用处,它适合作为<strong>底层原语</strong>:</p>
+<ul>
+<li>上层自己完成填充(OAEP、PSS 等)后,调用原始 RSA 做模幂运算。</li>
+<li><strong>RSA-KEM</strong>:随机选一个与 n 一样长的整数 r,发送 <code>rᵉ mod n</code>,双方再用 KDF 从 r 派生对称密钥。因为 r 本身就是均匀随机的,不需要填充。</li>
+</ul>
+<p>只要明文是&quot;由应用拼好的、未经随机填充的数据&quot;,就不应该直接交给原始 RSA。</p>
+<h2 id="5-交互实验台">5. 交互实验台<a class="anchor" href="#5-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台把原始 RSA 的 5 个步骤逐一展开。左侧原理图会<strong>高亮当前步骤所在的位置</strong>,右侧是 256 字节数据块的实时状态,下方是本步的公式和真实数值。</p>
+<p>可以试试:</p>
+<ul>
+<li>第 3 步:&ldquo;再加密一次&quot;的密文和第一次完全相同,确定性加密</li>
+<li>「攻击者把密文乘以 2ᵉ」:接收方解出的正好是 2·m,而且没有任何报错</li>
+<li>「密文被改动 1 bit」:输出变成 256 字节乱码,同样没有任何报错</li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/x509-lab.html" title="RSA_X_509 实验台" loading="lazy"></iframe>
+<p><a href="/crypto/x509-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="6-三种-rsa-加密方式对比">6. 三种 RSA 加密方式对比<a class="anchor" href="#6-%e4%b8%89%e7%a7%8d-rsa-%e5%8a%a0%e5%af%86%e6%96%b9%e5%bc%8f%e5%af%b9%e6%af%94">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>RSA_X_509</th>
+					<th>RSA_PKCS(v1.5)</th>
+					<th>RSA-PKCS-OAEP</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>随机性</td>
+					<td>无</td>
+					<td>PS(≥ 8 个非零随机字节)</td>
+					<td>seed(hLen 字节)</td>
+			</tr>
+			<tr>
+					<td>冗余校验</td>
+					<td>无</td>
+					<td>00 02 头部 + 分隔符 00</td>
+					<td>lHash + 01 分隔符 + Feistel 掩码</td>
+			</tr>
+			<tr>
+					<td>能否发现篡改</td>
+					<td>不能</td>
+					<td>只能发现格式不合规</td>
+					<td>几乎任何改动都会失败</td>
+			</tr>
+			<tr>
+					<td>RSA-2048 最长明文</td>
+					<td>256 字节(值 &lt; n)</td>
+					<td>245 字节</td>
+					<td>214(SHA-1)/ 190(SHA-256)字节</td>
+			</tr>
+			<tr>
+					<td>安全性</td>
+					<td>不能单独用于加密</td>
+					<td>存在 Bleichenbacher 攻击,仅用于兼容旧系统</td>
+					<td>推荐</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8017#section-5.1">RFC 8017 — PKCS #1 v2.2, §5.1 RSAEP / RSADP</a></li>
+<li>R. Rivest, A. Shamir, L. Adleman. <em>A Method for Obtaining Digital Signatures and Public-Key Cryptosystems</em>. CACM 1978</li>
+<li>D. Boneh. <em>Twenty Years of Attacks on the RSA Cryptosystem</em>. Notices of the AMS, 1999</li>
+<li><a href="https://zh.wikipedia.org/wiki/RSA%E5%8A%A0%E5%AF%86%E6%BC%94%E7%AE%97%E6%B3%95">维基百科:RSA 加密算法</a></li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Cryptography 密码学</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/crypto/rsa-pkcs/" class="flex align-center">
+        <span>RSA_PKCS</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-rsa-的数学原理">1. RSA 的数学原理</a></li>
+    <li><a href="#2-输入格式">2. 输入格式</a></li>
+    <li><a href="#3-为什么不能直接用来加密数据">3. 为什么不能直接用来加密数据</a></li>
+    <li><a href="#4-正当用途">4. 正当用途</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-三种-rsa-加密方式对比">6. 三种 RSA 加密方式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

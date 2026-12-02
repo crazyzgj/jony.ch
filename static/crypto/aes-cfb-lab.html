@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_CFB 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_CFB 实验台</h1>
+    <p class="lead">CFB = 密文反馈。把上一段密文送回 AES,加密结果的前 s 位作为密钥流和下一段明文异或。CFB-128 每次处理 16 字节,CFB-8 每次只处理 1 字节,用一个 16 字节的移位寄存器。右边的 256 字节数据块每一行是 16 字节。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">明文</label>
+      <input type="text" id="plain" value="pay 100 to alice, ref #2026-12-01, CFB self-sync demo" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">明文格式</label>
+      <select id="pmode"><option value="text" selected>文本(UTF-8)</option><option value="hex">十六进制</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">密钥(十六进制:32 / 48 / 64 位 = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="2b7e151628aed2a6abf7158809cf4f3c" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field wide">
+      <label for="iv">IV(32 位十六进制,16 字节)</label>
+      <div class="seedrow">
+        <input type="text" id="iv" value="" autocomplete="off" spellcheck="false" style="flex:1">
+        <button type="button" class="btn" id="reiv">随机生成</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="seg">段长 s</label>
+      <select id="seg"><option value="128" selected>CFB-128(每段 16 字节)</option><option value="8">CFB-8(每段 1 字节)</option></select>
+    </div>
+    <div class="field">
+      <label for="scn">解密时的条件</label>
+      <select id="scn">
+        <option value="ok" selected>一切正常</option>
+        <option value="flip">密文被改动(1 → 9)</option>
+        <option value="drop">传输中丢了 1 个字节</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="preset">示例</label>
+      <select id="preset">
+        <option value="">— 选择示例 —</option>
+        <option value="def">转账消息(默认)</option>
+        <option value="n128">NIST SP 800-38A F.3.13(CFB-128)</option>
+        <option value="n8">NIST SP 800-38A F.3.7(CFB-8)</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,xor,X,T,OK,BAD,blank,put}=L,A=L.AES;
+const $=id=>document.getElementById(id);
+const FB=4;   // 篡改 / 丢失的位置:第 4 字节("pay 100" 中的 "1")
+const OTHER=TE.encode('pay 100 to bob!! (second message with the same IV) ');
+const newIv=()=>hex(L.randPool(16,false));
+$('iv').value=newIv();
+
+/* CFB-s(SP 800-38A §6.3):Iⱼ 是 16 字节移位寄存器,Oⱼ = AES_K(Iⱼ),
+   Cⱼ = Pⱼ ⊕ MSB_s(Oⱼ),Iⱼ₊₁ = LSB_{128−s}(Iⱼ) ‖ Cⱼ。加密、解密都把"密文"送回寄存器。 */
+function cfb(ks,iv,inp,sb,decrypt){
+  let reg=iv.slice();const out=new Uint8Array(inp.length),segs=[];
+  for(let off=0;off<inp.length;off+=sb){
+    const x=inp.slice(off,off+sb),O=A.encryptBlock(ks,reg).out,k=O.slice(0,x.length),y=xor(x,k);
+    out.set(y,off);const c=decrypt?x:y;
+    segs.push({reg,O,k,x,y,c});
+    reg=cat(reg.slice(c.length),c);   // 只有最后一段可能不足 sb 字节,之后不再使用寄存器
+  }
+  return{out,segs};
+}
+// 找出连续的出错区间,返回 "a–b" 形式的文字
+const ranges=bad=>{const r=[];let s=-1;for(let i=0;i<=bad.length;i++){if(bad[i]&&s<0)s=i;if(!bad[i]&&s>=0){r.push(s===i-1?`${s}`:`${s}–${i-1}`);s=-1;}}return r;};
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase(),ih=o.iv.replace(/\s+/g,'').toLowerCase(),s=+o.seg,sb=s/8;
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`密钥需要 32、48 或 64 个十六进制字符(当前 ${kh.length} 个)。`,cap:''};
+  if(!/^[0-9a-f]{32}$/.test(ih))return{error:`IV 需要正好 32 个十六进制字符,即 16 字节(当前 ${ih.length} 个)。`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'十六进制明文只能包含 0-9、a-f,且长度为偶数。',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  const nseg=Math.ceil(P.length/sb);
+  const cap=`${P.length} 字节,${nseg} 段,不需要填充`;
+  if(P.length<1)return{error:'请输入至少 1 字节明文。',cap};
+  if(P.length>K)return{error:'明文超过 256 字节(16 个块),请缩短。',cap};
+  const key=unhex(kh),IV=unhex(ih),ks=A.expandKey(key),kb=key.length*8;
+  const E=cfb(ks,IV,P,sb,false),C=E.out,sg=E.segs;
+  const name=`CFB-${s}`;
+  // 传输与篡改
+  let sC=C.slice(),note='';
+  if(o.scn==='flip'&&C.length>FB){sC[FB]^=0x08;note=`密文第 ${FB} 字节异或 08('1' ⊕ '9')`;}
+  if(o.scn==='drop'&&C.length>FB+1){sC=cat(C.slice(0,FB),C.slice(FB+1));note=`密文第 ${FB} 字节在传输中丢失,后面的字节整体前移了一位`;}
+  const D=cfb(ks,IV,sC,sb,true),Pd=D.out;
+  // 对齐后的期望明文:丢字节时,第 i 个输出字节对应原明文第 i+1 字节
+  const want=o.scn==='drop'?cat(P.slice(0,FB),P.slice(FB+1)):P;
+  const badB=Array.from(Pd,(v,i)=>v!==want[i]);
+  const nBad=badB.filter(Boolean).length,lastBad=badB.lastIndexOf(true),decOK=nBad===0&&Pd.length===P.length;
+  const resync=nBad>0&&lastBad<Pd.length-1;
+  // IV 重用:第二条消息与第一条有相同的前缀
+  const P2=new Uint8Array(P.length);for(let i=0;i<P.length;i++)P2[i]=OTHER[i%OTHER.length];
+  const C2=cfb(ks,IV,P2,sb,false).out,cx=xor(C,C2),px=xor(P,P2);
+  let leak=0;while(leak<P.length&&cx[leak]===px[leak])leak++;
+  let same=0;while(same<P.length&&C[same]===C2[same])same++;
+  const show=u=>o.pmode==='hex'?X(u):T(new TextDecoder().decode(u)||'(空)');
+  const blk=(u,i)=>u.slice(16*i,16*i+16);
+
+  // 数据块各步状态
+  const ptC=put(blank(),0,P,'m');
+  const firstC=put(put(blank(),0,P,'dim'),0,sg[0].y,'ct');
+  const ctC=put(blank(),0,C,'ct');
+  const sentC=(()=>{const c=blank();for(let i=0;i<sC.length;i++)c[i]={v:sC[i],r:o.scn==='flip'&&i===FB?'bad':'ct'};return c;})();
+  const outC=(()=>{const c=blank();for(let i=0;i<Pd.length;i++)c[i]={v:Pd[i],r:badB[i]?'bad':'m'};return c;})();
+  const reuseC=(()=>{const c=blank();for(let i=0;i<cx.length;i++)c[i]={v:cx[i],r:i<leak?'em':'dim'};return c;})();
+
+  const seg=(j)=>s===128?`第 ${j} 块`:`第 ${j} 字节`;
+  const listN=Math.min(sg.length,s===128?16:8);
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'输入',title:`输入:密钥、IV、明文,段长 s = ${s}`,
+    desc:`CFB 有四个参数:AES-${kb} 密钥;16 字节 IV(作为移位寄存器的初值,必须不可预测);明文 ${P.length} 字节;段长 s。${s===128?'CFB-128 每段 16 字节,寄存器每次整体换成上一块密文,结构和 CBC 很像。':'CFB-8 每段只有 1 字节:每处理 1 字节明文就要做一次完整的 AES,速度只有 CFB-128 的 1/16,但它能在丢失字节后自动重新同步。'}明文不需要填充。`,
+    formula:`输入:K、IV(128 位)、P(${P.length} 字节)、s = ${s}\n段数 = ⌈${P.length} / ${sb}⌉ = ${nseg}`,
+    cells:ptC,rows:[['明文',show(P)],['IV',X(IV)],['算法',T(`AES-${kb}-${name}`)]]});
+  add({lb:'第一段',title:'第一段:C₀ = P₀ ⊕ MSB_s(AES_K(IV))',
+    desc:`寄存器的初值就是 IV。用 AES 加密它,取结果的前 ${sb} 字节作为密钥流,和第一段明文异或,得到第一段密文。注意这里加密的是 IV,不是明文;明文只参与异或。`,
+    formula:`I₀ = IV\nO₀ = AES_K(I₀)\nC₀ = P₀ ⊕ MSB_${s}(O₀)`,
+    cells:firstC,aux:{type:'list',title:'第一段',items:[['I₀ = IV',sg[0].reg],['O₀ = AES_K(I₀)',sg[0].O],[`MSB_${s}(O₀)`,sg[0].k],['P₀',sg[0].x],['C₀',sg[0].y]]},
+    rows:[['C₀',X(sg[0].y)]]});
+  add({lb:'反馈',title:s===128?'反馈:I₁ = C₀':'反馈:寄存器左移 1 字节,C₀ 补到末尾',
+    desc:s===128?'下一段的寄存器直接换成刚得到的密文块。这就是"密文反馈"名字的由来:下一块的密钥流取决于上一块的密文。':
+      '寄存器左移 8 位,丢掉最左边的 1 字节,把刚得到的 1 字节密文补到最右边。经过 16 段之后,寄存器里就全是密文,IV 完全被移出去了。',
+    formula:s===128?'I₁ = C₀':'I₁ = LSB₁₂₀(I₀) ‖ C₀    (左移 8 位,补入 C₀)',
+    cells:firstC,aux:sg.length>1?{type:'list',title:'寄存器',items:[['I₀',sg[0].reg],['C₀',sg[0].c],['I₁',sg[1].reg]]}:undefined,
+    rows:[['I₁',sg.length>1?X(sg[1].reg):T('(只有一段)')]]});
+  add({lb:'其余段',title:`依次处理其余 ${nseg-1} 段(只能串行)`,
+    desc:`每一段都要等上一段的密文出来才能开始,所以 CFB 加密只能串行。${s===128?'最后一块':'最后一段'}${P.length%sb?`只有 ${P.length%sb} 字节,只取密钥流的前 ${P.length%sb} 字节`:'正好完整'},密文和明文一样长。下面列出前 ${listN} 段的寄存器和密文。`,
+    formula:`Oⱼ = AES_K(Iⱼ)\nCⱼ = Pⱼ ⊕ MSB_${s}(Oⱼ)\nIⱼ₊₁ = ${s===128?'Cⱼ':'LSB₁₂₀(Iⱼ) ‖ Cⱼ'}`,
+    cells:ctC,aux:{type:'list',title:`寄存器 Iⱼ → 密文 Cⱼ(前 ${listN} 段)`,items:sg.slice(0,listN).flatMap((g,j)=>s===128?[[`I${j}`,g.reg],[`C${j}`,g.y]]:[[`I${j} → C${j} = ${hex(g.y)}`,g.reg]])},
+    rows:[['密文 C',X(C)],['长度',T(`${C.length} 字节,与明文相同`)],['发送',T('IV ‖ C')]]});
+  add({lb:'收到',title:note?(o.scn==='flip'?'收到的密文(已被篡改)':'收到的密文(丢了 1 字节)'):'收到的数据',phase:'dec',
+    desc:note?`${note}。`:'解密方收到 IV 和密文。',
+    formula:'收到:IV ‖ C′',
+    cells:sentC,dgBad:note?['c0']:[],
+    rows:[['C′',X(sC)],['长度',T(`${sC.length} 字节`)]]});
+  add({lb:'解密',title:decOK?'Pⱼ = Cⱼ ⊕ MSB_s(AES_K(Iⱼ))':`解密:${nBad} 个字节出错`,phase:'dec',fail:!decOK,
+    desc:(decOK?'解密时寄存器同样由 IV 和收到的密文构成,所以每一段的寄存器都可以直接从密文得到,解密可以并行。和 CTR 一样,只用 AES 的加密方向。':
+      o.scn==='flip'?(s===128?'密文第 0 块被改了 1 位:解出的 P₀ 只有同一位精确翻转("pay 100" → "pay 900"),而被改过的 C₀ 又作为寄存器进入下一块,于是 P₁ 整块乱码。之后寄存器恢复正常,后面的块不受影响。正好和 CBC 相反(CBC 是本块乱码、下一块精确翻转)。':
+        '被改的字节解出来同一位精确翻转;之后的 16 个字节里,错误的密文字节一直留在寄存器中,所以全是乱码;16 字节后它被移出寄存器,解密自动恢复正常。'):
+      (s===128?'丢了 1 个字节后,所有块的边界都错开了:之后寄存器里装的都不是发送方用过的密文块,后面的数据全部无法恢复。':
+        'CFB-8 是自同步的:丢字节之后,寄存器里有 16 字节和发送方不一致,解出 16 字节左右的乱码;等这些错误字节被移出寄存器,两边的寄存器又一样了,后面的数据完全正确。'))+(decOK?'':'整个过程中解密方没有收到任何报错,CFB 不提供完整性保护。'),
+    formula:`Iⱼ 由 IV 和收到的 C′ 构成\nPⱼ = C′ⱼ ⊕ MSB_${s}(AES_K(Iⱼ))`,
+    cells:outC,dgBad:decOK?[]:o.scn==='flip'?(s===128?['p0','p1']:['p0','p1','p2']):['p1','p2'],
+    rows:[['解出的明文',show(Pd)],['出错的字节',decOK?OK('无'):BAD(ranges(badB).join(', '))],['之后是否恢复',decOK?T('—'):resync?OK(`是,第 ${lastBad+1} 字节起完全正确`):BAD('否,后面全部出错')]]});
+  add({lb:'错误传播',title:'错误传播:一个错误影响多远?',phase:'dec',fail:!decOK&&!resync,
+    desc:`寄存器有 16 字节。一个出错的密文字节,从它进入寄存器到被移出,会影响 ⌈128 / s⌉ = ${Math.ceil(128/s)} 段。${s===128?'CFB-128 下就是本块(同位翻转)和下一块(整块乱码)。':'CFB-8 下就是本字节(同位翻转)加后面 16 个字节(乱码)。'}这个性质让 CFB-8 在面向字符的串行链路上很有用:丢一个字节不会让整条连接作废。${o.scn==='ok'?'把「解密时的条件」改成「密文被改动」或「丢了 1 个字节」,看看两种段长的区别。':''}`,
+    formula:`影响范围 = 本段 + 之后 ${Math.ceil(128/s)} 段\n= ${s===128?'2 块(32 字节)':'17 字节'}    (单个字节错误)`,
+    cells:outC,dgBad:decOK?[]:['p1'],
+    rows:[['段长',T(name)],['理论影响范围',T(s===128?'本块 + 下一块':'本字节 + 后 16 字节')],['本次实际出错',decOK?OK('0 字节'):BAD(`${nBad} 字节:${ranges(badB).join(', ')}`)]]});
+  add({lb:'IV 重用',title:'IV 重用:相同的前缀会暴露',phase:'reuse',fail:true,
+    desc:`用同一个 IV 加密第二条消息(开头同样是 "pay 100 to "),密钥流在两条消息第一次出现不同之前完全相同:相同的前缀得到相同的密文(${same} 字节),第一个不同的${s===128?'块':'字节'}还会泄露 P ⊕ P′。${s===128?'之后两条消息的密文不同,寄存器也就不同,密钥流不再相同。':'之后寄存器里装进了不同的密文,密钥流就分开了。'}比 CTR / OFB 的 IV 重用要轻,但仍然泄露信息。另外 IV 还必须不可预测,理由和 CBC 相同。`,
+    formula:'第一处不同之前:C ⊕ C′ = P ⊕ P′\n之后:寄存器不同 → 密钥流不同',
+    cells:reuseC,dgBad:['iv'],
+    aux:{type:'list',title:'同一个 IV 加密的第二条消息',items:[['P′',P2],['C′',C2],['C ⊕ C′',cx],['P ⊕ P′',px]]},
+    rows:[['相同的密文前缀',BAD(`${same} 字节`)],['C ⊕ C′ = P ⊕ P′ 成立',BAD(`前 ${leak} 字节`)]]});
+  return{steps,cap,dgOpt:s===8?['e-sh1','e-sh2']:[]};
+}
+
+const PRESET={
+  def:{plain:'pay 100 to alice, ref #2026-12-01, CFB self-sync demo',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',seg:'128'},
+  n128:{plain:'6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710',
+    pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',seg:'128',iv:'000102030405060708090a0b0c0d0e0f'},
+  n8:{plain:'6bc1bee22e409f96e93d7e117393172aae2d',pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',seg:'8',iv:'000102030405060708090a0b0c0d0e0f'}
+};
+const col=j=>[`e-r${j}`,`e${j}`,`e-e${j}x`,`x${j}`,`e-p${j}`,`e-x${j}c`,`c${j}`];
+const dcol=j=>[`e-r${j}`,`e${j}`,`e-e${j}x`,`e-x${j}c`,`x${j}`,`e-p${j}`,`p${j}`];
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'加密方 · 密钥 K + IV',dec:'解密方 · 同样用 AES 加密方向',reuse:'错误用法 · IV 重用'},
+  names:{m:'明文',ct:'密文',bad:'被改动 / 出错的字节',dim:'尚未处理 / 无泄露',em:'C ⊕ C′ = P ⊕ P′'},
+  order:['m','ct','bad','dim','em'],
+  labels:['输入','第一段','反馈','其余段','收到','解密','错误传播','IV 重用'],
+  lanes:[['加密(串行)',0,4],['解密方',4,7],['错误用法',7,8]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,iv:$('iv').value,seg:$('seg').value,scn:$('scn').value}),
+  build,
+  watch:{change:['pmode','seg','scn'],input:['plain','key','iv']},
+  diagram:{
+    vb:'0 0 480 230',
+    boxes:{
+      'iv':{x:30,y:16,w:100,h:30,t:'I₀ = IV',f:'--r-sd'},
+      'r1':{x:190,y:16,w:100,h:30,t:'I₁',f:'--r-sd'},
+      'r2':{x:350,y:16,w:100,h:30,t:'I₂ …',f:'--r-sd'},
+      'e0':{x:30,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e1':{x:190,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e2':{x:350,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'p0':{x:102,y:126,w:44,h:30,t:d=>d?'P₀′':'P₀',f:'--r-msg'},
+      'p1':{x:262,y:126,w:44,h:30,t:d=>d?'P₁′':'P₁',f:'--r-msg'},
+      'p2':{x:422,y:126,w:44,h:30,t:d=>d?'P₂′':'P₂',f:'--r-msg'},
+      'c0':{x:30,y:185,w:100,h:30,t:'C₀',f:'--fg',inv:1},
+      'c1':{x:190,y:185,w:100,h:30,t:'C₁',f:'--fg',inv:1},
+      'c2':{x:350,y:185,w:100,h:30,t:'C₂ …',f:'--fg',inv:1}
+    },
+    circles:{'x0':{x:80,y:141,r:10,xor:1},'x1':{x:240,y:141,r:10,xor:1},'x2':{x:400,y:141,r:10,xor:1}},
+    edges:{
+      'e-sh1':{p:[[130,24],[190,24]],n0:1,n1:1,opt:1},'e-sh2':{p:[[290,24],[350,24]],n0:1,n1:1,opt:1},
+      'e-r0':{p:[[80,46],[80,68]],n0:1,n1:1},'e-r1':{p:[[240,46],[240,68]],n0:1,n1:1},'e-r2':{p:[[400,46],[400,68]],n0:1,n1:1},
+      'e-e0x':{p:[[80,98],[80,131]],n0:1,n1:1},'e-e1x':{p:[[240,98],[240,131]],n0:1,n1:1},'e-e2x':{p:[[400,98],[400,131]],n0:1,n1:1},
+      'e-p0':{p:[[102,141],[90,141]],n0:1,n1:1,rev:1},'e-p1':{p:[[262,141],[250,141]],n0:1,n1:1,rev:1},'e-p2':{p:[[422,141],[410,141]],n0:1,n1:1,rev:1},
+      'e-x0c':{p:[[80,151],[80,185]],n0:1,n1:1,rev:1},'e-x1c':{p:[[240,151],[240,185]],n0:1,n1:1,rev:1},'e-x2c':{p:[[400,151],[400,185]],n0:1,n1:1,rev:1},
+      'e-fb1':{p:[[130,200],[165,200],[165,38],[190,38]],n0:1,n1:1},
+      'e-fb2':{p:[[290,200],[325,200],[325,38],[350,38]],n0:1,n1:1}
+    },
+    ann:[[160,14,'middle','≪ s'],[320,14,'middle','≪ s']],
+    map:[
+      {o:['p0','p1','p2','iv']},
+      {i:['iv','p0'],o:col(0)},
+      {i:['iv','c0'],o:['e-sh1','e-fb1','r1']},
+      {i:['r1','p1','p2'],o:[...col(1),'e-sh2','e-fb2','r2',...col(2)]},
+      {o:['iv','c0','c1','c2']},
+      {i:['iv','c0','c1','c2','e-fb1','e-fb2','e-sh1','e-sh2','r1','r2'],o:[...dcol(0),...dcol(1),...dcol(2)]},
+      {i:['c0','e-fb1','r1'],o:['p0','e1','e-e1x','x1','e-p1','p1','e-fb2','r2','p2']},
+      {o:['iv','e0','c0','c1']}
+    ],
+    caption:(d,b)=>{
+      const cfb8=b&&b.dgOpt&&b.dgOpt.length;
+      return d?'<b>解密方</b> · 寄存器由 IV 和收到的密文构成,用 AES 加密后与密文异或得到明文。所有寄存器都能直接从密文得到,所以解密可以并行。'
+        :cfb8?'<b>CFB-8</b> · 寄存器左移 1 字节(≪ s),把刚得到的 1 字节密文补到末尾;每处理 1 字节就做一次 AES。'
+        :'<b>CFB-128</b> · 上一块密文直接作为下一次 AES 的输入,结果与明文异或。加密只能串行。';
+    }
+  }
+});
+$('reiv').addEventListener('click',()=>{$('iv').value=newIv();lab.rebuild();});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key','seg'])$(k).value=p[k];
+  $('iv').value=p.iv||newIv();
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

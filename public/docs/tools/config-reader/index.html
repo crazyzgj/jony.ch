@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-us" dir="ltr">
+<html lang="zh-CN" dir="ltr">
 <head>
   <!--
 Made with Book Theme
@@ -8,39 +8,50 @@ https://github.com/alex-shpak/hugo-book
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Configuration Reader# Interactive Monaco Editor for Network Device Configurations. Select vendor syntax (Huawei VRP, Cisco IOS, Juniper JunOS, Arista EOS), automatically fold configurations by category (e.g., matching 2-word prefixes like authentication-profile name or indented blocks), and use the interactive Config Index sidebar to search sections, inspect VPN Instance, Interface, AAA Scheme, and Profile References with full definition blocks, and maximize to browser full window with saved state.
+<meta name="description" content="Configuration Reader#Interactive Monaco Editor for Network Device Configurations. Select vendor syntax (Huawei VRP, Cisco IOS, Juniper JunOS, Arista EOS), automatically fold configurations by category (e.g., matching 2-word prefixes like authentication-profile name or indented blocks), and use the interactive Config Index sidebar to search sections, inspect VPN Instance, Interface, AAA Scheme, and Profile References with full definition blocks, and maximize to browser full window with saved state.
 🔒 Privacy &amp; Security Note: This is a 100% static web application. Your configurations are cached locally in your browser (localStorage) and never leave your computer or upload to any server.
 ">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
 <meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/tools/config-reader/">
-	<meta property="og:site_name" content="Jonys-Book">
+	<meta property="og:site_name" content="Jony Network Lab">
 	<meta property="og:title" content="Configuration Reader">
-	<meta property="og:description" content="Configuration Reader# Interactive Monaco Editor for Network Device Configurations. Select vendor syntax (Huawei VRP, Cisco IOS, Juniper JunOS, Arista EOS), automatically fold configurations by category (e.g., matching 2-word prefixes like authentication-profile name or indented blocks), and use the interactive Config Index sidebar to search sections, inspect VPN Instance, Interface, AAA Scheme, and Profile References with full definition blocks, and maximize to browser full window with saved state.
+	<meta property="og:description" content="Configuration Reader#Interactive Monaco Editor for Network Device Configurations. Select vendor syntax (Huawei VRP, Cisco IOS, Juniper JunOS, Arista EOS), automatically fold configurations by category (e.g., matching 2-word prefixes like authentication-profile name or indented blocks), and use the interactive Config Index sidebar to search sections, inspect VPN Instance, Interface, AAA Scheme, and Profile References with full definition blocks, and maximize to browser full window with saved state.
 🔒 Privacy &amp; Security Note: This is a 100% static web application. Your configurations are cached locally in your browser (localStorage) and never leave your computer or upload to any server.">
-	<meta property="og:locale" content="en_us">
+	<meta property="og:locale" content="zh_CN">
 	<meta property="og:type" content="article">
 		<meta property="article:section" content="docs">
 
 
 	<meta itemprop="name" content="Configuration Reader">
-	<meta itemprop="description" content="Configuration Reader# Interactive Monaco Editor for Network Device Configurations. Select vendor syntax (Huawei VRP, Cisco IOS, Juniper JunOS, Arista EOS), automatically fold configurations by category (e.g., matching 2-word prefixes like authentication-profile name or indented blocks), and use the interactive Config Index sidebar to search sections, inspect VPN Instance, Interface, AAA Scheme, and Profile References with full definition blocks, and maximize to browser full window with saved state.
+	<meta itemprop="description" content="Configuration Reader#Interactive Monaco Editor for Network Device Configurations. Select vendor syntax (Huawei VRP, Cisco IOS, Juniper JunOS, Arista EOS), automatically fold configurations by category (e.g., matching 2-word prefixes like authentication-profile name or indented blocks), and use the interactive Config Index sidebar to search sections, inspect VPN Instance, Interface, AAA Scheme, and Profile References with full definition blocks, and maximize to browser full window with saved state.
 🔒 Privacy &amp; Security Note: This is a 100% static web application. Your configurations are cached locally in your browser (localStorage) and never leave your computer or upload to any server.">
 	<meta itemprop="wordCount" content="169">
 
-<title>Configuration Reader • Jonys-Book</title>
+<title>Configuration Reader • Jony Network Lab</title>
 <link rel="icon" href="/logo.svg" >
 <link rel="manifest" href="/manifest.json">
 <link rel="canonical" href="https://jony.ch/docs/tools/config-reader/">
+  <link rel="alternate" hreflang="en" href="https://jony.ch/en/docs/tools/config-reader/" title="Configuration Reader">
 <link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
 
 
-  <script defer type="module" src="/en.search.min.bb39120368a4ac685276e767fbffb4afc32ddd0e14e38a081f80bba0c39b67fc.js" integrity="sha256-uzkSA2ikrGhSdudn&#43;/&#43;0r8Mt3Q4U44oIH4C7oMObZ/w=" crossorigin="anonymous"></script>
+  <script defer type="module" src="/zh.search.min.2df3f5d512c3b69afae6bcc3c86f3c80e9b04b8c17246744e360308d15151147.js" integrity="sha256-LfP11RLDtpr65rzDyG88gOmwS4wXJGdE42AwjRUVEUc=" crossorigin="anonymous"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
 </head>
 <body dir="ltr" class="book-kind-page book-type-docs">
   <input type="checkbox" class="hidden toggle" id="menu-control" />
@@ -54,19 +65,54 @@ https://github.com/alex-shpak/hugo-book
 <a class="flex align-center" href="/"
   style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
     style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
-    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jonys-Book</span>
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
 </a>
 
 <div class="book-search hidden">
   <input id="book-search-input" type="text" 
-    placeholder="Search"
-    aria-label="Search"
+    placeholder="搜索"
+    aria-label="搜索"
     maxlength="64" />
   <div class="book-search-spinner hidden"></div>
   <ul id="book-search-results"></ul>
 </div>
 <script>document.querySelector(".book-search").classList.remove("hidden")</script>
 
+
+
+  
+
+
+  
+    
+  
+
+
+  
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/docs/tools/config-reader/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
 
 
 
@@ -78,6 +124,13 @@ https://github.com/alex-shpak/hugo-book
 
   
   <ul>
+    
+      
+      
+        
+      
+
+      
     
       
       
@@ -146,7 +199,7 @@ https://github.com/alex-shpak/hugo-book
 
   
     <a href="/docs/tools/option43/" class="">
-      Huawei Option 43</a>
+      <strong>Huawei Option 43</strong></a>
   
 
           </li>
@@ -260,7 +313,7 @@ https://github.com/alex-shpak/hugo-book
 
   
     <a href="/docs/tools/config-compare/" class="">
-      Configuration Compare</a>
+      <strong>Configuration Compare</strong></a>
   
 
           </li>

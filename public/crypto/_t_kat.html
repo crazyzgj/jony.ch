@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_GCM 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_GCM 实验台</h1>
+    <p class="lead">GCM = 计数器模式加密(CTR)+ GHASH 认证。加密方输出密文和 16 字节标签;解密方先重算标签,一致才解密。右边的 256 字节数据块每一行就是一个 16 字节的块。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">明文</label>
+      <input type="text" id="plain" value="pay 100 to alice, ref #2026-11-30" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field wide">
+      <label for="aad">附加认证数据 AAD(只认证、不加密,可留空)</label>
+      <input type="text" id="aad" value="from: bank-a, to: bank-b" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="pmode">明文 / AAD 格式</label>
+      <select id="pmode"><option value="text" selected>文本(UTF-8)</option><option value="hex">十六进制</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">密钥(十六进制:32 / 48 / 64 位 = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="feffe9928665731c6d6a8f9467308308" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field wide">
+      <label for="iv">IV / nonce(24 位十六进制,12 字节)</label>
+      <div class="seedrow">
+        <input type="text" id="iv" value="" autocomplete="off" spellcheck="false" style="flex:1">
+        <button type="button" class="btn" id="reiv">随机生成</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="scn">解密时的条件</label>
+      <select id="scn">
+        <option value="ok" selected>一切正常</option>
+        <option value="flip">密文被改动(1 → 9)</option>
+        <option value="aad">AAD 被改动</option>
+        <option value="tag">标签被改动 1 bit</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="preset">示例</label>
+      <select id="preset">
+        <option value="">— 选择示例 —</option>
+        <option value="def">转账消息(默认)</option>
+        <option value="tc4">GCM 规范 Test Case 4</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,xor,X,T,OK,BAD,blank,put}=L,A=L.AES,G=L.GCM;
+const $=id=>document.getElementById(id);
+const FB=4;   // 篡改位置:第 4 字节("pay 100" 中的 "1")
+const OTHER=TE.encode('pay 999 to mallory, all funds now! ');
+$('iv').value=hex(L.randPool(12,false));
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase(),ih=o.iv.replace(/\s+/g,'').toLowerCase();
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`密钥需要 32、48 或 64 个十六进制字符(当前 ${kh.length} 个)。`,cap:''};
+  if(!/^[0-9a-f]{24}$/.test(ih))return{error:`IV 需要正好 24 个十六进制字符,即 96 位(当前 ${ih.length} 个)。`,cap:''};
+  const parse=v=>{if(o.pmode!=='hex')return TE.encode(v);const h=v.replace(/\s+/g,'').toLowerCase();return /^[0-9a-f]*$/.test(h)&&h.length%2===0?unhex(h):null;};
+  const P=parse(o.plain),Ad=parse(o.aad);
+  if(!P||!Ad)return{error:'十六进制输入只能包含 0-9、a-f,且长度为偶数。',cap:''};
+  const cap=`${P.length} 字节,不需要填充`;
+  if(P.length<1)return{error:'请输入至少 1 字节明文。',cap};
+  if(P.length>K)return{error:'明文超过 256 字节(16 个块),请缩短。',cap};
+  const key=unhex(kh),IV=unhex(ih),ks=A.expandKey(key),bits=key.length*8;
+  const E=G.seal(ks,IV,P,Ad),nb=E.S.length,C=E.C,Tg=E.T;
+  const nA=Math.ceil(Ad.length/16),nC=Math.ceil(C.length/16);
+  // 传输与篡改
+  let sC=C.slice(),sA=Ad.slice(),sT=Tg.slice(),note='';
+  if(o.scn==='flip'&&C.length>FB){sC[FB]^=0x08;note=`密文第 ${FB} 字节异或 08('1' ⊕ '9')`;}
+  if(o.scn==='aad'){if(sA.length)sA[sA.length-1]^=0x01;else sA=Uint8Array.of(0x01);note='AAD 最后一个字节被改动';}
+  if(o.scn==='tag'){sT[15]^=0x01;note='标签最后一个字节翻转 1 bit';}
+  // 解密方:先用收到的 AAD 与密文重算标签
+  const V=G.seal(ks,IV,xor(sC,E.KS),sA);   // 与 seal 对称:V.C === sC,V.T 即按收到数据重算的标签
+  const tagOK=eq(V.T,sT);
+  const unchecked=xor(sC,E.KS);              // 如果不验证标签直接解密会得到的结果
+  // nonce 重用:同一个 IV 再加密另一条消息
+  const P2=new Uint8Array(P.length);for(let i=0;i<P.length;i++)P2[i]=OTHER[i%OTHER.length];
+  const C2=G.seal(ks,IV,P2,Ad).C,cx=xor(C,C2),px=xor(P,P2),rec=xor(cx,P);
+  const txt=s=>s===''?'(空)':s,show=u=>o.pmode==='hex'?X(u):T(txt(new TextDecoder().decode(u)));
+  const blk=(u,i)=>u.slice(16*i,16*i+16);
+
+  // 数据块各步状态
+  const ptC=put(blank(),0,P,'m');
+  const ksC=put(blank(),0,E.KS,'mk');
+  const ctC=put(blank(),0,C,'ct');
+  const sentC=(()=>{const c=blank();for(let i=0;i<sC.length;i++)c[i]={v:sC[i],r:sC[i]!==C[i]?'bad':'ct'};return c;})();
+  const outC=tagOK?put(blank(),0,unchecked,'m'):sentC.map(c=>c.v<0?c:{v:c.v,r:'dim'});
+  const reuseC=put(blank(),0,cx,'em');
+  const HR=[[0,P.length]];
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'输入',title:'输入:密钥、IV、明文、AAD',
+    desc:`GCM 有四个输入:AES-${bits} 密钥;12 字节 IV(nonce,每条消息必须不同);明文 ${P.length} 字节,会被加密;AAD(附加认证数据)${Ad.length} 字节,不加密、但受标签保护,常用来放报文头、序号、路由信息。GCM 是流式的,明文不需要填充。`,
+    formula:`输入:K、IV(96 位)、P(${P.length} 字节)、A(${Ad.length} 字节)\n输出:C(${P.length} 字节)、T(16 字节)`,
+    cells:ptC,rows:[['明文',show(P)],['AAD',show(Ad)],['IV',X(IV)],['算法',T(`AES-${bits}-GCM`)]]});
+  add({lb:'H',title:'哈希子密钥 H = AES_K(0¹²⁸)',
+    desc:'用密钥加密一个全 0 的块,得到 GHASH 用的子密钥 H。H 只取决于密钥,对同一把密钥的所有消息都相同,必须保密。',
+    formula:'H = AES_K(00000000000000000000000000000000)',
+    cells:ptC,rows:[['H',X(E.H)]]});
+  add({lb:'J₀',title:'J₀ = IV ‖ 00000001',
+    desc:'96 位 IV 后面接 4 字节计数器 00000001,得到初始计数器块 J₀。J₀ 本身不用来加密数据,而是在最后一步用来遮住 GHASH 的结果。',
+    formula:'J₀ = IV ‖ 0x00000001    (IV 为 96 位时)',
+    cells:ptC,rows:[['J₀',X(E.J0)]]});
+  add({lb:'密钥流',title:`计数器模式:生成 ${nb} 块密钥流`,
+    desc:`从 J₀ 开始,每块把最后 4 字节加 1(inc32),得到 J₀+1、J₀+2 …,分别用 AES 加密,拼起来就是密钥流。数据块里显示的是密钥流(截到明文长度)。各块互不依赖,可以完全并行,也可以预先计算。`,
+    formula:'CTRᵢ = inc32ⁱ(J₀)\nSᵢ = AES_K(CTRᵢ)    i = 1 … n',
+    cells:ksC,aux:{type:'list',title:'计数器块 → 密钥流',items:E.ctrs.map((c,i)=>[`AES_K(${hex(c).slice(24)})`,E.S[i]])},
+    rows:[['块数',T(String(nb))],['密钥流',X(E.KS)]]});
+  add({lb:'⊕',title:'C = P ⊕ 密钥流',
+    desc:'明文和密钥流逐字节异或就是密文,长度和明文完全相同,最后一块不足 16 字节时直接截断,不需要填充。这一部分就是 CTR 模式。',
+    formula:'C = P ⊕ (S₁ ‖ S₂ ‖ …)[0 .. len(P))',
+    cells:ctC,aux:{type:'list',title:'第 1 块',items:[['P₁',blk(P,0)],['S₁',E.S[0].slice(0,blk(P,0).length)],['C₁ = P₁ ⊕ S₁',blk(C,0)]]},
+    rows:[['密文 C',X(C)],['长度',T(`${C.length} 字节,与明文相同`)]]});
+  add({lb:'GHASH 输入',title:'GHASH 的输入:A ‖ C ‖ 长度',
+    desc:`认证覆盖 AAD 和密文。把 AAD 补 0 到 16 的倍数(${nA} 块),密文补 0 到 16 的倍数(${nC} 块),最后接一个长度块:64 位的 AAD 位长 ‖ 64 位的密文位长。长度块防止攻击者在 AAD 和密文之间挪动边界。`,
+    formula:`输入 = pad(A) ‖ pad(C) ‖ [len(A)]₆₄ ‖ [len(C)]₆₄\n     = ${nA} + ${nC} + 1 = ${E.g.blocks.length} 块`,
+    cells:ctC,aux:{type:'list',title:'GHASH 的输入块',items:E.g.blocks.map((b,i)=>[i<nA?`A${i+1}`:i<nA+nC?`C${i-nA+1}`:'len',b])},
+    rows:[['len(A) ‖ len(C)',X(G.lenBlock(Ad.length,C.length))]]});
+  add({lb:'GHASH',title:'GHASH:Xᵢ = (Xᵢ₋₁ ⊕ 块ᵢ) · H',
+    desc:`从 X₀ = 0 开始,每一块先异或进来,再在 GF(2¹²⁸) 上乘以 H。这是一个多项式求值:结果等于 Σ 块ᵢ · Hⁿ⁻ⁱ⁺¹。任何一位输入的变化都会改变最终结果。`,
+    formula:'X₀ = 0\nXᵢ = (Xᵢ₋₁ ⊕ Bᵢ) · H    (GF(2¹²⁸) 乘法,约简多项式 x¹²⁸ + x⁷ + x² + x + 1)\nS = Xₙ',
+    cells:ctC,aux:{type:'list',title:'GHASH 逐块',items:E.g.xs.map((x,i)=>[`X${i+1}`,x])},
+    rows:[['GHASH 结果 S',X(E.g.out)]]});
+  add({lb:'标签',title:'T = AES_K(J₀) ⊕ S',
+    desc:'最后用 AES_K(J₀) 遮住 GHASH 的结果,得到 16 字节的认证标签 T。发送的是 IV ‖ AAD ‖ C ‖ T。在 PKCS#11 的 CKM_AES_GCM 里,标签直接附在密文末尾输出。',
+    formula:'T = AES_K(J₀) ⊕ GHASH_H(A, C)',
+    cells:ctC,rows:[['AES_K(J₀)',X(E.EJ0)],['标签 T',X(Tg)],['发送',T('IV ‖ AAD ‖ C ‖ T')]]});
+  add({lb:'收到',title:note?'收到的数据(已被篡改)':'收到的数据',phase:'dec',
+    desc:note?`攻击者没有密钥,但修改了传输中的数据:${note}。`:'解密方收到 IV、AAD、密文和标签。',
+    formula:'收到:IV ‖ A′ ‖ C′ ‖ T′',
+    cells:sentC,dgBad:o.scn==='flip'?['c1']:o.scn==='aad'?['aad']:o.scn==='tag'?['tag']:[],
+    rows:[['AAD′',show(sA)],['C′',X(sC)],['T′',X(sT)]]});
+  add({lb:'验证',title:tagOK?'重算标签:一致':'重算标签:不一致,拒绝',phase:'dec',fail:!tagOK,
+    desc:tagOK?'解密方用收到的 AAD 和密文,按第 2–8 步重算标签,结果与收到的标签完全一致。':
+      `解密方重算的标签与收到的不一致,整条消息被拒绝。${o.scn==='flip'?'密文只改了一个字节,GHASH 的结果就完全不同。':''}${o.scn==='aad'?'AAD 虽然没有加密,但同样受标签保护。':''}比较必须是常数时间的,不能逐字节提前返回。`,
+    formula:'T″ = AES_K(J₀) ⊕ GHASH_H(A′, C′)\nT″ == T′ ?    (常数时间比较)',
+    cells:sentC,dgBad:tagOK?[]:['tag','gt'],
+    aux:{type:'list',title:'标签比较',items:[['收到的 T′',sT],['重算的 T″',V.T]]},
+    rows:[['结论',tagOK?OK('标签一致'):BAD('标签不一致')]]});
+  add({lb:'解密',title:tagOK?'P = C ⊕ 密钥流':'不输出任何明文',phase:'dec',fail:!tagOK,
+    desc:tagOK?'标签验证通过后,才用同样的密钥流异或得到明文。':
+      `验证失败时,解密函数不输出任何明文,只返回认证失败(PKCS#11 中是 CKR_ENCRYPTED_DATA_INVALID)。作为对比,如果不验证标签直接解密,会得到下面的结果${o.scn==='flip'?':"pay 100" 被精确地改成了 "pay 900",这正是 CTR / CBC 这类没有认证的模式会发生的事。':'。'}`,
+    formula:tagOK?'P = C′ ⊕ 密钥流':'无输出',
+    cells:outC,dgBad:tagOK?[]:['p1','p2'],
+    rows:tagOK?[['明文',show(unchecked)],['与原文一致',eq(unchecked,P)?OK('是'):BAD('否')]]
+      :[['返回结果',BAD('认证失败,没有任何明文')],['如果不验证就解密',show(unchecked)]]});
+  add({lb:'nonce 重用',title:'致命错误:同一个 IV 加密两条消息',phase:'reuse',fail:true,
+    desc:'如果用同一个密钥和同一个 IV 再加密另一条消息,两条消息的密钥流完全相同,于是 C ⊕ C′ = P ⊕ P′:攻击者只要知道其中一条明文,就能直接算出另一条。更严重的是,攻击者还能由两组 (C, T) 解出 H,从而伪造任意消息的标签。所以 GCM 的 IV 绝对不能重复。',
+    formula:'C  = P  ⊕ KS\nC′ = P′ ⊕ KS    (同一个 IV → 同一个 KS)\nC ⊕ C′ = P ⊕ P′  →  P′ = C ⊕ C′ ⊕ P',
+    cells:reuseC,dgBad:['ctr1','ctr2'],
+    aux:{type:'list',title:'同一个 IV 加密的第二条消息',items:[['P′',P2],['C′',C2],['C ⊕ C′',cx],['= P ⊕ P′',px]]},
+    rows:[['已知 P,算出的 P′',show(rec)],['与 P′ 一致',eq(rec,P2)?BAD('是:第二条消息被完全还原'):OK('否')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  def:{plain:'pay 100 to alice, ref #2026-11-30',aad:'from: bank-a, to: bank-b',pmode:'text',key:'feffe9928665731c6d6a8f9467308308'},
+  tc4:{plain:'d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39',
+    aad:'feedfacedeadbeeffeedfacedeadbeefabaddad2',pmode:'hex',key:'feffe9928665731c6d6a8f9467308308',iv:'cafebabefacedbaddecaf888'}
+};
+const ghashChain=['e-aad','m0','e-m0g','e-c1g','gx1','e-g1m','m1','e-m1g','e-c2g','gx2','e-g2m','m2','e-m2l','len','e-len','glen','e-lm','m3'];
+const tagPart=['e-ctr0e','e0','e-e0t','e-m3t','gt','e-tt','tag'];
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'加密方 · 密钥 K + IV',dec:'解密方 · 先验证再解密',reuse:'错误用法 · IV 重用'},
+  names:{m:'明文',mk:'密钥流',ct:'密文',bad:'被改动的字节',dim:'不输出',em:'C ⊕ C′ = P ⊕ P′'},
+  order:['m','mk','ct','bad','dim','em'],
+  labels:['输入','H','J₀','密钥流','⊕','GHASH 输入','GHASH','标签','收到','验证','解密','IV 重用'],
+  lanes:[['加密 + 认证',0,8],['解密方',8,11],['错误用法',11,12]],
+  read:()=>({plain:$('plain').value,aad:$('aad').value,pmode:$('pmode').value,key:$('key').value,iv:$('iv').value,scn:$('scn').value}),
+  build,
+  watch:{change:['pmode','scn'],input:['plain','aad','key','iv']},
+  diagram:{
+    vb:'-20 0 420 630',
+    boxes:{
+      'ctr0':{x:0,y:16,w:80,h:30,t:'J₀',f:'--r-sd'},
+      'ctr1':{x:140,y:16,w:80,h:30,t:'J₀+1',f:'--r-sd'},
+      'ctr2':{x:280,y:16,w:90,h:30,t:'J₀+2 …',f:'--r-sd'},
+      'e0':{x:0,y:68,w:80,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e1':{x:140,y:68,w:80,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e2':{x:280,y:68,w:90,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'p1':{x:90,y:126,w:50,h:30,t:d=>d?'P₁′':'P₁',f:'--r-msg'},
+      'p2':{x:230,y:126,w:50,h:30,t:d=>d?'P₂′':'P₂',f:'--r-msg'},
+      'c1':{x:140,y:180,w:80,h:30,t:'C₁',f:'--fg',inv:1},
+      'c2':{x:280,y:180,w:90,h:30,t:'C₂ …',f:'--fg',inv:1},
+      'aad':{x:0,y:250,w:80,h:30,t:'AAD',f:'--r-lh'},
+      'h':{x:205,y:250,w:105,h:30,t:'H=AES_K(0)',f:'--r-mk'},
+      'len':{x:180,y:425,w:110,h:30,t:'len(A)‖len(C)',f:'--surface-2'},
+      'tag':{x:135,y:590,w:90,h:30,t:'标签 T',f:'--r-sep'}
+    },
+    circles:{
+      'x1':{x:180,y:141,r:10,xor:1},'x2':{x:325,y:141,r:10,xor:1},
+      'm0':{x:40,y:320,r:15,t:'·H'},'gx1':{x:180,y:320,r:10,xor:1},'m1':{x:180,y:375,r:15,t:'·H'},
+      'gx2':{x:325,y:320,r:10,xor:1},'m2':{x:325,y:375,r:15,t:'·H'},
+      'glen':{x:325,y:440,r:10,xor:1},'m3':{x:325,y:500,r:15,t:'·H'},
+      'gt':{x:180,y:555,r:10,xor:1}
+    },
+    edges:{
+      'e-inc1':{p:[[80,31],[140,31]],n0:1,n1:1},'e-inc2':{p:[[220,31],[280,31]],n0:1,n1:1},
+      'e-ctr0e':{p:[[40,46],[40,68]],n0:1,n1:1},'e-ctr1e':{p:[[180,46],[180,68]],n0:1,n1:1},'e-ctr2e':{p:[[325,46],[325,68]],n0:1,n1:1},
+      'e-e1x':{p:[[180,98],[180,131]],n0:1,n1:1},'e-e2x':{p:[[325,98],[325,131]],n0:1,n1:1},
+      'e-p1':{p:[[140,141],[170,141]],n0:1,n1:1,rev:1},'e-p2':{p:[[280,141],[315,141]],n0:1,n1:1,rev:1},
+      'e-x1c':{p:[[180,151],[180,180]],n0:1,n1:1,rev:1},'e-x2c':{p:[[325,151],[325,180]],n0:1,n1:1,rev:1},
+      'e-aad':{p:[[40,280],[40,305]],n0:1,n1:1},
+      'e-m0g':{p:[[55,320],[170,320]],n0:1,n1:1},
+      'e-c1g':{p:[[180,210],[180,310]],n0:1,n1:1},
+      'e-g1m':{p:[[180,330],[180,360]],n0:1,n1:1},
+      'e-m1g':{p:[[195,375],[255,375],[255,320],[315,320]],n0:1,n1:1},
+      'e-c2g':{p:[[325,210],[325,310]],n0:1,n1:1},
+      'e-g2m':{p:[[325,330],[325,360]],n0:1,n1:1},
+      'e-m2l':{p:[[325,390],[325,430]],n0:1,n1:1},
+      'e-len':{p:[[290,440],[315,440]],n0:1,n1:1},
+      'e-lm':{p:[[325,450],[325,485]],n0:1,n1:1},
+      'e-m3t':{p:[[325,515],[325,555],[190,555]],n0:1,n1:1},
+      'e-e0t':{p:[[40,98],[40,112],[-10,112],[-10,555],[170,555]],n0:1,n1:1},
+      'e-tt':{p:[[180,565],[180,590]],n0:1,n1:1}
+    },
+    ann:[[110,24,'middle','inc32'],[110,236,'middle','GHASH(认证)']],
+    map:[
+      {o:['p1','p2','aad']},
+      {o:['h']},
+      {o:['ctr0']},
+      {i:['ctr0'],o:['e-inc1','ctr1','e-inc2','ctr2','e-ctr1e','e1','e-ctr2e','e2']},
+      {i:['p1','p2','e1','e2'],o:['e-e1x','e-e2x','e-p1','e-p2','x1','x2','e-x1c','e-x2c','c1','c2']},
+      {i:['aad','c1','c2'],o:['len']},
+      {i:['h','aad','c1','c2','len'],o:ghashChain},
+      {i:['ctr0','m3'],o:tagPart},
+      {o:['aad','c1','c2','tag']},
+      {i:['aad','c1','c2','h','tag'],o:[...ghashChain,'e-m3t','gt','e-ctr0e','e0','e-e0t']},
+      {i:['c1','c2','e1','e2'],o:['e-x1c','e-x2c','x1','x2','e-p1','e-p2','p1','p2']},
+      {o:['ctr1','ctr2','e1','e2','c1','c2']}
+    ],
+    caption:d=>d?'<b>解密方</b> · 先按同样的方法重算标签,与收到的标签比较;一致才用密钥流解密,不一致则什么都不输出。'
+      :'<b>上半部分</b>:计数器模式加密,C = P ⊕ AES_K(J₀+i)。<b>下半部分</b>:GHASH 认证 AAD 和密文,结果用 AES_K(J₀) 遮住得到标签。'
+  }
+});
+$('reiv').addEventListener('click',()=>{$('iv').value=hex(L.randPool(12,false));lab.rebuild();});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','aad','pmode','key'])$(k).value=p[k];
+  if(p.iv)$('iv').value=p.iv;
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+<script>addEventListener('load',()=>{const p=document.getElementById('preset');p.value='tc4';p.dispatchEvent(new Event('change'));const n=document.querySelectorAll('.node'),get=(i,k)=>{n[i].click();const b=[...document.querySelectorAll('.rows .hexv')][k];b.click();return b.textContent;};const c=get(4,0),t=get(7,1);document.body.insertAdjacentHTML('afterbegin','<pre style=font-size:22px;background:#fff;padding:12px>UI Test Case 4: C '+(c==='42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091'?'PASS':'FAIL '+c)+' / T '+(t==='5bc94fbc3221a5db94fae95ae7121a47'?'PASS':'FAIL '+t)+'</pre>');});</script></body>
+</html>

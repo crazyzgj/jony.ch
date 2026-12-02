@@ -2,6 +2,8 @@
 title: "Configuration Compare"
 weight: 7
 bookToC: false
+# 首页 Network Tools 列表和左侧菜单里加粗显示
+featured: true
 ---
 
 # Configuration Compare

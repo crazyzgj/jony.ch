@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+	<meta name="generator" content="Hugo 0.164.0">
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content=" English 中文 Jony Network Lab Knowledge is free, but ideas are not. Sharing Networking, Data Center and Automation Programming Technologies.
+">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/en/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="Jony Network Lab">
+	<meta property="og:description" content="English 中文 Jony Network Lab Knowledge is free, but ideas are not. Sharing Networking, Data Center and Automation Programming Technologies.">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:type" content="website">
+
+
+	<meta itemprop="name" content="Jony Network Lab">
+	<meta itemprop="description" content="English 中文 Jony Network Lab Knowledge is free, but ideas are not. Sharing Networking, Data Center and Automation Programming Technologies.">
+	<meta itemprop="datePublished" content="2026-10-08T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-10-08T00:00:00+00:00">
+	<meta itemprop="wordCount" content="100">
+
+<title>Jony Network Lab • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/en/">
+  <link rel="alternate" hreflang="zh" href="https://jony.ch/" title="Jony Network Lab">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.65313419f5a907e2120f65b5016ab3810d0ea77e2b67661abc9b49b46feea7c6.js" integrity="sha256-ZTE0GfWpB&#43;ISD2W1AWqzgQ0Op34rZ2YavJtJtG/up8Y=" crossorigin="anonymous"></script>
+<link rel="alternate" type="application/rss+xml" href="https://jony.ch/en/index.xml" title="Jony Network Lab" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+  var homes = {"zh": "/", "en": "/en/"};
+  var cur = "en", want = null;
+  try { want = localStorage.getItem(KEY); } catch (_) {}
+  if (!want || !homes[want]) {
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+    want = String(langs[0] || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+  }
+  if (want !== cur && homes[want]) location.replace(homes[want] + location.hash);
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-home book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/en"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+  
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        English
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/" class="flex flex-auto" data-lang="zh" hreflang="zh-CN">
+          中文
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Jony Network Lab</h3>
+
+  <label for="toc-control">
+    
+  </label>
+</div>
+
+
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><style>
+   
+  aside.book-menu {
+    display: none !important;
+  }
+  .book-page {
+    margin: 0 auto !important;
+    max-width: 1600px !important;
+    padding: 2rem !important;
+  }
+
+   
+  .hero-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4rem;
+    padding: 4rem 2.5rem;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #ffffff 0%, #f4f7fb 100%);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
+    margin-bottom: 5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+   
+  .hero-section::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(59,123,189,0.08) 0%, rgba(255,255,255,0) 70%);
+    border-radius: 50%;
+    z-index: 0;
+  }
+
+  .hero-text {
+    flex: 1;
+    min-width: 300px;
+    z-index: 1;
+  }
+
+  .hero-image {
+    flex: 1;
+    max-width: 500px;
+    z-index: 1;
+  }
+
+  .hero-image img {
+    width: 100%;
+    border-radius: 16px;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.12);
+    transition: transform 0.5s ease;
+  }
+
+  .hero-image img:hover {
+    transform: translateY(-10px);
+  }
+
+  .hero-title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  .hero-logo {
+    height: 4.5rem;
+    width: auto;
+    object-fit: contain;
+    padding: 0.6rem;
+    background-color: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .hero-logo:hover {
+    transform: scale(1.1) rotate(-5deg);
+  }
+
+  .hero-text h1 { 
+    font-size: 2rem;
+    font-weight: 800;
+    margin: 0;
+    background: linear-gradient(90deg, #1e3c72 0%, #2a5298 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.2;
+  }
+
+  .hero-text h2 { 
+    color: #00b09b; 
+    font-size: 1.3rem; 
+    font-weight: 600;
+    margin-bottom: 1.5rem; 
+    letter-spacing: 0.5px;
+  }
+
+  .hero-text p {
+    font-size: 1rem;
+    color: #555;
+    line-height: 1.6;
+    margin-bottom: 2.5rem;
+  }
+
+   
+  .hero-buttons {
+    display: flex;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8rem 2.2rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border-radius: 50px;
+    text-decoration: none !important;
+    transition: all 0.3s ease;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #3b7bbd 0%, #2a5298 100%);
+    color: white !important;
+    box-shadow: 0 8px 16px rgba(59, 123, 189, 0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px rgba(59, 123, 189, 0.4);
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 2px solid #3b7bbd;
+    color: #3b7bbd !important;
+  }
+
+  .btn-outline:hover {
+    background: #3b7bbd;
+    color: white !important;
+    transform: translateY(-3px);
+  }
+
+   
+  .home-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 3rem;
+    align-items: start;
+    margin-bottom: 4rem;
+  }
+  .home-h {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1e3c72;
+    margin: 0 0 1rem;
+    padding-bottom: .6rem;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .post-item {
+    padding: 1.6rem 0;
+    border-bottom: 1px solid #edf0f4;
+  }
+  .post-meta {
+    display: flex;
+    gap: .8rem;
+    align-items: center;
+    font-size: .85rem;
+    color: #94a3b8;
+  }
+  .post-meta > * { flex: 0 0 auto; width: auto !important; }
+  .post-cat {
+    padding: .05rem .6rem;
+    border-radius: 999px;
+    background: #f0f5fb;
+    color: #3b7bbd !important;
+    text-decoration: none !important;
+  }
+  .post-item h3 { margin: .5rem 0 .4rem; font-size: 1.35rem; }
+  .post-item h3 a { color: #1e293b !important; text-decoration: none !important; }
+  .post-item h3 a:hover { color: #3b7bbd !important; }
+  .post-item p { margin: 0 0 .6rem; color: #64748b; line-height: 1.65; }
+  .post-more { font-size: .9rem; font-weight: 600; color: #3b7bbd !important; text-decoration: none !important; }
+
+  .home-side { display: flex; flex-direction: column; gap: 1.5rem; position: sticky; top: 1rem; }
+  .side-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1.3rem 1.4rem;
+    background: #fff;
+  }
+  .side-box h3 { margin: 0 0 .8rem; font-size: 1.1rem; color: #1e3c72; }
+  .side-box h3 a { color: inherit !important; text-decoration: none !important; }
+  .side-box ul { list-style: none; margin: 0; padding: 0; }
+  .side-box li { padding: .35rem 0; border-bottom: 1px dashed #edf0f4; }
+  .side-box li:last-child { border-bottom: 0; }
+  .side-box li a { color: #334155 !important; text-decoration: none !important; }
+  .side-box li a:hover { color: #3b7bbd !important; }
+  .tools-box { background: linear-gradient(135deg, #f4f7fb 0%, #eaf6f3 100%); border-color: #d6e6ef; }
+  .tools-box p { margin: 0 0 .6rem; font-size: .9rem; color: #64748b; }
+  .cat-list li { display: flex; justify-content: space-between; }
+  .cat-list span { font-size: .8rem; color: #94a3b8; }
+
+  @media (max-width: 960px) {
+    .home-layout { grid-template-columns: minmax(0, 1fr); }
+    .home-side { position: static; }
+  }
+
+   
+  @media (max-width: 768px) {
+    .hero-section {
+      flex-direction: column;
+      text-align: center;
+      padding: 3rem 1.5rem;
+    }
+    
+    .hero-title-wrapper {
+      justify-content: center;
+      flex-direction: column;
+    }
+    
+    .hero-buttons {
+      justify-content: center;
+    }
+    
+    .hero-text h1 {
+      font-size: 2.4rem;
+    }
+    
+    .hero-image {
+      margin-top: 2rem;
+    }
+  }
+
+   
+  html.dark .hero-section {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  }
+  html.dark .hero-text h1 {
+    background: linear-gradient(90deg, #93c5fd 0%, #60a5fa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  html.dark .hero-text p { color: #cbd5e1; }
+  html.dark .side-box { background-color: #1e293b; border-color: #334155; }
+  html.dark .home-h, html.dark .side-box h3 { color: #f8fafc; border-color: #334155; }
+  html.dark .post-item { border-color: #334155; }
+  html.dark .post-item h3 a, html.dark .side-box li a { color: #e2e8f0 !important; }
+  html.dark .post-item p { color: #94a3b8; }
+   
+  .home-top { display: flex; justify-content: flex-end; margin: -1rem 0 1rem; }
+  .lang-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: #eef2f6; border: 1px solid #e2e8f0; }
+  .lang-switch a, .lang-switch a:visited { padding: .3rem .9rem; border-radius: 999px; font-size: .9rem; font-weight: 500; color: #475569; text-decoration: none; }
+  .lang-switch a:hover { color: #102a43; }
+  .lang-switch a.active, .lang-switch a.active:visited { background: #fff; color: #102a43; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+</style>
+
+<div class="home-top"><nav class="lang-switch" aria-label="Language">
+  <a href="/en/" data-lang="en" hreflang="en-US" class="active" aria-current="true">English</a>
+  <a href="/" data-lang="zh" hreflang="zh-CN">中文</a>
+</nav>
+</div>
+<div class="hero-section">
+  <div class="hero-text">
+    <div class="hero-title-wrapper">
+      <img src="/logo.svg" alt="Logo" class="hero-logo" style="height: 80px; width: 80px;" />
+      <h1>Jony Network Lab</h1>
+    </div>
+    <h2>Knowledge is free, but ideas are not.</h2>
+    <p>Sharing Networking, Data Center and Automation Programming Technologies.</p>
+    <div class="hero-buttons">
+      <a href="#latest" class="btn btn-primary">Read Now</a>
+      <a href="/en/about/" class="btn btn-outline">About Me</a>
+    </div>
+  </div>
+  <div class="hero-image">
+    <img src="/book-cover.png" alt="Book cover">
+  </div>
+</div>
+<div class="home-layout">
+  <section class="home-main" id="latest">
+    <h2 class="home-h">Latest Articles</h2>
+    <article class="post-item">
+      <div class="post-meta"><time datetime="2026-10-08">2026-10-08</time><a class="post-cat" href="/en/docs/switch/">Switch Technology</a>
+      </div>
+      <h3><a href="/en/docs/switch/m-lag-techinical/">M-LAG Techinical</a></h3>
+      <p>Huawei M-LAG technical details · Concept · Multichassis Link Aggregation Group (M-LAG) implements link aggregation among multiple devices. In a dual-active system, one device is …</p>
+      <a class="post-more" href="/en/docs/switch/m-lag-techinical/">Read more →</a>
+    </article>
+  </section>
+
+  <aside class="home-side">
+    <div class="side-box tools-box">
+      <h3><a href="/en/docs/tools/">🛠️ Network Tools</a></h3>
+      <p>Handy online tools for network engineers.</p>
+      <ul>
+        <li><a href="/en/docs/tools/option43/"><strong>Huawei Option 43</strong></a></li>
+        <li><a href="/en/docs/tools/subnet/">IP &amp; Subnet Calculator</a></li>
+        <li><a href="/en/docs/tools/ip-lookup/">Public IP Lookup</a></li>
+        <li><a href="/en/docs/tools/batch-generator/">Batch Config Generator</a></li>
+        <li><a href="/en/docs/tools/config-reader/">Configuration Reader</a></li>
+        <li><a href="/en/docs/tools/time/">Time &amp; Timestamp Tools</a></li>
+        <li><a href="/en/docs/tools/config-compare/"><strong>Configuration Compare</strong></a></li>
+      </ul>
+    </div>
+    <div class="side-box">
+      <h3>Categories</h3>
+      <ul class="cat-list">
+        <li><a href="/en/docs/sdwan/">Huawei SD-WAN</a><span>0</span></li>
+        <li><a href="/en/docs/wlan/">WLAN Technology</a><span>0</span></li>
+        <li><a href="/en/docs/nac/">NAC Technology</a><span>0</span></li>
+        <li><a href="/en/docs/switch/">Switch Technology</a><span>1</span></li>
+        <li><a href="/en/docs/python/">Python Technology</a><span>0</span></li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

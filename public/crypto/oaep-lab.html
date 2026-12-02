@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OAEP 实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: diagram (OAEP Feistel picture, highlights per step) | 16x16 byte matrix | narration + live values. A 15-step rail above, split into encryption (public key) and decryption (private key). */
+:root{
+  --bg:#EDF1F2; --surface:#F8FAFA; --surface-2:#E1E8EA; --fg:#10201F; --fg-2:#4A5B5C; --line:#C3CFD1;
+  --accent:#0A7A85; --ok:#17794A; --err:#B3261E;
+  --r-msg:#B9E5C6; --r-lh:#B7D3F3; --r-ps:#DCE3E5; --r-sep:#F4BED3; --r-sd:#F5D17F; --r-mdb:#D3C8F2;
+  --r-z:#F8FAFA; --r-em:#BDD3D7; --r-mk:#B5E3E8; --r-bad:#F2B5B0;
+  --f-sans:"IBM Plex Sans",system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1517; --surface:#162022; --surface-2:#1F2C2F; --fg:#E4ECEC; --fg-2:#9DB0B2; --line:#2F4043;
+    --accent:#4FC7D2; --ok:#5FD59A; --err:#FF8F85;
+    --r-msg:#1F5C38; --r-lh:#21507F; --r-ps:#26323A; --r-sep:#7C2B4C; --r-sd:#7A5C12; --r-mdb:#4B3E88;
+    --r-z:#162022; --r-em:#2E4C52; --r-mk:#1D5B66; --r-bad:#7D2622;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1517; --surface:#162022; --surface-2:#1F2C2F; --fg:#E4ECEC; --fg-2:#9DB0B2; --line:#2F4043;
+  --accent:#4FC7D2; --ok:#5FD59A; --err:#FF8F85;
+  --r-msg:#1F5C38; --r-lh:#21507F; --r-ps:#26323A; --r-sep:#7C2B4C; --r-sd:#7A5C12; --r-mdb:#4B3E88;
+  --r-z:#162022; --r-em:#2E4C52; --r-mk:#1D5B66; --r-bad:#7D2622;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--f-sans);padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.embedded body{padding-block:16px 24px}
+.embedded .page>header{display:none}
+.page{max-width:1360px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font:600 28px/1.2 var(--f-sans);letter-spacing:-.01em}
+.lead{margin:6px 0 0;max-width:66ch;color:var(--fg-2)}
+button,input,select{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* parameters */
+.params{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px 16px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.wide{grid-column:span 2}
+.field>label,.field>.lab{font-size:12px;color:var(--fg-2);letter-spacing:.02em}
+input[type=text],select{width:100%;min-width:0;font:14px var(--f-mono);background:var(--surface);color:var(--fg);
+  border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+.cap{font:12px var(--f-mono);color:var(--fg-2)}
+.cap.over{color:var(--err)}
+.seedrow{display:flex;gap:10px;align-items:center;min-height:36px;flex-wrap:wrap}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--fg)}
+.warn{grid-column:1/-1;margin:0;font-size:13px;color:var(--fg-2);border-left:3px solid var(--accent);padding:2px 0 2px 10px}
+.warn.err{border-color:var(--err);color:var(--err)}
+
+/* transport + rail */
+.strip{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.grp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;gap:6px;align-items:center;font:500 14px var(--f-sans);padding:7px 12px;border-radius:6px;
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:disabled{opacity:.4;cursor:default}
+.pos{font:13px var(--f-mono);color:var(--fg-2);font-variant-numeric:tabular-nums}
+.spd{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-2)}
+.spd select{width:auto;font:13px var(--f-sans);padding:5px 8px}
+.railwrap{overflow-x:auto}
+.rail{display:flex;gap:14px;min-width:740px}
+.lane{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lane.enc{flex:10}
+.lane.dec{flex:5;padding-left:14px;border-left:1px dashed var(--line)}
+.lane h4{margin:0;font:600 12px var(--f-sans);letter-spacing:.04em;color:var(--fg-2)}
+.nodes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.node{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:1px solid var(--line);
+  border-radius:6px;background:var(--surface);color:var(--fg);cursor:pointer;min-width:0}
+.node .num{font:500 12px var(--f-mono)}
+.node .lb{font:11px var(--f-sans);color:var(--fg-2);white-space:nowrap}
+.node.done{background:var(--surface-2)}
+.node.cur{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--surface)}
+.node.cur .num{color:var(--accent)}
+.node.fail{border-color:var(--err)}
+.node.fail .num{color:var(--err)}
+
+/* stage: diagram | byte grid | narration */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"dg grid" "text text";gap:24px;align-items:start}
+.stage.stale{opacity:.4;pointer-events:none}
+.dgcol{grid-area:dg;min-width:0}
+.left{grid-area:grid;display:flex;flex-direction:column;gap:10px;min-width:0}
+.right{grid-area:text}
+@media (max-width:760px){.stage{grid-template-columns:minmax(0,1fr);grid-template-areas:"dg" "grid" "text"}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.panel h3{margin:0 0 10px;font:600 13px var(--f-sans);color:var(--fg-2);letter-spacing:.02em}
+
+/* diagram */
+.dgwrap{max-width:460px;margin:0 auto}
+#grid{max-width:480px;margin:0 auto}
+.left .legend,.left .hint{max-width:480px;width:100%;margin-inline:auto}
+.dg{display:block;width:100%;height:auto;font-family:var(--f-mono)}
+.dg text{font-size:13px;fill:var(--fg);pointer-events:none}
+.dg text.an{font-size:12.5px;fill:var(--fg-2);font-family:var(--f-sans)}
+.dg text.op{font:600 15px var(--f-sans)}
+.dg [data-id]{transition:opacity .25s}
+.dg .bx{stroke:var(--line);stroke-width:1}
+.dg .edge path{stroke:var(--fg-2);stroke-width:1.4;fill:none}
+.dg .jn{fill:var(--fg-2)}
+.dg .fu{opacity:.22}
+.dg .in .bx{stroke:var(--fg);stroke-width:2}
+.dg .o .bx{stroke:var(--accent);stroke-width:2.6}
+.dg .b .bx{stroke:var(--err);stroke-width:2.6}
+.dg .edge.o path{stroke:var(--accent);stroke-width:2.2;stroke-dasharray:6 4;animation:flow .7s linear infinite}
+.dg .edge.b path{stroke:var(--err);stroke-width:2.2}
+.dg .xorp{stroke:var(--fg);stroke-width:1.4}
+@keyframes flow{to{stroke-dashoffset:-10}}
+.dgcap{margin:8px 0 0;font-size:12.5px;color:var(--fg-2);line-height:1.5}
+.dgcap b{color:var(--fg);font-weight:600}
+
+.gwrap{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px}
+.gl{display:grid;grid-template-rows:repeat(16,1fr);gap:2px;font:9px/1 var(--f-mono);color:var(--fg-2);text-align:right;align-items:center}
+.gc{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
+.c{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font:9.5px/1 var(--f-mono);border-radius:2px;
+  color:var(--fg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 10%,transparent);user-select:none;position:relative;font-variant-numeric:tabular-nums}
+.k-e{background:transparent;color:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.k-m{background:var(--r-msg)} .k-lh{background:var(--r-lh)} .k-ps{background:var(--r-ps);color:var(--fg-2)}
+.k-sep{background:var(--r-sep)} .k-sd{background:var(--r-sd)} .k-z{background:var(--r-z);box-shadow:inset 0 0 0 1px var(--line)}
+.k-em{background:var(--r-em)} .k-mk{background:var(--r-mk)} .k-bad{background:var(--r-bad)}
+.k-msd{background-color:var(--r-sd)} .k-mdb{background-color:var(--r-mdb)}
+.k-msd,.k-mdb{background-image:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--fg) 18%,transparent) 3px 4.5px)}
+.k-ct{background:var(--fg);color:var(--bg)}
+.k-dim{background:transparent;color:var(--fg-2);opacity:.5;box-shadow:inset 0 0 0 1px var(--line)}
+.c.hl{box-shadow:inset 0 0 0 2px var(--accent)}
+.c.tg{outline:1.5px dashed var(--accent);outline-offset:-1.5px}
+.c.fr{box-shadow:inset 0 0 0 2px var(--fg);z-index:2}
+.readout{font:12px/1.5 var(--f-mono);color:var(--fg-2);min-height:1.5em;margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.lgi{display:inline-flex;gap:6px;align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px}
+.hint{margin:0;font-size:12px;color:var(--fg-2)}
+
+.right{display:flex;flex-direction:column;gap:18px;min-width:0;border-top:1px solid var(--line);padding-top:6px}
+@media (min-width:1000px){.right{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}.right .vals{border-top:0;padding-top:14px}}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font:12px var(--f-sans);padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--fg-2);font-variant-numeric:tabular-nums}
+.pill.dec{border-color:var(--accent);color:var(--accent)}
+h2{margin:10px 0 6px;font:600 22px/1.3 var(--f-sans);text-wrap:balance}
+.desc{margin:0;max-width:70ch}
+.note{margin:8px 0 0;font-size:13px;color:var(--fg-2);max-width:70ch}
+.formula{margin:0;font:12.5px/1.65 var(--f-mono);background:var(--surface-2);padding:10px 12px;border-radius:6px;overflow-x:auto;white-space:pre}
+.formula{margin-top:12px}
+.vals{border-top:1px solid var(--line);padding-top:14px;min-width:0}
+.vals h3{margin:0 0 10px;font:600 13px var(--f-sans);color:var(--fg-2);letter-spacing:.02em}
+.auxgrid{max-width:380px;margin-bottom:12px}
+.mgf{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px}
+.mgf li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;font:11.5px/1.5 var(--f-mono)}
+.mgf .ctr{color:var(--fg-2);white-space:nowrap}
+.mgf code{overflow-wrap:anywhere;font:inherit}
+.mgf .cut{color:var(--fg-2);text-decoration:line-through;text-decoration-color:var(--err)}
+.bits{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.bit{width:36px;text-align:center;border:1px solid var(--line);border-radius:5px;padding:4px 0;font:12px/1.3 var(--f-mono);background:var(--surface)}
+.bit b{display:block;font:500 15px var(--f-mono)}
+.bit i{font-style:normal;font-size:10px;color:var(--fg-2)}
+.bit.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.crt{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.crt li{font:12px/1.5 var(--f-mono);display:grid;gap:2px}
+.crt .f{color:var(--fg-2)}
+.crt code{overflow-wrap:anywhere;font:inherit}
+.auxnote{margin:0 0 12px;font-size:13px;color:var(--fg-2)}
+.rv{opacity:.22;transition:opacity .2s}
+.rv.on{opacity:1}
+.rows{display:grid;gap:8px;margin:0}
+.row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:4px 12px;font-size:13px}
+.row dt{color:var(--fg-2)}
+.row dd{margin:0;min-width:0;font:12px/1.6 var(--f-mono);overflow-wrap:anywhere}
+.hexv{font:inherit;text-align:left;background:var(--surface-2);color:var(--fg);border:0;border-radius:4px;padding:2px 6px;cursor:pointer;overflow-wrap:anywhere;max-width:100%}
+.bc{margin-left:6px;color:var(--fg-2);font:11px var(--f-sans)}
+.ok{color:var(--ok)} .bad{color:var(--err)}
+.keybox summary{cursor:pointer;color:var(--fg-2);font-size:13px}
+.keybox .row{margin-top:8px}
+footer{font-size:13px;color:var(--fg-2);max-width:78ch}
+@media (max-width:520px){
+  .row{grid-template-columns:minmax(0,1fr)}
+  .mgf li{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:400px){.field.wide{grid-column:auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>OAEP 实验台</h1>
+    <p class="lead">输入一段明文,看它如何被填充成 256 字节、用公钥加密,再用私钥一步步还原。页面里的哈希、掩码和模幂都是当场算出来的真实结果。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field wide">
+      <label for="plain">明文</label>
+      <input type="text" id="plain" value="hello oaep" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="label">label(可留空)</label>
+      <input type="text" id="label" value="" placeholder="空" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="oaepmd">OAEP 哈希 rsa_oaep_md</label>
+      <select id="oaepmd"><option value="SHA-1" selected>SHA-1</option><option value="SHA-256">SHA-256</option></select>
+    </div>
+    <div class="field">
+      <label for="mgfmd">MGF1 哈希 rsa_mgf1_md</label>
+      <select id="mgfmd"><option value="SHA-1" selected>SHA-1</option><option value="SHA-256">SHA-256</option></select>
+    </div>
+    <div class="field">
+      <label for="scn">解密时的条件</label>
+      <select id="scn">
+        <option value="ok" selected>一切正常</option>
+        <option value="tamper">密文被改动 1 bit</option>
+        <option value="label">解密端 label 不同</option>
+      </select>
+    </div>
+    <div class="field">
+      <span class="lab">seed</span>
+      <div class="seedrow">
+        <label class="chk"><input type="checkbox" id="fixseed">固定</label>
+        <button type="button" class="btn" id="reseed">换一个</button>
+      </div>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <section class="strip" aria-label="播放控制">
+    <div class="ctl">
+      <div class="grp">
+        <button type="button" class="btn" id="prev"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2.5v11L5 8zM3 2.5h2v11H3z"/></svg>上一步</button>
+        <button type="button" class="btn pri" id="play"></button>
+        <button type="button" class="btn" id="next">下一步<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11L11 8zM11 2.5h2v11h-2z"/></svg></button>
+      </div>
+      <div class="grp">
+        <span class="pos" id="pos"></span>
+        <label class="spd">速度
+          <select id="spd"><option value="slow">慢</option><option value="mid" selected>中</option><option value="fast">快</option></select>
+        </label>
+      </div>
+    </div>
+    <div class="railwrap">
+      <nav class="rail" id="rail" aria-label="步骤"></nav>
+    </div>
+  </section>
+
+  <main class="stage" id="stage">
+    <div class="dgcol">
+      <section class="panel">
+        <h3>原理图 · 当前步骤</h3>
+        <div class="dgwrap" id="dg"></div>
+        <p class="dgcap" id="dgcap"></p>
+      </section>
+    </div>
+    <div class="left">
+      <section class="panel">
+        <h3 id="gtitle">数据块 · 256 字节</h3>
+        <div id="grid" role="img" aria-label="256 字节数据块"></div>
+        <div class="readout" id="readout">悬停或点按任意字节查看详情</div>
+      </section>
+      <div class="legend" id="legend"></div>
+      <p class="hint" id="hint" hidden>实线框:本步的输入。虚线框:本步被改写的区域。</p>
+    </div>
+    <div class="right" aria-live="polite">
+      <section>
+        <div class="pills"><span class="pill" id="pstep"></span><span class="pill" id="pact"></span></div>
+        <h2 id="ttl"></h2>
+        <p class="desc" id="desc"></p>
+        <p class="note" id="note"></p>
+        <pre class="formula" id="formula"></pre>
+      </section>
+      <section class="vals">
+        <h3 id="auxt">数值</h3>
+        <div id="aux"></div>
+        <dl class="rows" id="rows"></dl>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <details class="keybox">
+      <summary>演示用密钥</summary>
+      <p>页面内置一把 RSA-2048 演示密钥,私钥因子写在页面脚本里,谁都能看到,只用于讲解,不要拿它保护任何真实数据。</p>
+      <dl class="rows" id="keyrows"></dl>
+    </details>
+  </footer>
+</div>
+
+<script>
+//#CORE-START
+const K=256;
+const TE=new TextEncoder();
+const hex=u=>{let s='';for(let i=0;i<u.length;i++)s+=u[i].toString(16).padStart(2,'0');return s;};
+const unhex=h=>{const o=new Uint8Array(h.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(h.substr(i*2,2),16);return o;};
+const cat=(...a)=>{let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let p=0;for(const x of a){o.set(x,p);p+=x.length;}return o;};
+const xor=(a,b)=>{const o=new Uint8Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]^b[i];return o;};
+const eq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+
+function sha1(data){
+  const l=data.length,total=((l+9+63)>>6)<<6,p=new Uint8Array(total);p.set(data);p[l]=0x80;
+  const dv=new DataView(p.buffer),bl=l*8;dv.setUint32(total-8,Math.floor(bl/4294967296));dv.setUint32(total-4,bl>>>0);
+  const H=Uint32Array.of(0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476,0xC3D2E1F0),w=new Uint32Array(80);
+  for(let o=0;o<total;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<80;i++){const x=w[i-3]^w[i-8]^w[i-14]^w[i-16];w[i]=(x<<1)|(x>>>31);}
+    let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4];
+    for(let i=0;i<80;i++){
+      let f,k;
+      if(i<20){f=(b&c)|(~b&d);k=0x5A827999;}
+      else if(i<40){f=b^c^d;k=0x6ED9EBA1;}
+      else if(i<60){f=(b&c)|(b&d)|(c&d);k=0x8F1BBCDC;}
+      else{f=b^c^d;k=0xCA62C1D6;}
+      const t=(((a<<5)|(a>>>27))+f+e+k+w[i])>>>0;
+      e=d;d=c;c=((b<<30)|(b>>>2))>>>0;b=a;a=t;
+    }
+    H[0]+=a;H[1]+=b;H[2]+=c;H[3]+=d;H[4]+=e;
+  }
+  const out=new Uint8Array(20),ov=new DataView(out.buffer);for(let i=0;i<5;i++)ov.setUint32(i*4,H[i]);return out;
+}
+const K256=Uint32Array.of(
+0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2);
+function sha256(data){
+  const l=data.length,total=((l+9+63)>>6)<<6,p=new Uint8Array(total);p.set(data);p[l]=0x80;
+  const dv=new DataView(p.buffer),bl=l*8;dv.setUint32(total-8,Math.floor(bl/4294967296));dv.setUint32(total-4,bl>>>0);
+  const H=Uint32Array.of(0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19),w=new Uint32Array(64);
+  for(let o=0;o<total;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){
+      const a=w[i-15],b=w[i-2];
+      const s0=((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3);
+      const s1=((b>>>17)|(b<<15))^((b>>>19)|(b<<13))^(b>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;
+    }
+    let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){
+      const S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+      const ch=(e&f)^(~e&g);
+      const t1=(h+S1+ch+K256[i]+w[i])>>>0;
+      const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+      const mj=(a&b)^(a&c)^(b&c);
+      const t2=(S0+mj)>>>0;
+      h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+    }
+    H[0]+=a;H[1]+=b;H[2]+=c;H[3]+=d;H[4]+=e;H[5]+=f;H[6]+=g;H[7]+=h;
+  }
+  const out=new Uint8Array(32),ov=new DataView(out.buffer);for(let i=0;i<8;i++)ov.setUint32(i*4,H[i]);return out;
+}
+const HASH={
+  'SHA-1':{name:'SHA-1',fn:sha1,len:20},
+  'SHA-256':{name:'SHA-256',fn:sha256,len:32}
+};
+function mgf1(h,seed,len){
+  const blocks=[];let got=0;
+  for(let ctr=0;got<len;ctr++){
+    const d=h.fn(cat(seed,Uint8Array.of(ctr>>>24,(ctr>>>16)&255,(ctr>>>8)&255,ctr&255)));
+    blocks.push({ctr,d});got+=d.length;
+  }
+  return {out:cat(...blocks.map(b=>b.d)).slice(0,len),blocks};
+}
+
+const b2n=u=>u.length?BigInt('0x'+hex(u)):0n;
+const n2b=(n,len)=>unhex(n.toString(16).padStart(len*2,'0'));
+function modPow(b,e,m){let r=1n;b%=m;while(e>0n){if(e&1n)r=r*b%m;e>>=1n;b=b*b%m;}return r;}
+function modInv(a,m){let r0=((a%m)+m)%m,r1=m,s0=1n,s1=0n;while(r1){const q=r0/r1;[r0,r1]=[r1,r0-q*r1];[s0,s1]=[s1,s0-q*s1];}return((s0%m)+m)%m;}
+const KEY=(()=>{
+  const p=BigInt('0xe601602ccbf8d458d4e3c7d493f48415ed93f4b8ae415b26d05369b09cef49de00f3f85f86af11b295f3c40f515b2404c4b820aceb4b38dcf11b6f66c943c5fbc3e3a8faab310e4fc912f20c255c4b80f77519360d1940def6b86a284cd54a88f20a7e6af62b6d03da7d67e9d531f127e390f422ee069abdb1f13dd32611c43b'),q=BigInt('0xe23210af0f13930f2c8ba449d3a2e42e68b2f41f1bb8b1d57a9989b7b61ddea1cfbf7e89dee69df9c95aa665903953d3f2d67115e04a9998e7dd1e71717460bffab4f689e10009b84c05ab2f609427a641d6d7e998c95249a08ee8669bf6187d5ad41346fb7ae9682cc159b49ee5ed5ad19d5450faab9e713406b7fdce2feafb'),e=65537n,n=p*q;
+  return{p,q,e,n,dP:modInv(e,p-1n),dQ:modInv(e,q-1n),qInv:modInv(q,p)};
+})();
+const nBytes=n2b(KEY.n,K);
+function rsaPrivateCRT(c){
+  const mP=modPow(c%KEY.p,KEY.dP,KEY.p),mQ=modPow(c%KEY.q,KEY.dQ,KEY.q);
+  const h=(KEY.qInv*(((mP-mQ)%KEY.p+KEY.p)%KEY.p))%KEY.p;
+  return{mP,mQ,h,m:mQ+KEY.q*h};
+}
+
+const X=u=>({t:'hex',h:hex(u)}),T=s=>({t:'txt',s}),OK=s=>({t:'ok',s}),BAD=s=>({t:'bad',s});
+const blank=()=>Array.from({length:K},()=>({v:-1,r:'e'}));
+const put=(st,at,bytes,r)=>{const o=st.slice();for(let j=0;j<bytes.length;j++)o[at+j]={v:bytes[j],r};return o;};
+const fillAll=(bytes,r)=>Array.from(bytes,v=>({v,r}));
+const b1=n=>Uint8Array.of(n);
+
+function buildSteps(o){
+  const H1=HASH[o.oaepMd],H2=HASH[o.mgfMd],hLen=H1.len,dbLen=K-hLen-1,hM=H2.len;
+  const M=TE.encode(o.plain),mLen=M.length,maxLen=K-2*hLen-2;
+  if(mLen>maxLen)return{error:`明文 ${mLen} 字节,超过上限 ${maxLen} 字节`,mLen,maxLen};
+  const psLen=K-mLen-2*hLen-2,lab=TE.encode(o.label),lHash=H1.fn(lab);
+  const DB=cat(lHash,new Uint8Array(psLen),b1(1),M);
+  const seed=o.seed.slice(0,hLen);
+  const G=mgf1(H2,seed,dbLen),dbMask=G.out,maskedDB=xor(DB,dbMask);
+  const Hh=mgf1(H2,maskedDB,hLen),seedMask=Hh.out,maskedSeed=xor(seed,seedMask);
+  const EM=cat(b1(0),maskedSeed,maskedDB);
+  const cBytes=n2b(modPow(b2n(EM),KEY.e,KEY.n),K);
+  const sent=cBytes.slice();let tam=null;
+  if(o.scenario==='tamper'){tam={from:sent[K-1]};sent[K-1]^=1;if(b2n(sent)>=KEY.n)sent[K-1]^=3;tam.to=sent[K-1];}
+  const crt=rsaPrivateCRT(b2n(sent)),EM2=n2b(crt.m,K);
+  const decLabel=o.scenario==='label'?(o.label?'':'demo'):o.label;
+  const lHashDec=H1.fn(TE.encode(decLabel));
+  const Y=EM2[0],mSeed2=EM2.slice(1,1+hLen),mDB2=EM2.slice(1+hLen);
+  const H2r=mgf1(H2,mDB2,hLen),seedMask2=H2r.out,seed2=xor(mSeed2,seedMask2);
+  const G2=mgf1(H2,seed2,dbLen),dbMask2=G2.out,DB2=xor(mDB2,dbMask2);
+  const lh2=DB2.slice(0,hLen),lhOK=eq(lh2,lHashDec);
+  let i=hLen;while(i<dbLen&&DB2[i]===0)i++;
+  const sepOK=i<dbLen&&DB2[i]===1,yOK=Y===0,ok=yOK&&lhOK&&sepOK,M2=ok?DB2.slice(i+1):null;
+
+  const dbA=1+hLen,SD=[[1,dbA]],DBR=[[dbA,K]];
+  const s1=put(blank(),K-mLen,M,'m');
+  const s2=put(s1,dbA,lHash,'lh');
+  const s3=put(put(s2,dbA+hLen,new Uint8Array(psLen),'ps'),dbA+hLen+psLen,b1(1),'sep');
+  const s4=put(s3,1,seed,'sd');
+  const s6=put(s4,dbA,maskedDB,'mdb');
+  const s8=put(s6,1,maskedSeed,'msd');
+  const s9=put(s8,0,b1(0),'z');
+  const s10=fillAll(cBytes,'ct');
+  let s11prev=fillAll(sent,'ct');if(tam)s11prev[K-1]={v:sent[K-1],r:'bad'};
+  const s11=fillAll(EM2,'em');
+  const s12=put(put(put(s11,0,b1(Y),yOK?'z':'bad'),1,seed2,'sd'),dbA,mDB2,'mdb');
+  const s13=put(s12,dbA,DB2,'em');
+  let s14=put(s13,dbA,lh2,lhOK?'lh':'bad');
+  s14=put(s14,dbA+hLen,DB2.slice(hLen,i),sepOK?'ps':'bad');
+  if(i<dbLen){s14=put(s14,dbA+i,DB2.slice(i,i+1),sepOK?'sep':'bad');s14=put(s14,dbA+i+1,DB2.slice(i+1),sepOK?'m':'bad');}
+  let s15=s14.map(c=>({v:c.v,r:'dim'}));if(ok)s15=put(s15,dbA+i+1,M2,'m');
+  const maskState=(at,bytes)=>put(blank(),at,bytes,'mk');
+  const nm=H1.name,gm=H2.name,txt=s=>s===''?'(空)':s;
+
+  const steps=[];
+  const add=o2=>steps.push(Object.assign({n:steps.length+1},o2));
+  add({lb:'M',title:'明文 M',
+    desc:`要加密的数据,UTF-8 编码后共 ${mLen} 字节。它先放在 256 字节数据块的最末尾,这正是 OAEP 编码完成后 M 所在的位置。`,
+    formula:`k = 256 字节(RSA-2048 的模数长度)\nM 最长 = k − 2·hLen − 2 = 256 − 2×${hLen} − 2 = ${maxLen} 字节`,
+    cells:s1,rows:[['文本',T(txt(o.plain))],['M',X(M)],['长度',T(`${mLen} 字节,上限 ${maxLen}`)],['数据块大小 k',T('256 字节,等于 RSA 模数的长度')]]});
+  add({lb:'lHash',title:'lHash = Hash(label)',
+    desc:`对 label 求哈希。这里的 label ${o.label?`是 "${o.label}"`:'为空,所以得到的是空串的哈希'}。它排在 DB 的最前面,解密时用来核对两端的 label 是否一致。`,
+    formula:`lHash = ${nm}(label),共 ${hLen} 字节`,
+    cells:s2,rows:[['label (UTF-8)',T(o.label?`"${o.label}",${lab.length} 字节`:'(空)')],['lHash',X(lHash)],...(o.label?[]:[['说明',T(`${nm}("") 是固定值,可以拿它对照自己的实现`)]])]});
+  add({lb:'DB',title:'DB = lHash ‖ PS ‖ 01 ‖ M',
+    desc:`在 lHash 和 M 之间填入 ${psLen} 个 00(PS)和一个 01。PS 的长度由 M 决定,刚好把 DB 凑成 ${dbLen} 字节。01 是分隔符,解密时靠它找到 M 的起点。`,
+    formula:`DB = lHash(${hLen}) ‖ PS(${psLen}) ‖ 01 ‖ M(${mLen})\n   = ${dbLen} 字节`,
+    cells:s3,rows:[['PS 长度',T(`${psLen} = 256 − ${mLen} − 2×${hLen} − 2`)],['DB 长度',T(`${dbLen} = ${hLen} + ${psLen} + 1 + ${mLen}`)],['DB',X(DB)]]});
+  add({lb:'seed',title:'seed:随机数',
+    desc:`取 ${hLen} 字节随机数,放在 DB 之前。OAEP 的随机性只来自这里:同一段明文,每次加密的 seed 都不同,密文也就不同。`,
+    formula:`seed ← 随机 ${hLen} 字节(长度等于 ${nm} 的输出)`,
+    cells:s4,rows:[['seed',X(seed)],['长度',T(`${hLen} 字节`)]]});
+  add({lb:'G',title:'G:seed → dbMask',
+    desc:`G 就是 MGF1(掩码生成函数)。它反复计算 ${gm}(seed ‖ 4 字节计数器),把结果拼起来再截断到 ${dbLen} 字节,于是 ${hLen} 字节的 seed 被扩展成与 DB 等长的掩码。`,
+    formula:`dbMask = G(seed) = MGF1-${gm}(seed, ${dbLen})`,
+    cells:s4,hi:SD,tg:DBR,
+    aux:{type:'mgf',title:`MGF1 逐块计算(${gm})`,tag:'seed',blocks:G.blocks,need:dbLen},
+    rows:[['MGF1 哈希',T(gm)],['需要的块数',T(`⌈${dbLen} ÷ ${hM}⌉ = ${G.blocks.length}`)],['拼接后长度',T(`${G.blocks.length*hM} 字节,截断为 ${dbLen} 字节`)],['dbMask',X(dbMask)]]});
+  add({lb:'⊕',title:'maskedDB = DB ⊕ dbMask',
+    desc:'逐字节异或,用掩码把 DB 遮住。左边数据块里 DB 区域的每个字节都被改写,右边是与它逐字节对齐的掩码。',
+    formula:'maskedDB = DB ⊕ dbMask',
+    cells:s6,hi:SD,tg:DBR,
+    aux:{type:'mask',title:'dbMask,与左侧数据块逐字节对齐',cells:maskState(dbA,dbMask)},
+    rows:[['DB',X(DB)],['dbMask',X(dbMask)],['maskedDB',X(maskedDB)]]});
+  add({lb:'H',title:'H:maskedDB → seedMask',
+    desc:`H 同样是 MGF1,方向相反:把 ${dbLen} 字节的 maskedDB 压缩成 ${hLen} 字节的掩码。${Hh.blocks.length===1?'只需要算一个哈希块。':`需要算 ${Hh.blocks.length} 个哈希块再截断到 ${hLen} 字节。`}`,
+    formula:`seedMask = H(maskedDB) = MGF1-${gm}(maskedDB, ${hLen})`,
+    cells:s6,hi:DBR,tg:SD,
+    aux:{type:'mgf',title:`MGF1 逐块计算(${gm})`,tag:'maskedDB',blocks:Hh.blocks,need:hLen},
+    rows:[['输入 maskedDB',X(maskedDB)],['需要的块数',T(`⌈${hLen} ÷ ${hM}⌉ = ${Hh.blocks.length}`)],['seedMask',X(seedMask)]]});
+  add({lb:'⊕',title:'maskedSeed = seed ⊕ seedMask',
+    desc:'用依赖 maskedDB 的掩码遮住 seed。seed 因此无法单独还原,必须先拿到完整的 maskedDB。密文里任何一处被改动,解出的 seed 和 DB 都会跟着全部出错。',
+    formula:'maskedSeed = seed ⊕ seedMask',
+    cells:s8,hi:DBR,tg:SD,
+    aux:{type:'mask',title:'seedMask,与左侧数据块逐字节对齐',cells:maskState(1,seedMask)},
+    rows:[['seed',X(seed)],['seedMask',X(seedMask)],['maskedSeed',X(maskedSeed)]]});
+  add({lb:'EM',title:'EM = 00 ‖ maskedSeed ‖ maskedDB',
+    desc:`最前面补一个 00,凑成 256 字节的 EM。首字节是 00,保证 EM 的数值小于 n(这把演示密钥的 n 最高字节是 ${hex(nBytes.slice(0,1))}),所以可以直接做 RSA 运算。`,
+    formula:`EM = 00 ‖ maskedSeed(${hLen}) ‖ maskedDB(${dbLen})\n   = 1 + ${hLen} + ${dbLen} = 256 字节`,
+    cells:s9,rows:[['EM',X(EM)],['EM < n',OK(`首字节 00,n 的最高字节是 ${hex(nBytes.slice(0,1))}`)]]});
+  const eBits=KEY.e.toString(2).split('');
+  add({lb:'RSA',title:'RSA 公钥运算:c = m^e mod n',
+    desc:`把 EM 当作一个 2048 位的整数 m,计算 c = m^e mod n。e = 65537,二进制只有 ${eBits.length} 位,用平方-乘法只需要 ${eBits.length-1} 次平方和 1 次乘法,所以公钥运算很快。结果 c 是 256 字节,看起来与明文毫无关系。`,
+    formula:'c = m^e mod n    (e = 65537 = 0x010001)',
+    cells:s10,
+    aux:{type:'rsa',title:`平方-乘法:e 的 ${eBits.length} 个二进制位`,bits:eBits},
+    rows:[['m (= EM 的整数值)',X(EM)],['e',T('65537 = 0x010001')],['n (2048 位)',X(nBytes)],['c = m^e mod n',X(cBytes)],['密文长度',T('256 字节')]]});
+  add({lb:'CRT',title:'RSA 私钥运算:EM′ = c^d mod n',
+    desc:`接收方收到 256 字节密文,用私钥还原 EM′。d 有约 2048 位,直接做太慢,所以用 CRT 拆成模 p、模 q 两个 1024 位的运算再合并,大约快 3 到 4 倍。${tam?`这里的密文在传输中被翻转了 1 bit(最后一字节 ${hex(b1(tam.from))} → ${hex(b1(tam.to))}),所以还原出来的 EM′ 是一堆无意义的字节。`:''}`,
+    formula:'mP = c^dP mod p\nmQ = c^dQ mod q\nh  = qInv·(mP − mQ) mod p\nEM′ = mQ + q·h',
+    cells:s11,prev:s11prev,
+    aux:{type:'crt',title:'CRT:两次 1024 位模幂',note:`dP 约 ${KEY.dP.toString(2).length} 位,dQ 约 ${KEY.dQ.toString(2).length} 位,代替一次 2048 位的指数。`,
+      lines:[['mP','c^dP mod p',n2b(crt.mP,128)],['mQ','c^dQ mod q',n2b(crt.mQ,128)],['h','qInv·(mP − mQ) mod p',n2b(crt.h,128)],['EM′','mQ + q·h',EM2]]},
+    rows:[['收到的密文 c',X(sent)],...(tam?[['传输中被改动',BAD(`最后一字节 ${hex(b1(tam.from))} → ${hex(b1(tam.to))}`)]]:[]),['EM′',X(EM2)],['EM′ 与加密时的 EM',eq(EM2,EM)?OK('完全相同'):BAD('不同')]]});
+  add({lb:'seed',title:'拆分 EM′,用 H 还原 seed',fail:!yOK,
+    desc:`把 EM′ 按 1 + ${hLen} + ${dbLen} 字节拆开,先检查首字节是不是 00。再用 maskedDB 算出 seedMask,异或得到 seed。${yOK?'':'首字节不是 00,这不是一个合法的 OAEP 编码,后面只会得到乱码。'}`,
+    formula:'seed = maskedSeed ⊕ H(maskedDB)',
+    cells:s12,hi:DBR,tg:SD,
+    aux:{type:'mask',title:'seedMask′ = H(maskedDB′)',cells:maskState(1,seedMask2)},
+    rows:[['首字节 Y',yOK?OK('00'):BAD(`${hex(b1(Y))},应为 00`)],['maskedSeed′',X(mSeed2)],['seedMask′',X(seedMask2)],['seed′',X(seed2)],['seed′ 与加密时的 seed',eq(seed2,seed)?OK('相同'):BAD('不同')]]});
+  add({lb:'DB',title:'用 G 还原 DB',
+    desc:`用刚还原的 seed 重新计算 dbMask,再与 maskedDB 异或得到 DB。${eq(seed2,seed)?'seed 与加密时完全相同,所以 dbMask 也和加密时一模一样。':'seed 已经不对,算出的 dbMask 与加密时不同,DB 变成乱码。'}`,
+    formula:'DB = maskedDB ⊕ G(seed)',
+    cells:s13,hi:SD,tg:DBR,
+    aux:{type:'mask',title:'dbMask′ = G(seed′)',cells:maskState(dbA,dbMask2)},
+    rows:[['dbMask′',X(dbMask2)],['dbMask′ 与加密时的 dbMask',eq(dbMask2,dbMask)?OK('相同'):BAD('不同')],['DB′',X(DB2)]]});
+  add({lb:'校验',title:'校验并解析 DB',fail:!ok,chk:{y:yOK,lh:lhOK,sep:sepOK},
+    desc:`DB 应当是 lHash′ ‖ PS ‖ 01 ‖ M。依次核对 lHash 是否等于 Hash(label),PS 之后是否紧跟 01。任何一项不符,整个解密都算失败。${o.scenario==='label'?`这里解密端用的 label 是 ${decLabel?`"${decLabel}"`:'(空)'},和加密时不同。`:''}`,
+    formula:'DB = lHash′ ‖ PS ‖ 01 ‖ M',
+    cells:s14,
+    rows:[['首字节 00',yOK?OK('通过'):BAD('未通过')],['lHash′(DB 里的)',X(lh2)],['Hash(解密端 label)',X(lHashDec)],['lHash 一致',lhOK?OK('通过'):BAD('未通过')],['PS 与分隔符',sepOK?OK(`${i-hLen} 个 00 之后紧跟 01`):BAD('PS 之后没有找到 01')]]});
+  const failed=[!yOK&&'首字节不是 00',!lhOK&&'lHash 不一致',!sepOK&&'找不到分隔符 01'].filter(Boolean);
+  add({lb:'M',title:ok?'输出明文 M':'解密失败',fail:!ok,
+    desc:ok?'分隔符 01 之后的字节就是 M,这就是解密结果。其余中间值只在解密过程内部使用,不会输出。':'校验没有通过,解密函数不输出任何明文,而且只返回统一的错误,不说明是哪一项不符。这样攻击者就无法借不同的错误提示一步步试探(Manger 攻击)。',
+    formula:ok?`M = DB′[${i+1}..],共 ${M2.length} 字节`:'无输出',
+    cells:s15,
+    rows:ok?[['明文 (UTF-8)',T(txt(new TextDecoder().decode(M2)))],['M',X(M2)],['与原文一致',eq(M2,M)?OK('是'):BAD('否')]]
+      :[['返回结果',BAD('解密失败,没有任何明文')],['内部原因(仅本页显示)',T(failed.join('、'))]]});
+  steps.forEach(s=>{s.phase=s.n<=10?'enc':'dec';});
+  return{steps,mLen,maxLen,ok,hLen,dbLen};
+}
+//#CORE-END
+
+//#DIAGRAM-START
+/* OAEP 原理图:两轮 Feistel。加密时竖线向下;解密时竖线全部反向,而 G、H 两条横线方向不变。 */
+const DIAG=(()=>{
+  const BX={
+    'seg-lh':{x:20,y:24,w:58,h:36,t:'lHash',f:'--r-lh'},
+    'seg-ps':{x:78,y:24,w:92,h:36,t:'PS 00…',f:'--r-ps'},
+    'seg-01':{x:170,y:24,w:26,h:36,t:'01',f:'--r-sep'},
+    'seg-m':{x:196,y:24,w:54,h:36,t:'M',f:'--r-msg'},
+    'box-seed':{x:290,y:24,w:90,h:36,t:'seed',f:'--r-sd'},
+    'box-mdb':{x:20,y:250,w:230,h:36,t:'maskedDB',f:'--r-mdb',hatch:1},
+    'box-msd':{x:290,y:250,w:90,h:36,t:'maskedSeed',f:'--r-sd',hatch:1},
+    'em-00':{x:20,y:340,w:30,h:36,t:'00',f:'--r-z'},
+    'em-msd':{x:50,y:340,w:90,h:36,t:'maskedSeed',f:'--r-sd',hatch:1},
+    'em-mdb':{x:140,y:340,w:240,h:36,t:'maskedDB',f:'--r-mdb',hatch:1},
+    'box-rsa':{x:100,y:414,w:200,h:36,f:'--surface-2',rx:18},
+    'box-c':{x:20,y:488,w:360,h:36,f:'--fg',inv:1}
+  };
+  const CI={
+    x1:{x:135,y:114,r:10,xor:1},x2:{x:335,y:194,r:10,xor:1},
+    G:{x:235,y:114,r:17,t:'G'},H:{x:235,y:194,r:17,t:'H'}
+  };
+  // p: 加密方向的折线;n0/n1: 起点/终点是否连着方框或圆(连着才画箭头);rev: 解密时是否反向
+  const ED={
+    'e-db-x1':{p:[[135,60],[135,104]],n0:1,n1:1,rev:1},
+    'e-seed-g':{p:[[335,60],[335,114]],n0:1,n1:0,rev:1},
+    'e-g-in':{p:[[335,114],[252,114]],n0:0,n1:1},
+    'e-g-x1':{p:[[218,114],[145,114]],n0:1,n1:1},
+    'e-x1-j2':{p:[[135,124],[135,194]],n0:1,n1:0,rev:1},
+    'e-j2-mdb':{p:[[135,194],[135,250]],n0:0,n1:1,rev:1},
+    'e-mdb-h':{p:[[135,194],[218,194]],n0:0,n1:1},
+    'e-h-x2':{p:[[252,194],[325,194]],n0:1,n1:1},
+    'e-j1-x2':{p:[[335,114],[335,184]],n0:0,n1:1,rev:1},
+    'e-x2-msd':{p:[[335,204],[335,250]],n0:1,n1:1,rev:1},
+    'e-mdb-em':{p:[[135,286],[135,304],[260,304],[260,340]],n0:1,n1:1,rev:1},
+    'e-msd-em':{p:[[335,286],[335,318],[95,318],[95,340]],n0:1,n1:1,rev:1},
+    'e-em-rsa':{p:[[200,376],[200,414]],n0:1,n1:1,rev:1},
+    'e-rsa-c':{p:[[200,450],[200,488]],n0:1,n1:1,rev:1}
+  };
+  const DB4=['seg-lh','seg-ps','seg-01','seg-m'],EM3=['em-00','em-msd','em-mdb'];
+  // 每一步:i = 本步读取的输入,o = 本步产生/经过的部分
+  const STEP=[
+    {o:['seg-m']},
+    {o:['seg-lh']},
+    {i:['seg-lh','seg-m'],o:['seg-ps','seg-01']},
+    {o:['box-seed']},
+    {i:['box-seed'],o:['e-seed-g','e-g-in','G']},
+    {i:[...DB4,'G'],o:['e-g-x1','e-db-x1','x1','e-x1-j2','e-j2-mdb','box-mdb']},
+    {i:['box-mdb'],o:['e-mdb-h','H']},
+    {i:['box-seed','H'],o:['e-h-x2','e-j1-x2','x2','e-x2-msd','box-msd']},
+    {i:['box-mdb','box-msd'],o:['e-mdb-em','e-msd-em',...EM3]},
+    {i:[...EM3],o:['e-em-rsa','box-rsa','e-rsa-c','box-c']},
+    {i:['box-c'],o:['e-rsa-c','box-rsa','e-em-rsa',...EM3]},
+    {i:[...EM3],o:['e-mdb-em','e-msd-em','box-mdb','box-msd','e-j2-mdb','e-mdb-h','H','e-h-x2','e-x2-msd','x2','e-j1-x2','e-seed-g','box-seed']},
+    {i:['box-seed','box-mdb'],o:['e-g-in','G','e-g-x1','e-x1-j2','x1','e-db-x1',...DB4]},
+    {o:['em-00','seg-lh','seg-ps','seg-01']},
+    {o:['seg-m']}
+  ];
+  const ANN=[[20,16,'start','DB = lHash ‖ PS ‖ 01 ‖ M'],[290,16,'start','r'],[14,273,'end','X'],[386,273,'start','Y'],[14,363,'end','EM'],[14,511,'end','c']];
+  function svg(dec){
+    let s=`<svg class="dg" viewBox="-20 0 420 532" role="img" aria-label="OAEP 原理图,${dec?'解密方向':'加密方向'}"><defs>`+
+      `<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.5" height="6" style="fill:var(--fg);opacity:.18"/></pattern>`+
+      [['n','--fg-2'],['o','--accent'],['b','--err']].map(([k,v])=>`<marker id="ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(${v})"/></marker>`).join('')+`</defs>`;
+    for(const[a,b,anc,t]of ANN)s+=`<text class="an" x="${a}" y="${b}" text-anchor="${anc}">${t}</text>`;
+    for(const[id,e]of Object.entries(ED)){
+      const r=dec&&e.rev,p=r?[...e.p].reverse():e.p,head=r?e.n0:e.n1;
+      s+=`<g class="edge" data-id="${id}" data-arrow="${head}"><path d="M${p.map(q=>q.join(' ')).join('L')}"/></g>`;
+    }
+    s+=`<circle class="jn" cx="335" cy="114" r="3"/><circle class="jn" cx="135" cy="194" r="3"/>`;
+    for(const[id,b]of Object.entries(BX)){
+      let t=b.t;
+      if(id==='box-rsa')t=dec?'EM′ = cᵈ mod n(CRT)':'c = EMᵉ mod n';
+      if(id==='box-c')t=dec?'收到的密文 c · 256 字节':'密文 c · 256 字节';
+      s+=`<g class="nd" data-id="${id}"><rect class="bx" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${b.rx||3}" style="fill:var(${b.f})"/>`+
+        (b.hatch?`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="3" fill="url(#hatch)"/>`:'')+
+        `<text x="${b.x+b.w/2}" y="${b.y+b.h/2+4}" text-anchor="middle"${b.inv?' style="fill:var(--bg)"':''}>${t}</text></g>`;
+    }
+    for(const[id,c]of Object.entries(CI)){
+      s+=`<g class="nd" data-id="${id}"><circle class="bx" cx="${c.x}" cy="${c.y}" r="${c.r}" style="fill:var(--surface)"/>`+
+        (c.xor?`<path class="xorp" d="M${c.x-c.r} ${c.y}H${c.x+c.r}M${c.x} ${c.y-c.r}V${c.y+c.r}"/>`:`<text class="op" x="${c.x}" y="${c.y+5}" text-anchor="middle">${c.t}</text>`)+`</g>`;
+    }
+    return s+'</svg>';
+  }
+  let phase=null;
+  function show(host,cap,steps,i){
+    const s=steps[i],ph=s.phase,dec=ph==='dec';
+    if(phase!==ph){host.innerHTML=svg(dec);phase=ph;}
+    const from=dec?10:0,past=new Set();
+    for(let j=from;j<i;j++){const m=STEP[j];(m.i||[]).concat(m.o).forEach(x=>past.add(x));}
+    const cur=STEP[i],I=new Set(cur.i||[]),O=new Set(cur.o);
+    let bad=new Set();
+    if(s.chk)bad=new Set([...(s.chk.y?[]:['em-00']),...(s.chk.lh?[]:['seg-lh']),...(s.chk.sep?[]:['seg-ps','seg-01'])]);
+    else if(s.fail)bad=O;
+    host.querySelectorAll('[data-id]').forEach(g=>{
+      const id=g.dataset.id,o=O.has(id),b=o&&bad.has(id),inn=I.has(id)&&!o;
+      g.classList.toggle('o',o&&!b);g.classList.toggle('b',b);g.classList.toggle('in',inn);
+      g.classList.toggle('fu',!o&&!inn&&!past.has(id));
+      if(g.classList.contains('edge')){
+        const p=g.firstChild;
+        if(g.dataset.arrow==='1')p.setAttribute('marker-end',`url(#ar-${b?'b':o?'o':'n'})`);else p.removeAttribute('marker-end');
+      }
+    });
+    cap.innerHTML=dec
+      ?'<b>↑ 解密方向</b> · 用私钥。竖线全部反向,G、H 两条横线方向不变:这就是两轮 Feistel 结构可以逆推的原因。'
+      :'<b>↓ 加密方向</b> · 只用公钥。左列 X 支路是 DB,右列 Y 支路是 seed(维基图中的 r)。';
+  }
+  return{show};
+})();
+//#DIAGRAM-END
+
+//#UI-START
+(function(){
+const $=s=>document.querySelector(s);
+const NAMES={m:'明文 M',lh:'lHash',ps:'PS (00)',sep:'分隔符 01',sd:'seed',msd:'maskedSeed',mdb:'maskedDB',z:'前缀 00',ct:'密文 c',em:'还原出的字节',bad:'校验失败',dim:'不输出',mk:'掩码'};
+const ORDER=['m','lh','ps','sep','sd','msd','mdb','z','ct','em','bad','dim'];
+const SPEED={slow:1.8,mid:1,fast:.5};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const BLANK=blank();
+const ICON={
+  play:'<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11L13 8z"/></svg>',
+  pause:'<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>'
+};
+const fixedPool=()=>sha256(TE.encode('oaep-lab-seed'));
+const randPool=()=>{const u=new Uint8Array(32);crypto.getRandomValues(u);return u;};
+let seedPool=randPool(),built=null,idx=0,playing=false,anim=null,nextAt=0,raf=0,main=null,auxGrid=null,rv=[];
+
+function makeGrid(host,readoutLabel){
+  host.classList.add('gwrap');
+  let lab='';for(let r=0;r<16;r++)lab+=`<span>${r*16}</span>`;
+  host.innerHTML=`<div class="gl" aria-hidden="true">${lab}</div><div class="gc"></div>`;
+  const gc=host.querySelector('.gc'),cells=[];
+  for(let i=0;i<K;i++){const d=document.createElement('div');d.className='c k-e';d.dataset.i=i;gc.appendChild(d);cells.push(d);}
+  const g={cells,cache:new Array(K).fill(''),txt:new Array(K).fill(null),fl:new Array(K).fill(''),prev:BLANK,cur:BLANK,lo:-1,hi:-1};
+  g.set=(prev,cur,hl,tg)=>{
+    g.prev=prev;g.cur=cur;let lo=-1,hi=-1;
+    for(let i=0;i<K;i++)if(prev[i].v!==cur[i].v||prev[i].r!==cur[i].r){if(lo<0)lo=i;hi=i;}
+    g.lo=lo;g.hi=hi;g.fl.fill('');
+    for(const[a,b]of hl||[])for(let i=a;i<b;i++)g.fl[i]+=' hl';
+    for(const[a,b]of tg||[])for(let i=a;i<b;i++)g.fl[i]+=' tg';
+  };
+  g.paint=t=>{
+    const front=t>=1?K:(g.lo<0?0:g.lo+Math.floor(t*(g.hi-g.lo+1)));
+    for(let i=0;i<K;i++){
+      const s=i<front?g.cur[i]:g.prev[i];
+      const cn='c k-'+s.r+g.fl[i]+((t<1&&i<front&&i>=front-8)?' fr':'');
+      if(g.cache[i]!==cn){cells[i].className=cn;g.cache[i]=cn;}
+      const tx=s.v<0?'':(s.v<16?'0':'')+s.v.toString(16);
+      if(g.txt[i]!==tx){cells[i].textContent=tx;g.txt[i]=tx;}
+    }
+  };
+  const info=e=>{
+    const c=e.target.closest('.c');if(!c)return;
+    const i=+c.dataset.i,s=g.cur[i];
+    $('#readout').textContent=s.v<0?`#${i} · 空`:`#${i} · ${readoutLabel||NAMES[s.r]||''} · 0x${s.v.toString(16).padStart(2,'0')} · ${s.v} · ${s.v.toString(2).padStart(8,'0')}`;
+  };
+  gc.addEventListener('pointerover',info);gc.addEventListener('click',info);
+  return g;
+}
+
+function valueNode(v){
+  const f=document.createDocumentFragment();
+  if(v.t==='hex'){
+    const full=v.h;
+    if(full===''){f.append('(空)');return f;}
+    const short=full.length>56?full.slice(0,36)+'…'+full.slice(-12):full;
+    const b=document.createElement('button');b.type='button';b.className='hexv';b.textContent=short;
+    b.title='点击展开或收起';b.setAttribute('aria-expanded','false');
+    b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!open));b.textContent=open?short:full;});
+    f.append(b);
+    const c=document.createElement('span');c.className='bc';c.textContent=`${full.length/2} 字节`;f.append(c);
+  }else{
+    const s=document.createElement('span');
+    if(v.t==='ok'){s.className='ok';s.textContent='✓ '+v.s;}else if(v.t==='bad'){s.className='bad';s.textContent='✗ '+v.s;}else s.textContent=v.s;
+    f.append(s);
+  }
+  return f;
+}
+function fillRows(dl,rows){
+  dl.textContent='';
+  for(const[k,v]of rows){
+    const r=document.createElement('div');r.className='row';
+    const dt=document.createElement('dt');dt.textContent=k;
+    const dd=document.createElement('dd');dd.append(valueNode(v));
+    r.append(dt,dd);dl.append(r);
+  }
+}
+
+function renderAux(s){
+  const box=$('#aux');box.textContent='';auxGrid=null;rv=[];
+  const a=s.aux;$('#auxt').textContent=a?a.title:'本步的数值';
+  if(!a)return;
+  if(a.type==='mask'){
+    const h=document.createElement('div');h.className='auxgrid';box.append(h);
+    auxGrid=makeGrid(h,'掩码');auxGrid.set(BLANK,a.cells,null,null);
+  }else if(a.type==='mgf'){
+    const ol=document.createElement('ol');ol.className='mgf';
+    const hl=a.blocks[0].d.length,last=a.blocks.length-1,keep=a.need-last*hl;
+    a.blocks.forEach((b,i)=>{
+      const li=document.createElement('li');li.className='rv';
+      const l=document.createElement('span');l.className='ctr';
+      l.textContent=`${built.hashName}(${a.tag} ‖ ${b.ctr.toString(16).padStart(8,'0')})`;
+      const c=document.createElement('code');const h=hex(b.d);
+      if(i===last&&keep<hl){c.append(h.slice(0,keep*2));const cut=document.createElement('span');cut.className='cut';cut.textContent=h.slice(keep*2);cut.title='截断时丢弃';c.append(cut);}
+      else c.textContent=h;
+      li.append(l,c);ol.append(li);
+    });
+    box.append(ol);
+  }else if(a.type==='rsa'){
+    const d=document.createElement('div');d.className='bits';
+    a.bits.forEach((b,i)=>{
+      const x=document.createElement('div');x.className='bit rv';
+      x.innerHTML=`<b>${b}</b><i>${i===0?'= m':(b==='1'?'² × m':'²')}</i>`;d.append(x);
+    });
+    box.append(d);
+    const p=document.createElement('p');p.className='auxnote';
+    p.textContent='从最高位开始:第一位直接取 m,之后每一位先平方,位是 1 时再乘一次 m,每步都对 n 取模。';
+    box.append(p);
+  }else if(a.type==='crt'){
+    const ol=document.createElement('ol');ol.className='crt';
+    for(const[k,f,v]of a.lines){
+      const li=document.createElement('li');li.className='rv';
+      const h=hex(v),sh=h.length>64?h.slice(0,40)+'…'+h.slice(-12):h;
+      li.innerHTML=`<span><b>${k}</b> <span class="f">= ${f}</span></span>`;
+      const c=document.createElement('code');c.textContent=sh;li.append(c);ol.append(li);
+    }
+    box.append(ol);
+    const p=document.createElement('p');p.className='auxnote';p.textContent=a.note;box.append(p);
+  }
+  rv=[...box.querySelectorAll('.rv')];
+}
+function reveal(t){
+  const n=rv.length,k=Math.floor(t*n);
+  rv.forEach((x,i)=>x.classList.toggle('on',t>=1||i<k));
+}
+function paint(t){main.paint(t);if(auxGrid)auxGrid.paint(t);reveal(t);}
+
+function show(i,animate){
+  idx=i;const s=built.steps[i],dec=s.phase==='dec';
+  $('#pstep').textContent=`步骤 ${s.n} / ${built.steps.length}`;
+  const pa=$('#pact');pa.textContent=dec?'解密方 · 使用私钥':'加密方 · 只用公钥';pa.className='pill'+(dec?' dec':'');
+  $('#ttl').textContent=s.title;$('#desc').textContent=s.desc;
+  $('#note').textContent=dec?'以下中间值只存在于解密过程内部,实际实现不会把它们输出,这里展示只为讲解。':'';
+  $('#formula').textContent=s.formula;
+  fillRows($('#rows'),s.rows);
+  main.set(s.prev||(i>0?built.steps[i-1].cells:BLANK),s.cells,s.hi,s.tg);
+  renderAux(s);
+  DIAG.show($('#dg'),$('#dgcap'),built.steps,i);
+  const present=new Set(s.cells.map(c=>c.r));
+  $('#legend').innerHTML=ORDER.filter(r=>present.has(r)).map(r=>`<span class="lgi"><i class="sw k-${r}"></i>${NAMES[r]}</span>`).join('');
+  $('#hint').hidden=!(s.hi||s.tg);
+  $('#grid').setAttribute('aria-label',`256 字节数据块,步骤 ${s.n}:${s.title}`);
+  if(animate&&!reduce.matches){
+    const long=s.aux&&s.aux.type!=='mask';
+    anim={t0:performance.now(),dur:(long?1600:1100)*SPEED[$('#spd').value]};paint(0);kick();
+  }else{anim=null;paint(1);if(playing)nextAt=performance.now()+900*SPEED[$('#spd').value];}
+  sync();
+}
+function sync(){
+  const last=built?built.steps.length-1:0;
+  $('#prev').disabled=!built||idx===0;$('#next').disabled=!built||idx===last;
+  $('#play').disabled=!built;
+  $('#play').innerHTML=playing?ICON.pause+'暂停':(idx===last&&built?ICON.play+'重播':ICON.play+'播放');
+  $('#pos').textContent=built?`步骤 ${idx+1} / ${last+1}`:'';
+  document.querySelectorAll('.node').forEach((n,i)=>{
+    const st=built&&built.steps[i];
+    n.classList.toggle('cur',i===idx);n.classList.toggle('done',i<idx);
+    n.classList.toggle('fail',!!(st&&st.fail&&i<=idx));
+    if(i===idx)n.setAttribute('aria-current','step');else n.removeAttribute('aria-current');
+  });
+}
+function loop(now){
+  raf=0;
+  if(anim){
+    const t=Math.min(1,(now-anim.t0)/anim.dur);paint(t<1?1-Math.pow(1-t,2):1);
+    if(t>=1){anim=null;if(playing)nextAt=now+700*SPEED[$('#spd').value];}
+  }else if(playing&&now>=nextAt){
+    if(idx<built.steps.length-1)show(idx+1,true);else{playing=false;sync();}
+  }
+  if(anim||playing)raf=requestAnimationFrame(loop);
+}
+function kick(){if(!raf)raf=requestAnimationFrame(loop);}
+function go(i){playing=false;show(Math.max(0,Math.min(built.steps.length-1,i)),true);}
+function toggle(){
+  if(!built)return;
+  if(playing){playing=false;sync();return;}
+  playing=true;
+  if(idx>=built.steps.length-1)show(0,true);else if(!anim)nextAt=performance.now()+200;
+  sync();kick();
+}
+
+function rebuild(){
+  const p={plain:$('#plain').value,label:$('#label').value,oaepMd:$('#oaepmd').value,mgfMd:$('#mgfmd').value,
+    scenario:$('#scn').value,seed:$('#fixseed').checked?fixedPool():seedPool};
+  const r=buildSteps(p);
+  const cap=$('#cap');cap.textContent=`${r.mLen} / ${r.maxLen} 字节`;cap.classList.toggle('over',!!r.error);
+  const w=$('#warn');
+  if(r.error){
+    w.hidden=false;w.className='warn err';w.textContent=r.error+'。请缩短明文。';
+    $('#stage').classList.add('stale');built=null;playing=false;sync();return;
+  }
+  $('#stage').classList.remove('stale');
+  w.hidden=true;
+  r.hashName=HASH[p.mgfMd].name;
+  built=r;show(Math.min(idx,r.steps.length-1),false);
+}
+
+// rail
+(function(){
+  const labels=['M','lHash','DB','seed','G','⊕','H','⊕','EM','RSA','CRT','seed','DB','校验','M'];
+  const rail=$('#rail');
+  const lane=(cls,title,from,to)=>{
+    const d=document.createElement('div');d.className='lane '+cls;
+    d.innerHTML=`<h4>${title}</h4><div class="nodes"></div>`;
+    const nodes=d.querySelector('.nodes');
+    for(let i=from;i<to;i++){
+      const b=document.createElement('button');b.type='button';b.className='node';
+      b.innerHTML=`<span class="num">${i+1}</span><span class="lb">${labels[i]}</span>`;
+      b.addEventListener('click',()=>{if(built)go(i);});nodes.append(b);
+    }
+    rail.append(d);
+  };
+  lane('enc','加密 · 公钥',0,10);
+  lane('dec','解密 · 私钥',10,15);
+})();
+
+main=makeGrid($('#grid'));
+$('#prev').addEventListener('click',()=>go(idx-1));
+$('#next').addEventListener('click',()=>go(idx+1));
+$('#play').addEventListener('click',toggle);
+$('#reseed').addEventListener('click',()=>{seedPool=randPool();rebuild();});
+$('#fixseed').addEventListener('change',()=>{$('#reseed').disabled=$('#fixseed').checked;rebuild();});
+for(const id of['oaepmd','mgfmd','scn'])$('#'+id).addEventListener('change',rebuild);
+let deb=0;
+for(const id of['plain','label'])$('#'+id).addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(rebuild,140);});
+document.addEventListener('keydown',e=>{
+  if(!built||e.target.closest('input,select,textarea'))return;
+  if(e.key==='ArrowRight')go(idx+1);
+  else if(e.key==='ArrowLeft')go(idx-1);
+  else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();toggle();}
+});
+
+fillRows($('#keyrows'),[['n (2048 位)',{t:'hex',h:hex(nBytes)}],['e',{t:'txt',s:'65537'}],['p',{t:'hex',h:hex(n2b(KEY.p,128))}],['q',{t:'hex',h:hex(n2b(KEY.q,128))}]]);
+rebuild();
+
+// 嵌入到站点页面时:隐藏自带标题,并把内容高度告诉父页面,让 iframe 自适应高度
+if(window.self!==window.top){
+  document.documentElement.classList.add('embedded');
+  let last=0;
+  const post=()=>{const h=Math.ceil(document.body.getBoundingClientRect().height);if(h!==last){last=h;parent.postMessage({type:'oaep-lab:height',h},location.origin);}};
+  new ResizeObserver(post).observe(document.body);post();
+}
+})();
+//#UI-END
+</script>
+</body>
+</html>

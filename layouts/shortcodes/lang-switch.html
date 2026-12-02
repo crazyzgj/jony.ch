@@ -1,0 +1,7 @@
+{{- /* 首页右上角的语言切换。点击时记住选择(见 inject/head.html),之后不再按系统语言自动跳转。 */ -}}
+<nav class="lang-switch" aria-label="Language">
+  {{- /* English 在前、中文在后:按语言 weight 倒序(zh = 1,en = 2) */ -}}
+  {{- range sort .Page.AllTranslations "Language.Weight" "desc" }}
+  <a href="{{ .RelPermalink }}" data-lang="{{ .Language.Lang }}" hreflang="{{ .Language.Locale }}"{{ if eq .Language.Lang $.Page.Language.Lang }} class="active" aria-current="true"{{ end }}>{{ .Language.Label }}</a>
+  {{- end }}
+</nav>

@@ -1,0 +1,13 @@
+# 站点自己的界面文字(主题的翻译在 themes/book/i18n,这里只放新增的)
+- id: home.latest
+  translation: 最新文章
+- id: home.readMore
+  translation: 阅读全文 →
+- id: home.noPosts
+  translation: 还没有文章。
+- id: home.tools
+  translation: 🛠️ 网络工具
+- id: home.toolsDesc
+  translation: 网络工程师常用的在线小工具。
+- id: home.categories
+  translation: 分类

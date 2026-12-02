@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AES 的 CTR 计数器模式:把分组密码变成流密码,不需要填充、加解密并行、可随机访问;计数器块的布局与位数、计数器重用与回绕的后果,以及为什么 CTR 无法发现篡改,附交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/aes-ctr/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="AES_CTR">
+	<meta property="og:description" content="AES 的 CTR 计数器模式:把分组密码变成流密码,不需要填充、加解密并行、可随机访问;计数器块的布局与位数、计数器重用与回绕的后果,以及为什么 CTR 无法发现篡改,附交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-12-01T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-12-01T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="AES_CTR">
+	<meta itemprop="description" content="AES 的 CTR 计数器模式:把分组密码变成流密码,不需要填充、加解密并行、可随机访问;计数器块的布局与位数、计数器重用与回绕的后果,以及为什么 CTR 无法发现篡改,附交互实验台。">
+	<meta itemprop="datePublished" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="wordCount" content="444">
+
+<title>AES_CTR • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/docs/crypto/aes-ctr/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.2df3f5d512c3b69afae6bcc3c86f3c80e9b04b8c17246744e360308d15151147.js" integrity="sha256-LfP11RLDtpr65rzDyG88gOmwS4wXJGdE42AwjRUVEUc=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-ctr/" class="active">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>AES_CTR</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-原理">1. 原理</a></li>
+    <li><a href="#2-计数器块nonce--计数器">2. 计数器块:nonce + 计数器</a></li>
+    <li><a href="#3-唯一的要求计数器块永远不能重复">3. 唯一的要求:计数器块永远不能重复</a></li>
+    <li><a href="#4-ctr-只保密不认证">4. CTR 只保密,不认证</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-四种模式对比">6. 四种模式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="aes_ctr">AES_CTR<a class="anchor" href="#aes_ctr">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>AES_CTR</strong> 是以 CTR(Counter,计数器)模式使用 AES,定义见 <a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A §6.5</a>。在 PKCS#11 里对应机制 <code>CKM_AES_CTR</code>,参数 <code>CK_AES_CTR_PARAMS</code> 包含 16 字节的初始计数器块 <code>cb</code> 和计数器位数 <code>ulCounterBits</code>;在 OpenSSL 里对应 <code>aes-128-ctr</code> 等。</p>
+</blockquote><p><a href="../aes-ecb/">AES_ECB</a> 和 <a href="../aes-cbc/">AES_CBC</a> 都是把<strong>明文</strong>送进 AES。CTR 换了一个思路:AES 不碰明文,只用来加密一串递增的计数器,得到一段<strong>密钥流</strong>,再和明文异或。这样分组密码就变成了流密码。</p>
+<h2 id="1-原理">1. 原理<a class="anchor" href="#1-%e5%8e%9f%e7%90%86">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:600px;height:auto" viewBox="0 0 600 220" role="img" aria-label="CTR 加密:计数器块用 AES 加密得到密钥流,再与明文异或" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="ra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="60" y="10" width="110" height="30" rx="3" fill="#f5d17f"/><rect x="250" y="10" width="110" height="30" rx="3" fill="#f5d17f"/><rect x="440" y="10" width="110" height="30" rx="3" fill="#f5d17f"/>
+    <rect x="60" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/><rect x="250" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/><rect x="440" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/>
+    <rect x="20" y="116" width="48" height="28" rx="3" fill="#b9e5c6"/><rect x="210" y="116" width="48" height="28" rx="3" fill="#b9e5c6"/><rect x="400" y="116" width="48" height="28" rx="3" fill="#b9e5c6"/>
+    <rect x="60" y="178" width="110" height="30" rx="3" fill="#10201f"/><rect x="250" y="178" width="110" height="30" rx="3" fill="#10201f"/><rect x="440" y="178" width="110" height="30" rx="3" fill="#10201f"/>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="#10201f">
+    <text x="115" y="30">CTR₀</text><text x="305" y="30">CTR₀+1</text><text x="495" y="30">CTR₀+2</text>
+    <text x="115" y="82">AES_K</text><text x="305" y="82">AES_K</text><text x="495" y="82">AES_K</text>
+    <text x="44" y="135">P₀</text><text x="234" y="135">P₁</text><text x="424" y="135">P₂</text>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="#edf1f2"><text x="115" y="198">C₀</text><text x="305" y="198">C₁</text><text x="495" y="198">C₂</text></g>
+  <g font-size="11" text-anchor="middle" fill="#4a5b5c"><text x="210" y="20">+1</text><text x="400" y="20">+1</text>
+    <text x="140" y="112">S₀</text><text x="330" y="112">S₁</text><text x="520" y="112">S₂</text></g>
+  <g stroke="#4a5b5c" stroke-width="1.4" fill="none">
+    <path d="M170 25H248" marker-end="url(#ra)"/><path d="M360 25H438" marker-end="url(#ra)"/>
+    <path d="M115 40V60" marker-end="url(#ra)"/><path d="M305 40V60" marker-end="url(#ra)"/><path d="M495 40V60" marker-end="url(#ra)"/>
+    <path d="M115 92V117" marker-end="url(#ra)"/><path d="M305 92V117" marker-end="url(#ra)"/><path d="M495 92V117" marker-end="url(#ra)"/>
+    <path d="M68 130H102" marker-end="url(#ra)"/><path d="M258 130H292" marker-end="url(#ra)"/><path d="M448 130H482" marker-end="url(#ra)"/>
+    <path d="M115 141V176" marker-end="url(#ra)"/><path d="M305 141V176" marker-end="url(#ra)"/><path d="M495 141V176" marker-end="url(#ra)"/>
+  </g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="115" cy="130" r="11"/><circle cx="305" cy="130" r="11"/><circle cx="495" cy="130" r="11"/></g>
+  <path d="M104 130h22M115 119v22M294 130h22M305 119v22M484 130h22M495 119v22" stroke="#b3261e"/>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">CTR 加密:计数器块逐个加 1,用 AES 加密得到密钥流 Sᵢ,再和明文异或。解密时图完全一样,只是把 P 和 C 对调</figcaption>
+</figure>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>计数器:CTRᵢ = CTR₀ + i(只递增计数器部分)
+</span></span><span style="display:flex;"><span>密钥流:Sᵢ = AES_K(CTRᵢ)
+</span></span><span style="display:flex;"><span>加密:Cᵢ = Pᵢ ⊕ Sᵢ
+</span></span><span style="display:flex;"><span>解密:Pᵢ = Cᵢ ⊕ Sᵢ(与加密完全相同的运算)
+</span></span><span style="display:flex;"><span>最后一块不足 16 字节时,只用 Sᵢ 的前几个字节</span></span></code></pre></div><p>由此带来几个和 ECB / CBC 完全不同的性质:</p>
+<ul>
+<li><strong>不需要填充</strong>:密文和明文一样长,最后一块截断即可。</li>
+<li><strong>加密、解密都能完全并行</strong>:每块只依赖自己的计数器。</li>
+<li><strong>密钥流可以预先计算</strong>:它和明文无关,数据到来之前就能算好。</li>
+<li><strong>随机访问</strong>:要解密第 i 块,直接算 <code>AES_K(CTR₀ + i)</code>,不用处理前面的块。磁盘加密、大文件分段读取、视频拖动播放都依赖这一点。</li>
+<li><strong>只用 AES 的加密方向</strong>:硬件或代码里不需要实现 AES 逆运算。</li>
+</ul>
+<h2 id="2-计数器块nonce--计数器">2. 计数器块:nonce + 计数器<a class="anchor" href="#2-%e8%ae%a1%e6%95%b0%e5%99%a8%e5%9d%97nonce--%e8%ae%a1%e6%95%b0%e5%99%a8">#</a></h2>
+<p>16 字节的计数器块通常分成两部分:前面固定的 <strong>nonce</strong>(每条消息不同),后面逐块加 1 的<strong>计数器</strong>。</p>
+<table>
+	<thead>
+			<tr>
+					<th>布局</th>
+					<th>nonce</th>
+					<th>计数器</th>
+					<th>单条消息最长</th>
+					<th>用在</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>RFC 3686</td>
+					<td>4 字节 nonce + 8 字节 IV</td>
+					<td>32 位,从 1 开始</td>
+					<td>2³² 块 = 64 GB</td>
+					<td>IPsec ESP</td>
+			</tr>
+			<tr>
+					<td>GCM 内部</td>
+					<td>12 字节 IV</td>
+					<td>32 位</td>
+					<td>约 64 GB</td>
+					<td><a href="../aes-gcm/">AES_GCM</a></td>
+			</tr>
+			<tr>
+					<td>64 / 64</td>
+					<td>8 字节</td>
+					<td>64 位</td>
+					<td>实际上无限</td>
+					<td>很多文件 / 磁盘加密方案</td>
+			</tr>
+			<tr>
+					<td>整块计数</td>
+					<td>无</td>
+					<td>128 位</td>
+					<td>实际上无限</td>
+					<td>NIST SP 800-38A 的测试向量</td>
+			</tr>
+	</tbody>
+</table>
+<p>PKCS#11 的 <code>CK_AES_CTR_PARAMS</code> 用 <code>ulCounterBits</code> 说明最低多少位是计数器:只有这几位参与 &ldquo;+1&rdquo;,高位(nonce 部分)保持不变。</p>
+<p><strong>计数器回绕</strong>。计数器部分只有 n 位,加到 2ⁿ − 1 之后会回绕到 0。回绕后的计数器块可能和本消息或别的消息已经用过的重复,于是密钥流重复(见下一节)。所以单条消息的长度不能超过 2ⁿ 块,超出时实现必须报错,不能悄悄回绕。实验台的「32 位计数器回绕」示例从 <code>…fffffffe</code> 开始,第 2 块就回绕到了 <code>…00000000</code>。</p>
+<h2 id="3-唯一的要求计数器块永远不能重复">3. 唯一的要求:计数器块永远不能重复<a class="anchor" href="#3-%e5%94%af%e4%b8%80%e7%9a%84%e8%a6%81%e6%b1%82%e8%ae%a1%e6%95%b0%e5%99%a8%e5%9d%97%e6%b0%b8%e8%bf%9c%e4%b8%8d%e8%83%bd%e9%87%8d%e5%a4%8d">#</a></h2>
+<p>CTR 本质上是一个流密码:同一把密钥、同一个计数器块,产生同一段密钥流。如果两条消息用了重叠的计数器区间:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>C  = P  ⊕ KS
+</span></span><span style="display:flex;"><span>C′ = P′ ⊕ KS        → C ⊕ C′ = P ⊕ P′</span></span></code></pre></div><p>密钥流被完全抵消。知道一条明文就能直接算出另一条;即使两条都不知道,只要明文是自然语言或固定格式,往往也能从 P ⊕ P′ 把两条一起猜出来(和&quot;一次一密的密钥用了两次&quot;完全一样)。</p>
+<p>与 CBC 的 IV 相比:</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>CBC 的 IV</th>
+					<th>CTR 的 nonce / 计数器</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>需要不可预测</td>
+					<td>是</td>
+					<td>否</td>
+			</tr>
+			<tr>
+					<td>需要唯一</td>
+					<td>最好唯一</td>
+					<td><strong>必须唯一</strong>,包括每一块的计数器值</td>
+			</tr>
+			<tr>
+					<td>重复的后果</td>
+					<td>泄露相同前缀</td>
+					<td>两条消息的异或直接泄露</td>
+			</tr>
+	</tbody>
+</table>
+<p>常见做法:nonce 用一个持久化的消息计数器,或者用足够长的随机数;每条消息用完的计数器区间不能再用。</p>
+<h2 id="4-ctr-只保密不认证">4. CTR 只保密,不认证<a class="anchor" href="#4-ctr-%e5%8f%aa%e4%bf%9d%e5%af%86%e4%b8%8d%e8%ae%a4%e8%af%81">#</a></h2>
+<p>CTR 没有任何完整性保护,而且比 CBC 更容易被篡改:</p>
+<ul>
+<li>密文和明文<strong>逐位对应</strong>。翻转密文的某一位,解出的明文同一位精确翻转,其余字节完全不受影响,也不会报错。</li>
+<li>CBC 的位翻转攻击至少要牺牲一块(那一块解出来是乱码),CTR 连这个代价都没有。</li>
+</ul>
+<p>实验台里把密文第 4 字节异或 <code>08</code>(&lsquo;1&rsquo; ⊕ &lsquo;9&rsquo;),&ldquo;pay <strong>1</strong>00 to alice&rdquo; 就变成了 &ldquo;pay <strong>9</strong>00 to alice&rdquo;,解密方没有任何办法发现。</p>
+<p>因此 CTR 几乎不单独使用,而是和认证配合:</p>
+<ul>
+<li><strong><a href="../aes-gcm/">AES-GCM</a></strong> = CTR + GHASH,最常用的 AEAD;</li>
+<li><strong>AES-CCM</strong> = CTR + CBC-MAC(蓝牙、Wi-Fi WPA2 的 CCMP);</li>
+<li>或者 CTR 后接 HMAC(Encrypt-then-MAC);</li>
+<li>ChaCha20-Poly1305 是同样思路的流密码方案。</li>
+</ul>
+<h2 id="5-交互实验台">5. 交互实验台<a class="anchor" href="#5-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台把 CTR 拆成 8 步:前 4 步是加密(输入、计数器、密钥流、异或),第 5–7 步是解密方(收到、解密、随机访问),第 8 步演示计数器重用。右边 256 字节数据块的每一行就是一个 16 字节的块。</p>
+<p>可以试试:</p>
+<ul>
+<li>「密文被改动」:第 6 步解出 &ldquo;pay 900 to alice&rdquo;,只有 1 个字节不同,而且没有任何报错</li>
+<li>「计数器不同步」:接收方从 CTR₀+1 开始,每一块都用错了密钥流,整条消息变成乱码</li>
+<li>「计数器位数」改成 32 位,再选「32 位计数器回绕」示例:第 2 步显示计数器从第 2 块起回绕</li>
+<li>第 7 步:不处理前面的块,直接解密最后一块</li>
+<li>第 8 步:同一个 CTR₀ 加密第二条消息,已知第一条明文就能还原第二条</li>
+<li>「示例 → NIST SP 800-38A F.5.1」:密文应为 <code>874d6191b620e326…</code>,第 3 块为 <code>1e031dda2fbe03d1792170a0f3009cee</code></li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-ctr-lab.html" title="AES_CTR 实验台" loading="lazy"></iframe>
+<p><a href="/crypto/aes-ctr-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="6-四种模式对比">6. 四种模式对比<a class="anchor" href="#6-%e5%9b%9b%e7%a7%8d%e6%a8%a1%e5%bc%8f%e5%af%b9%e6%af%94">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th><a href="../aes-ecb/">ECB</a></th>
+					<th><a href="../aes-cbc/">CBC</a></th>
+					<th>CTR</th>
+					<th><a href="../aes-gcm/">GCM</a></th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>相同明文块 → 相同密文块</td>
+					<td>是</td>
+					<td>否</td>
+					<td>否</td>
+					<td>否</td>
+			</tr>
+			<tr>
+					<td>填充</td>
+					<td>需要</td>
+					<td>需要</td>
+					<td>不需要</td>
+					<td>不需要</td>
+			</tr>
+			<tr>
+					<td>IV / nonce</td>
+					<td>不需要</td>
+					<td>不可预测</td>
+					<td>唯一</td>
+					<td>唯一</td>
+			</tr>
+			<tr>
+					<td>加密并行</td>
+					<td>可以</td>
+					<td>不可以</td>
+					<td>可以</td>
+					<td>可以</td>
+			</tr>
+			<tr>
+					<td>解密并行</td>
+					<td>可以</td>
+					<td>可以</td>
+					<td>可以</td>
+					<td>可以</td>
+			</tr>
+			<tr>
+					<td>随机访问</td>
+					<td>可以</td>
+					<td>只能解密</td>
+					<td>可以</td>
+					<td>需先验证整条消息的标签</td>
+			</tr>
+			<tr>
+					<td>用到 AES 逆运算</td>
+					<td>是</td>
+					<td>是</td>
+					<td>否</td>
+					<td>否</td>
+			</tr>
+			<tr>
+					<td>一位密文错误的影响</td>
+					<td>本块乱码</td>
+					<td>本块乱码 + 下一块同位翻转</td>
+					<td>只有同一位翻转</td>
+					<td>整条拒绝</td>
+			</tr>
+			<tr>
+					<td>完整性保护</td>
+					<td>无</td>
+					<td>无</td>
+					<td>无</td>
+					<td>有</td>
+			</tr>
+			<tr>
+					<td>PKCS#11</td>
+					<td><code>CKM_AES_ECB</code></td>
+					<td><code>CKM_AES_CBC(_PAD)</code></td>
+					<td><code>CKM_AES_CTR</code></td>
+					<td><code>CKM_AES_GCM</code></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A — Recommendation for Block Cipher Modes of Operation</a>,§6.5、附录 B(计数器块的生成)与附录 F.5(CTR 测试向量)</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc3686">RFC 3686 — Using AES Counter Mode With IPsec ESP</a></li>
+<li>H. Lipmaa, P. Rogaway, D. Wagner. <em>Comments to NIST concerning AES Modes of Operation: CTR-Mode Encryption</em>(2000)</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/aes-ofb/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_OFB</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/crypto/aes-gcm/" class="flex align-center">
+        <span>AES_GCM</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-原理">1. 原理</a></li>
+    <li><a href="#2-计数器块nonce--计数器">2. 计数器块:nonce + 计数器</a></li>
+    <li><a href="#3-唯一的要求计数器块永远不能重复">3. 唯一的要求:计数器块永远不能重复</a></li>
+    <li><a href="#4-ctr-只保密不认证">4. CTR 只保密,不认证</a></li>
+    <li><a href="#5-交互实验台">5. 交互实验台</a></li>
+    <li><a href="#6-四种模式对比">6. 四种模式对比</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
