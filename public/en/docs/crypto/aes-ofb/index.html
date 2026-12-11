@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AES in OFB (output feedback) mode: repeatedly encrypting AES&#39;s own output to get a data-independent keystream; precomputable, no padding, no error propagation, but serial-only generation and no random access; what IV reuse and keystream overlap cause. With an interactive lab.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/en/docs/crypto/aes-ofb/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="AES_OFB">
+	<meta property="og:description" content="AES in OFB (output feedback) mode: repeatedly encrypting AES&#39;s own output to get a data-independent keystream; precomputable, no padding, no error propagation, but serial-only generation and no random access; what IV reuse and keystream overlap cause. With an interactive lab.">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-12-01T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-12-01T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="AES_OFB">
+	<meta itemprop="description" content="AES in OFB (output feedback) mode: repeatedly encrypting AES&#39;s own output to get a data-independent keystream; precomputable, no padding, no error propagation, but serial-only generation and no random access; what IV reuse and keystream overlap cause. With an interactive lab.">
+	<meta itemprop="datePublished" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="wordCount" content="1050">
+
+<title>AES_OFB • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1313/en/docs/crypto/aes-ofb/">
+  <link rel="alternate" hreflang="zh" href="http://localhost:1313/docs/crypto/aes-ofb/" title="AES_OFB">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.2f20a72a5e18eecd3d56c0966e5ff01380a25f1ac0a0628b4d3a4fc21306f1e3.js" integrity="sha256-LyCnKl4Y7s09VsCWbl/wE4CiXxrAoGKLTTpPwhMG8eM=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/en"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+  
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        English
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/docs/crypto/aes-ofb/" class="flex flex-auto" data-lang="zh" hreflang="zh-CN">
+          中文
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/" class="">
+      Cryptography</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-ofb/" class="active">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>AES_OFB</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-how-it-works">1. How it works</a></li>
+    <li><a href="#2-properties">2. Properties</a></li>
+    <li><a href="#3-the-iv-must-be-unique">3. The IV must be unique</a></li>
+    <li><a href="#4-interactive-lab">4. Interactive lab</a></li>
+    <li><a href="#5-the-three-streaming-modes-compared">5. The three &ldquo;streaming&rdquo; modes compared</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="aes_ofb">AES_OFB<a class="anchor" href="#aes_ofb">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>AES_OFB</strong> is AES used in OFB (Output Feedback) mode, defined in <a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A §6.4</a>. In PKCS#11 it is the <code>CKM_AES_OFB</code> mechanism, with a 16-byte IV as the parameter; in OpenSSL it is <code>aes-128-ofb</code> and friends.</p>
+</blockquote><p><a href="../aes-cfb/">CFB</a> feeds the <strong>ciphertext</strong> back into AES, and <a href="../aes-ctr/">CTR</a> encrypts a <strong>counter</strong>. OFB feeds back AES&rsquo;s own <strong>output</strong>: starting from the IV, it repeatedly encrypts the previous result to get a keystream. That keystream has nothing to do with the plaintext or the ciphertext.</p>
+<h2 id="1-how-it-works">1. How it works<a class="anchor" href="#1-how-it-works">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:600px;height:auto" viewBox="0 0 600 220" role="img" aria-label="OFB encryption: AES output serves both as keystream and as the input of the next AES call" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="oa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="60" y="10" width="110" height="30" rx="3" fill="#f5d17f"/>
+    <rect x="60" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/><rect x="250" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/><rect x="440" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/>
+    <rect x="136" y="122" width="44" height="28" rx="3" fill="#b9e5c6"/><rect x="326" y="122" width="44" height="28" rx="3" fill="#b9e5c6"/><rect x="516" y="122" width="44" height="28" rx="3" fill="#b9e5c6"/>
+    <rect x="60" y="180" width="110" height="30" rx="3" fill="#10201f"/><rect x="250" y="180" width="110" height="30" rx="3" fill="#10201f"/><rect x="440" y="180" width="110" height="30" rx="3" fill="#10201f"/>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="#10201f">
+    <text x="115" y="30">IV</text>
+    <text x="115" y="82">AES_K</text><text x="305" y="82">AES_K</text><text x="495" y="82">AES_K</text>
+    <text x="158" y="141">P₀</text><text x="348" y="141">P₁</text><text x="538" y="141">P₂</text>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="#edf1f2"><text x="115" y="200">C₀</text><text x="305" y="200">C₁</text><text x="495" y="200">C₂</text></g>
+  <g font-size="11" text-anchor="middle" fill="#4a5b5c"><text x="210" y="38">O₀</text><text x="400" y="38">O₁</text></g>
+  <g stroke="#4a5b5c" stroke-width="1.4" fill="none">
+    <path d="M115 40V60" marker-end="url(#oa)"/>
+    <path d="M115 92V123" marker-end="url(#oa)"/><path d="M305 92V123" marker-end="url(#oa)"/><path d="M495 92V123" marker-end="url(#oa)"/>
+    <path d="M115 106H210V46H305V60" marker-end="url(#oa)"/><path d="M305 106H400V46H495V60" marker-end="url(#oa)"/>
+    <path d="M136 136H128" marker-end="url(#oa)"/><path d="M326 136H318" marker-end="url(#oa)"/><path d="M516 136H508" marker-end="url(#oa)"/>
+    <path d="M115 147V178" marker-end="url(#oa)"/><path d="M305 147V178" marker-end="url(#oa)"/><path d="M495 147V178" marker-end="url(#oa)"/>
+  </g>
+  <g fill="#4a5b5c"><circle cx="115" cy="106" r="3"/><circle cx="305" cy="106" r="3"/></g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="115" cy="136" r="11"/><circle cx="305" cy="136" r="11"/><circle cx="495" cy="136" r="11"/></g>
+  <path d="M104 136h22M115 125v22M294 136h22M305 125v22M484 136h22M495 125v22" stroke="#b3261e"/>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">OFB encryption: each AES output Oⱼ is both XORed with the plaintext and used as the input of the next AES call. Neither plaintext nor ciphertext is fed back</figcaption>
+</figure>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Keystream: O₀ = AES_K(IV), Oⱼ = AES_K(Oⱼ₋₁)
+</span></span><span style="display:flex;"><span>Encrypt:   Cⱼ = Pⱼ ⊕ Oⱼ
+</span></span><span style="display:flex;"><span>Decrypt:   Pⱼ = Cⱼ ⊕ Oⱼ (exactly the same operation as encryption)
+</span></span><span style="display:flex;"><span>If the last block is shorter than 16 bytes, only the first bytes of Oⱼ are used</span></span></code></pre></div><p>The first block is identical to CFB-128 (both are <code>P₀ ⊕ AES_K(IV)</code>); they diverge from the second block on: CFB encrypts C₀, OFB encrypts O₀.</p>
+<h2 id="2-properties">2. Properties<a class="anchor" href="#2-properties">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Property</th>
+					<th>Notes</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>No padding needed</td>
+					<td>The ciphertext is as long as the plaintext</td>
+			</tr>
+			<tr>
+					<td>Keystream can be precomputed</td>
+					<td>It depends only on the key and IV, so it can all be computed before the data arrives, leaving only the XOR</td>
+			</tr>
+			<tr>
+					<td>Keystream generation is serial only</td>
+					<td>Oⱼ has to wait for Oⱼ₋₁; it can&rsquo;t be parallelised like CTR</td>
+			</tr>
+			<tr>
+					<td>No random access</td>
+					<td>Decrypting block j needs O₀ … Oⱼ first, j + 1 AES calls; CTR needs only 1</td>
+			</tr>
+			<tr>
+					<td>Uses only the AES encryption direction</td>
+					<td>Decryption also uses <code>AES_K</code></td>
+			</tr>
+			<tr>
+					<td>No error propagation</td>
+					<td>A one-bit error in the ciphertext affects only the same bit of the plaintext and doesn&rsquo;t spread to other bytes</td>
+			</tr>
+			<tr>
+					<td>Not self-synchronising</td>
+					<td>If a byte is lost or inserted, all the following data is misaligned and can&rsquo;t be recovered</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>No error propagation</strong> was OFB&rsquo;s main selling point in its day: on noisy channels such as satellite links, a single bit error damages only one bit of plaintext, so error-correcting codes keep working. CBC / CFB, by contrast, amplify a one-bit error into a whole block of garbage.</p>
+<p>From a security point of view, though, it also means an attacker can <strong>rewrite the plaintext precisely</strong>: flip a bit of the ciphertext and the same bit of the plaintext flips, with everything else unchanged and no error raised. As with CTR, OFB must be paired with a MAC or replaced by authenticated encryption.</p>
+<h2 id="3-the-iv-must-be-unique">3. The IV must be unique<a class="anchor" href="#3-the-iv-must-be-unique">#</a></h2>
+<p>OFB&rsquo;s keystream depends only on the key and the IV, so a repeated IV is as serious as <a href="../aes-ctr/">counter reuse in CTR</a>:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>C  = P  ⊕ KS
+</span></span><span style="display:flex;"><span>C′ = P′ ⊕ KS        → C ⊕ C′ = P ⊕ P′</span></span></code></pre></div><p>The whole message leaks, not just the common prefix (compare CBC and CFB).</p>
+<p><strong>Keystream overlap</strong> is a subtler problem. OFB&rsquo;s keystream is a chain <code>IV → O₀ → O₁ → O₂ → …</code>. If another message&rsquo;s IV′ happens to equal some Oₖ on this chain, its keystream is <code>Oₖ₊₁, Oₖ₊₂, …</code> — the first message&rsquo;s keystream shifted by k + 1 blocks — and <code>P ⊕ P′</code> leaks just the same.</p>
+<ul>
+<li>With random IVs, the probability of such a collision is negligible;</li>
+<li>But if IVs are generated predictably (for example, using the last Oⱼ of the previous message as the next message&rsquo;s IV, which looks &ldquo;natural&rdquo;), the keystreams of the two messages join end to end or even overlap;</li>
+<li>Lab step 9 shows the case IV′ = O₀: aligning the second ciphertext one block offset from the first, knowing the first plaintext recovers the second.</li>
+</ul>
+<p>Also, <code>Oⱼ = AES_K(Oⱼ₋₁)</code> iterates a random permutation, which in theory eventually enters a cycle; for a 128-bit block the expected cycle length is about 2¹²⁷ blocks, so it never happens in practice. In the early DES era OFB allowed feeding back only s &lt; 64 bits, where cycles could be short, which is why SP 800-38A keeps only full-block-feedback OFB.</p>
+<h2 id="4-interactive-lab">4. Interactive lab<a class="anchor" href="#4-interactive-lab">#</a></h2>
+<p>The lab below breaks OFB into 9 steps: the first 4 are encryption (inputs, O₀, output feedback, XOR), steps 5–7 are the decryptor (receive, decrypt, precompute), and steps 8–9 show IV reuse and keystream overlap. In the 256-byte data block on the right, each row is one 16-byte block.</p>
+<p>Things to try:</p>
+<ul>
+<li>&ldquo;Ciphertext changed&rdquo;: in step 6 only byte 4 is wrong, &ldquo;pay 100&rdquo; becomes &ldquo;pay 900&rdquo;, with no spreading and no error</li>
+<li>&ldquo;1 byte lost in transit&rdquo;: everything from byte 4 on is garbage and never recovers (compare CFB-8&rsquo;s self-synchronisation)</li>
+<li>Step 7: the whole keystream can be computed without the ciphertext, but you can&rsquo;t jump straight to the last block</li>
+<li>Step 8: encrypt a second message with the same IV and the whole of it is recovered</li>
+<li>Step 9: IV′ = O₀, the keystream is offset by one block, and it&rsquo;s recovered just the same</li>
+<li>&ldquo;Example → NIST SP 800-38A F.4.1&rdquo;: the ciphertext should be <code>3b3fd92eb72dad20…</code>, and block 1 should be <code>7789508d16918f03f53c52dac54ed825</code></li>
+</ul>
+<p>The lab&rsquo;s interface is currently in Chinese.</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-ofb-lab.html" title="AES_OFB lab" loading="lazy"></iframe>
+<p><a href="/crypto/aes-ofb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="5-the-three-streaming-modes-compared">5. The three &ldquo;streaming&rdquo; modes compared<a class="anchor" href="#5-the-three-streaming-modes-compared">#</a></h2>
+<p>CFB, OFB and CTR all use AES as a keystream generator; they differ in what is fed back:</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th><a href="../aes-cfb/">CFB</a></th>
+					<th>OFB</th>
+					<th><a href="../aes-ctr/">CTR</a></th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Input to AES</td>
+					<td>Previous ciphertext segment</td>
+					<td>Previous AES output</td>
+					<td>Counter</td>
+			</tr>
+			<tr>
+					<td>Keystream depends on the data</td>
+					<td>Yes</td>
+					<td>No</td>
+					<td>No</td>
+			</tr>
+			<tr>
+					<td>Keystream can be precomputed</td>
+					<td>No</td>
+					<td>Yes</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>Parallel encryption</td>
+					<td>No</td>
+					<td>No</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>Parallel decryption</td>
+					<td>Yes</td>
+					<td>No</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>Random access</td>
+					<td>For decryption</td>
+					<td>No</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>1 bad ciphertext bit</td>
+					<td>This segment flipped + following garbled</td>
+					<td>Only the same bit flips</td>
+					<td>Only the same bit flips</td>
+			</tr>
+			<tr>
+					<td>Recovers after a lost byte</td>
+					<td>CFB-8 does</td>
+					<td>No</td>
+					<td>No</td>
+			</tr>
+			<tr>
+					<td>Consequence of IV reuse</td>
+					<td>Common prefix leaks</td>
+					<td>Whole message leaks</td>
+					<td>Whole message leaks</td>
+			</tr>
+			<tr>
+					<td>PKCS#11</td>
+					<td><code>CKM_AES_CFB*</code></td>
+					<td><code>CKM_AES_OFB</code></td>
+					<td><code>CKM_AES_CTR</code></td>
+			</tr>
+	</tbody>
+</table>
+<p>CTR has essentially all of OFB&rsquo;s advantages and can also run in parallel and seek randomly, so new designs almost always choose CTR (or the authenticated <a href="../aes-gcm/">GCM</a>). Today OFB appears mainly in some older standards and legacy systems.</p>
+<h2 id="references">References<a class="anchor" href="#references">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A — Recommendation for Block Cipher Modes of Operation</a>, §6.4 and Appendix F.4 (OFB test vectors)</li>
+<li>R. Davies, K. Parkin. <em>The Average Cycle Size of the Key Stream in Output Feedback Encipherment</em>. CRYPTO 1982</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/en/docs/crypto/aes-cfb/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_CFB</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/en/docs/crypto/aes-ctr/" class="flex align-center">
+        <span>AES_CTR</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-how-it-works">1. How it works</a></li>
+    <li><a href="#2-properties">2. Properties</a></li>
+    <li><a href="#3-the-iv-must-be-unique">3. The IV must be unique</a></li>
+    <li><a href="#4-interactive-lab">4. Interactive lab</a></li>
+    <li><a href="#5-the-three-streaming-modes-compared">5. The three &ldquo;streaming&rdquo; modes compared</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

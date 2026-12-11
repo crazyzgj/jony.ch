@@ -2,266 +2,406 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://jony.ch/docs/crypto/rsa-x509/</loc>
+    <loc>http://localhost:1313/docs/crypto/rsa-x509/</loc>
     <lastmod>2026-11-30T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/option43/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/tools/option43/"
+                href="http://localhost:1313/docs/crypto/rsa-x509/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/tools/option43/"
+                href="http://localhost:1313/en/docs/crypto/rsa-x509/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/sdwan/</loc>
+    <loc>http://localhost:1313/docs/tools/option43/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/sdwan/"
+                href="http://localhost:1313/docs/tools/option43/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/sdwan/"
+                href="http://localhost:1313/en/docs/tools/option43/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/rsa-pkcs/</loc>
+    <loc>http://localhost:1313/docs/sdwan/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/sdwan/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/sdwan/"
+                />
+  </url><url>
+    <loc>http://localhost:1313/docs/crypto/rsa-pkcs/</loc>
     <lastmod>2026-11-30T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/subnet/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/tools/subnet/"
+                href="http://localhost:1313/docs/crypto/rsa-pkcs/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/tools/subnet/"
+                href="http://localhost:1313/en/docs/crypto/rsa-pkcs/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/wlan/</loc>
+    <loc>http://localhost:1313/docs/tools/subnet/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/wlan/"
+                href="http://localhost:1313/docs/tools/subnet/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/wlan/"
+                href="http://localhost:1313/en/docs/tools/subnet/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/rsa-oaep/</loc>
+    <loc>http://localhost:1313/docs/wlan/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/wlan/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/wlan/"
+                />
+  </url><url>
+    <loc>http://localhost:1313/docs/crypto/rsa-oaep/</loc>
     <lastmod>2026-11-27T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://jony.ch/docs/nac/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/nac/"
+                href="http://localhost:1313/docs/crypto/rsa-oaep/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/nac/"
+                href="http://localhost:1313/en/docs/crypto/rsa-oaep/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/tools/ip-lookup/</loc>
+    <loc>http://localhost:1313/docs/nac/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/tools/ip-lookup/"
+                href="http://localhost:1313/docs/nac/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/tools/ip-lookup/"
+                href="http://localhost:1313/en/docs/nac/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/rsa-pkcs-sig/</loc>
+    <loc>http://localhost:1313/docs/tools/ip-lookup/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/tools/ip-lookup/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/tools/ip-lookup/"
+                />
+  </url><url>
+    <loc>http://localhost:1313/docs/crypto/rsa-pkcs-sig/</loc>
     <lastmod>2026-11-30T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/crypto/rsa-pkcs-sig/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/crypto/rsa-pkcs-sig/"
+                />
   </url><url>
-    <loc>https://jony.ch/docs/switch/m-lag-techinical/</loc>
+    <loc>http://localhost:1313/docs/switch/m-lag-techinical/</loc>
     <lastmod>2026-10-08T00:00:00+00:00</lastmod>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/switch/m-lag-techinical/"
+                href="http://localhost:1313/docs/switch/m-lag-techinical/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/switch/m-lag-techinical/"
+                href="http://localhost:1313/en/docs/switch/m-lag-techinical/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/switch/</loc>
+    <loc>http://localhost:1313/docs/switch/</loc>
     <lastmod>2026-10-08T00:00:00+00:00</lastmod>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/switch/"
+                href="http://localhost:1313/docs/switch/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/switch/"
+                href="http://localhost:1313/en/docs/switch/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/rsa-pss/</loc>
+    <loc>http://localhost:1313/docs/crypto/rsa-pss/</loc>
     <lastmod>2026-11-30T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/batch-generator/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/tools/batch-generator/"
+                href="http://localhost:1313/docs/crypto/rsa-pss/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/tools/batch-generator/"
+                href="http://localhost:1313/en/docs/crypto/rsa-pss/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/python/</loc>
+    <loc>http://localhost:1313/docs/tools/batch-generator/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/python/"
+                href="http://localhost:1313/docs/tools/batch-generator/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/python/"
+                href="http://localhost:1313/en/docs/tools/batch-generator/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/mgf1/</loc>
+    <loc>http://localhost:1313/docs/python/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/python/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/python/"
+                />
+  </url><url>
+    <loc>http://localhost:1313/docs/crypto/mgf1/</loc>
     <lastmod>2026-11-30T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/config-reader/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/tools/config-reader/"
+                href="http://localhost:1313/docs/crypto/mgf1/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/tools/config-reader/"
+                href="http://localhost:1313/en/docs/crypto/mgf1/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/tools/time/</loc>
+    <loc>http://localhost:1313/docs/tools/config-reader/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/tools/time/"
+                href="http://localhost:1313/docs/tools/config-reader/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/tools/time/"
+                href="http://localhost:1313/en/docs/tools/config-reader/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/</loc>
+    <loc>http://localhost:1313/docs/tools/time/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/tools/time/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/tools/time/"
+                />
+  </url><url>
+    <loc>http://localhost:1313/docs/crypto/</loc>
     <lastmod>2026-12-01T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://jony.ch/docs/tools/config-compare/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/tools/config-compare/"
+                href="http://localhost:1313/docs/crypto/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/tools/config-compare/"
+                href="http://localhost:1313/en/docs/crypto/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/aes-ecb/</loc>
+    <loc>http://localhost:1313/docs/tools/config-compare/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/tools/config-compare/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/tools/config-compare/"
+                />
+  </url><url>
+    <loc>http://localhost:1313/docs/crypto/aes-ecb/</loc>
     <lastmod>2026-11-30T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/crypto/aes-ecb/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/crypto/aes-ecb/"
+                />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/aes-cbc/</loc>
+    <loc>http://localhost:1313/docs/crypto/aes-cbc/</loc>
     <lastmod>2026-11-30T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/crypto/aes-cbc/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/crypto/aes-cbc/"
+                />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/aes-cfb/</loc>
+    <loc>http://localhost:1313/docs/crypto/aes-cfb/</loc>
     <lastmod>2026-12-01T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/crypto/aes-cfb/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/crypto/aes-cfb/"
+                />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/aes-ofb/</loc>
+    <loc>http://localhost:1313/docs/crypto/aes-ofb/</loc>
     <lastmod>2026-12-01T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/crypto/aes-ofb/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/crypto/aes-ofb/"
+                />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/aes-ctr/</loc>
+    <loc>http://localhost:1313/docs/crypto/aes-ctr/</loc>
     <lastmod>2026-12-01T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/crypto/aes-ctr/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/crypto/aes-ctr/"
+                />
   </url><url>
-    <loc>https://jony.ch/docs/crypto/aes-gcm/</loc>
+    <loc>http://localhost:1313/docs/crypto/aes-gcm/</loc>
     <lastmod>2026-11-30T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://jony.ch/docs/crypto/des3-ecb/</loc>
-    <lastmod>2026-12-01T00:00:00+00:00</lastmod>
-  </url><url>
-    <loc>https://jony.ch/docs/</loc>
-    <lastmod>2026-12-01T00:00:00+00:00</lastmod>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/"
+                href="http://localhost:1313/docs/crypto/aes-gcm/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/"
+                href="http://localhost:1313/en/docs/crypto/aes-gcm/"
                 />
   </url><url>
-    <loc>https://jony.ch/</loc>
+    <loc>http://localhost:1313/docs/crypto/des3-ecb/</loc>
     <lastmod>2026-12-01T00:00:00+00:00</lastmod>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/"
+                href="http://localhost:1313/docs/crypto/des3-ecb/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/"
+                href="http://localhost:1313/en/docs/crypto/des3-ecb/"
                 />
   </url><url>
-    <loc>https://jony.ch/categories/</loc>
+    <loc>http://localhost:1313/docs/</loc>
+    <lastmod>2026-12-01T00:00:00+00:00</lastmod>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/categories/"
+                href="http://localhost:1313/docs/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/categories/"
+                href="http://localhost:1313/en/docs/"
                 />
   </url><url>
-    <loc>https://jony.ch/docs/tools/</loc>
+    <loc>http://localhost:1313/</loc>
+    <lastmod>2026-12-01T00:00:00+00:00</lastmod>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/docs/tools/"
+                href="http://localhost:1313/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/docs/tools/"
+                href="http://localhost:1313/en/"
                 />
   </url><url>
-    <loc>https://jony.ch/tags/</loc>
+    <loc>http://localhost:1313/categories/</loc>
     <xhtml:link
                 rel="alternate"
                 hreflang="zh-CN"
-                href="https://jony.ch/tags/"
+                href="http://localhost:1313/categories/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="en-US"
-                href="https://jony.ch/en/tags/"
+                href="http://localhost:1313/en/categories/"
+                />
+  </url><url>
+    <loc>http://localhost:1313/docs/tools/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/docs/tools/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/docs/tools/"
+                />
+  </url><url>
+    <loc>http://localhost:1313/tags/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="zh-CN"
+                href="http://localhost:1313/tags/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-US"
+                href="http://localhost:1313/en/tags/"
                 />
   </url>
 </urlset>

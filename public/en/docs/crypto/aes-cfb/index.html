@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AES in CFB (cipher feedback) mode: the shift register, segment size s (CFB-128 / CFB-8 / CFB-1), serial encryption and parallel decryption, no padding; error propagation, CFB-8 self-synchronisation, and what IV reuse costs. With an interactive lab.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/en/docs/crypto/aes-cfb/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="AES_CFB">
+	<meta property="og:description" content="AES in CFB (cipher feedback) mode: the shift register, segment size s (CFB-128 / CFB-8 / CFB-1), serial encryption and parallel decryption, no padding; error propagation, CFB-8 self-synchronisation, and what IV reuse costs. With an interactive lab.">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-12-01T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-12-01T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="AES_CFB">
+	<meta itemprop="description" content="AES in CFB (cipher feedback) mode: the shift register, segment size s (CFB-128 / CFB-8 / CFB-1), serial encryption and parallel decryption, no padding; error propagation, CFB-8 self-synchronisation, and what IV reuse costs. With an interactive lab.">
+	<meta itemprop="datePublished" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="wordCount" content="1042">
+
+<title>AES_CFB • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1313/en/docs/crypto/aes-cfb/">
+  <link rel="alternate" hreflang="zh" href="http://localhost:1313/docs/crypto/aes-cfb/" title="AES_CFB">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.2f20a72a5e18eecd3d56c0966e5ff01380a25f1ac0a0628b4d3a4fc21306f1e3.js" integrity="sha256-LyCnKl4Y7s09VsCWbl/wE4CiXxrAoGKLTTpPwhMG8eM=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/en"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+  
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        English
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/docs/crypto/aes-cfb/" class="flex flex-auto" data-lang="zh" hreflang="zh-CN">
+          中文
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/" class="">
+      Cryptography</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-cfb/" class="active">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>AES_CFB</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-how-it-works">1. How it works</a></li>
+    <li><a href="#2-error-propagation-and-self-synchronisation">2. Error propagation and self-synchronisation</a></li>
+    <li><a href="#3-iv-requirements">3. IV requirements</a></li>
+    <li><a href="#4-confidentiality-not-authentication">4. Confidentiality, not authentication</a></li>
+    <li><a href="#5-interactive-lab">5. Interactive lab</a></li>
+    <li><a href="#6-compared-with-other-modes">6. Compared with other modes</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="aes_cfb">AES_CFB<a class="anchor" href="#aes_cfb">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>AES_CFB</strong> is AES used in CFB (Cipher Feedback) mode, defined in <a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A §6.3</a>. PKCS#11 has four mechanisms by segment size — <code>CKM_AES_CFB128</code>, <code>CKM_AES_CFB64</code>, <code>CKM_AES_CFB8</code> and <code>CKM_AES_CFB1</code> — all taking a 16-byte IV as the parameter; in OpenSSL they are <code>aes-128-cfb</code> (i.e. CFB-128), <code>aes-128-cfb8</code> and <code>aes-128-cfb1</code>.</p>
+</blockquote><p>CFB sits between <a href="../aes-cbc/">CBC</a> and <a href="../aes-ctr/">CTR</a>: as in CTR, AES only generates the keystream and the plaintext only takes part in an XOR; as in CBC, the input of the next segment depends on the previous segment&rsquo;s <strong>ciphertext</strong>, so the blocks form a chain.</p>
+<h2 id="1-how-it-works">1. How it works<a class="anchor" href="#1-how-it-works">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:600px;height:auto" viewBox="0 0 600 220" role="img" aria-label="CFB-128 encryption: the previous ciphertext block is the input of the next AES call, whose output is XORed with the plaintext" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="60" y="10" width="110" height="30" rx="3" fill="#f5d17f"/><rect x="250" y="10" width="110" height="30" rx="3" fill="#e1e8ea"/><rect x="440" y="10" width="110" height="30" rx="3" fill="#e1e8ea"/>
+    <rect x="60" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/><rect x="250" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/><rect x="440" y="62" width="110" height="30" rx="15" fill="#e1e8ea"/>
+    <rect x="136" y="116" width="44" height="28" rx="3" fill="#b9e5c6"/><rect x="326" y="116" width="44" height="28" rx="3" fill="#b9e5c6"/><rect x="516" y="116" width="44" height="28" rx="3" fill="#b9e5c6"/>
+    <rect x="60" y="178" width="110" height="30" rx="3" fill="#10201f"/><rect x="250" y="178" width="110" height="30" rx="3" fill="#10201f"/><rect x="440" y="178" width="110" height="30" rx="3" fill="#10201f"/>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="#10201f">
+    <text x="115" y="30">IV</text><text x="305" y="30">I₁ = C₀</text><text x="495" y="30">I₂ = C₁</text>
+    <text x="115" y="82">AES_K</text><text x="305" y="82">AES_K</text><text x="495" y="82">AES_K</text>
+    <text x="158" y="135">P₀</text><text x="348" y="135">P₁</text><text x="538" y="135">P₂</text>
+  </g>
+  <g font-size="13" text-anchor="middle" fill="#edf1f2"><text x="115" y="198">C₀</text><text x="305" y="198">C₁</text><text x="495" y="198">C₂</text></g>
+  <g stroke="#4a5b5c" stroke-width="1.4" fill="none">
+    <path d="M115 40V60" marker-end="url(#fa)"/><path d="M305 40V60" marker-end="url(#fa)"/><path d="M495 40V60" marker-end="url(#fa)"/>
+    <path d="M115 92V117" marker-end="url(#fa)"/><path d="M305 92V117" marker-end="url(#fa)"/><path d="M495 92V117" marker-end="url(#fa)"/>
+    <path d="M136 130H128" marker-end="url(#fa)"/><path d="M326 130H318" marker-end="url(#fa)"/><path d="M516 130H508" marker-end="url(#fa)"/>
+    <path d="M115 141V176" marker-end="url(#fa)"/><path d="M305 141V176" marker-end="url(#fa)"/><path d="M495 141V176" marker-end="url(#fa)"/>
+    <path d="M170 193H210V25H248" marker-end="url(#fa)"/><path d="M360 193H400V25H438" marker-end="url(#fa)"/>
+  </g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="115" cy="130" r="11"/><circle cx="305" cy="130" r="11"/><circle cx="495" cy="130" r="11"/></g>
+  <path d="M104 130h22M115 119v22M294 130h22M305 119v22M484 130h22M495 119v22" stroke="#b3261e"/>
+  <text x="214" y="110" font-size="10" fill="#4a5b5c">feedback</text><text x="404" y="110" font-size="10" fill="#4a5b5c">feedback</text>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">CFB-128 encryption: the IV and then each ciphertext block are fed into AES in turn, and the output is XORed with the plaintext as the keystream</figcaption>
+</figure>
+<p>General form (segment size s bits, register I fixed at 128 bits):</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>I₀ = IV
+</span></span><span style="display:flex;"><span>Oⱼ = AES_K(Iⱼ)
+</span></span><span style="display:flex;"><span>Cⱼ = Pⱼ ⊕ MSB_s(Oⱼ)       (take the first s bits of the AES output)
+</span></span><span style="display:flex;"><span>Iⱼ₊₁ = LSB₁₂₈₋ₛ(Iⱼ) ‖ Cⱼ  (shift the register left by s bits and append the new ciphertext)
+</span></span><span style="display:flex;"><span>Decrypt: Pⱼ = Cⱼ ⊕ MSB_s(AES_K(Iⱼ))</span></span></code></pre></div><ul>
+<li><strong>CFB-128</strong>: s = 128; the register is simply replaced by the previous ciphertext block, <code>Cⱼ = Pⱼ ⊕ AES_K(Cⱼ₋₁)</code>.</li>
+<li><strong>CFB-8</strong>: s = 8; every byte needs a full AES call, so throughput is only 1/16 of CFB-128.</li>
+<li><strong>CFB-1</strong>: one AES call per <strong>bit</strong>, 128 times slower; it appears only in a few bit-oriented transmission settings.</li>
+</ul>
+<p>Some properties:</p>
+<ul>
+<li><strong>No padding needed</strong>: if the last segment is short, only the first bits of the keystream are used; the ciphertext is as long as the plaintext.</li>
+<li><strong>Encryption is serial only</strong>: each segment has to wait for the previous segment&rsquo;s ciphertext.</li>
+<li><strong>Decryption can run in parallel</strong>: every register value comes straight from the received ciphertext.</li>
+<li><strong>Only the encryption direction of AES is used</strong>: decryption also uses <code>AES_K</code>, so the AES inverse isn&rsquo;t needed.</li>
+</ul>
+<h2 id="2-error-propagation-and-self-synchronisation">2. Error propagation and self-synchronisation<a class="anchor" href="#2-error-propagation-and-self-synchronisation">#</a></h2>
+<p>A corrupted ciphertext segment affects ⌈128 / s⌉ following segments, from when it enters the register until it has been shifted out completely:</p>
+<table>
+	<thead>
+			<tr>
+					<th>Segment size</th>
+					<th>1 bit of one ciphertext byte changed</th>
+					<th>1 byte lost</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>CFB-128</td>
+					<td>The same bit flips exactly in this block, the <strong>next block</strong> is all garbage, then back to normal</td>
+					<td>Block boundaries are misaligned and <strong>everything</strong> after is unrecoverable</td>
+			</tr>
+			<tr>
+					<td>CFB-8</td>
+					<td>The same bit flips exactly in this byte, the next 16 bytes are garbage, then back to normal</td>
+					<td>About 16 bytes of garbage, then it <strong>recovers automatically</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p>Note that CFB-128&rsquo;s error pattern is the exact opposite of CBC&rsquo;s: CBC gives &ldquo;this block garbled + exact flip in the next block&rdquo;, CFB gives &ldquo;exact flip in this block + next block garbled&rdquo;.</p>
+<p>CFB-8&rsquo;s <strong>self-synchronisation</strong> is its main reason to exist: on character-oriented links that may drop bytes — serial lines, early terminal encryption — losing one byte only damages a short stretch of data, with no renegotiation needed. In the lab, one byte is dropped at byte 4: bytes 4–19 are garbage, and everything from byte 20 on is correct.</p>
+<h2 id="3-iv-requirements">3. IV requirements<a class="anchor" href="#3-iv-requirements">#</a></h2>
+<p>CFB&rsquo;s IV requirements are the same as <a href="../aes-cbc/">CBC</a>&rsquo;s: <strong>it doesn&rsquo;t need to be secret, but it must be unpredictable</strong>, with a fresh random value for every encryption.</p>
+<p>When an IV repeats, the two messages have exactly the same keystream up to the first segment where they differ:</p>
+<ul>
+<li>The same plaintext prefix gives the same ciphertext prefix;</li>
+<li>The first differing segment also leaks <code>P ⊕ P′</code> (a whole 16-byte block with CFB-128, 1 byte with CFB-8);</li>
+<li>After that, different ciphertext goes into the register and the keystreams diverge.</li>
+</ul>
+<p>This is milder than counter reuse in CTR (where the whole message leaks), but just as unacceptable.</p>
+<h2 id="4-confidentiality-not-authentication">4. Confidentiality, not authentication<a class="anchor" href="#4-confidentiality-not-authentication">#</a></h2>
+<p>Like ECB, CBC and CTR, CFB has no integrity protection. Flipping a bit in a ciphertext segment flips exactly the same bit of the plaintext, and the attacker only has to sacrifice the next segment (the next block in CFB-128). In the lab, byte 4 of the ciphertext is XORed with <code>08</code>, turning &ldquo;pay <strong>1</strong>00&rdquo; into &ldquo;pay <strong>9</strong>00&rdquo;, and the decryptor raises no error.</p>
+<p>When integrity is needed, use an authenticated encryption mode such as <a href="../aes-gcm/">AES-GCM</a>, or add a MAC after CFB (Encrypt-then-MAC).</p>
+<h2 id="5-interactive-lab">5. Interactive lab<a class="anchor" href="#5-interactive-lab">#</a></h2>
+<p>The lab below breaks CFB into 8 steps: the first 4 are encryption (inputs, first segment, feedback, remaining segments), steps 5–7 are the decryptor (receive, decrypt, error propagation), and step 8 shows IV reuse. Each row of the 256-byte data block on the right is 16 bytes.</p>
+<p>Things to try:</p>
+<ul>
+<li>Switch the &ldquo;segment size&rdquo; between CFB-128 and CFB-8: the register shift arrow (≪ s) in the diagram appears only for CFB-8</li>
+<li>CFB-128 + &ldquo;ciphertext changed&rdquo;: in step 6, byte 4 becomes exactly &ldquo;9&rdquo; and bytes 16–31 are a whole block of garbage</li>
+<li>CFB-8 + &ldquo;1 byte lost in transit&rdquo;: the garbage lasts only 16 bytes and then recovers automatically; under the same conditions with CFB-128, all the following data is unrecoverable</li>
+<li>Step 8: two messages with the same IV and the same beginning have exactly the same ciphertext prefix</li>
+<li>&ldquo;Example → NIST F.3.13&rdquo;: the CFB-128 ciphertext should be <code>3b3fd92eb72dad20…</code>; &ldquo;Example → NIST F.3.7&rdquo;: the CFB-8 ciphertext should be <code>3b79424c9c0dd436…</code></li>
+</ul>
+<p>The lab&rsquo;s interface is currently in Chinese.</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-cfb-lab.html" title="AES_CFB lab" loading="lazy"></iframe>
+<p><a href="/crypto/aes-cfb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="6-compared-with-other-modes">6. Compared with other modes<a class="anchor" href="#6-compared-with-other-modes">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th><a href="../aes-cbc/">CBC</a></th>
+					<th>CFB-128</th>
+					<th>CFB-8</th>
+					<th><a href="../aes-ctr/">CTR</a></th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Padding</td>
+					<td>Needed</td>
+					<td>Not needed</td>
+					<td>Not needed</td>
+					<td>Not needed</td>
+			</tr>
+			<tr>
+					<td>IV</td>
+					<td>Unpredictable</td>
+					<td>Unpredictable</td>
+					<td>Unpredictable</td>
+					<td>Unique</td>
+			</tr>
+			<tr>
+					<td>Parallel encryption</td>
+					<td>No</td>
+					<td>No</td>
+					<td>No</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>Parallel decryption</td>
+					<td>Yes</td>
+					<td>Yes</td>
+					<td>Yes</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>Uses the AES inverse</td>
+					<td>Yes</td>
+					<td>No</td>
+					<td>No</td>
+					<td>No</td>
+			</tr>
+			<tr>
+					<td>AES calls per byte</td>
+					<td>1/16</td>
+					<td>1/16</td>
+					<td>1</td>
+					<td>1/16</td>
+			</tr>
+			<tr>
+					<td>1 bad ciphertext bit</td>
+					<td>This block garbled + same bit of the next block flipped</td>
+					<td>Same bit of this block flipped + next block garbled</td>
+					<td>This byte flipped + next 16 bytes garbled</td>
+					<td>Only the same bit flips</td>
+			</tr>
+			<tr>
+					<td>Recovers after 1 lost byte</td>
+					<td>No</td>
+					<td>No</td>
+					<td>Yes (self-synchronising)</td>
+					<td>No</td>
+			</tr>
+			<tr>
+					<td>PKCS#11</td>
+					<td><code>CKM_AES_CBC</code></td>
+					<td><code>CKM_AES_CFB128</code></td>
+					<td><code>CKM_AES_CFB8</code></td>
+					<td><code>CKM_AES_CTR</code></td>
+			</tr>
+	</tbody>
+</table>
+<p>Today CFB appears mainly in some older protocols and legacy systems (OpenPGP, for example, uses a CFB variant). New designs usually go straight to CTR or GCM.</p>
+<h2 id="references">References<a class="anchor" href="#references">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A — Recommendation for Block Cipher Modes of Operation</a>, §6.3 and Appendix F.3 (CFB test vectors)</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc4880#section-13.9">RFC 4880 §13.9 — OpenPGP CFB mode</a></li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/en/docs/crypto/aes-cbc/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_CBC</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/en/docs/crypto/aes-ofb/" class="flex align-center">
+        <span>AES_OFB</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-how-it-works">1. How it works</a></li>
+    <li><a href="#2-error-propagation-and-self-synchronisation">2. Error propagation and self-synchronisation</a></li>
+    <li><a href="#3-iv-requirements">3. IV requirements</a></li>
+    <li><a href="#4-confidentiality-not-authentication">4. Confidentiality, not authentication</a></li>
+    <li><a href="#5-interactive-lab">5. Interactive lab</a></li>
+    <li><a href="#6-compared-with-other-modes">6. Compared with other modes</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
