@@ -141,10 +141,8 @@ Things to try:
 - "1 bit of the ciphertext changed": see how a single bit turns seed and DB into garbage, failing at step 12
 - "Different label on the decrypting side": seed and DB are both recovered correctly, yet the lHash check in step 14 fails
 
-The lab's interface is currently in Chinese.
-
-<iframe id="oaep-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/oaep-lab.html" title="OAEP lab" loading="lazy"></iframe>
-<p><a href="/crypto/oaep-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="oaep-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/oaep-lab.html" title="OAEP lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/oaep-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

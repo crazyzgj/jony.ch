@@ -124,10 +124,8 @@ Things to try:
 - Step 8: encrypt a second message with the same CTR₀; knowing the first plaintext recovers the second
 - "Example → NIST SP 800-38A F.5.1": the ciphertext should be `874d6191b620e326…`, and block 3 should be `1e031dda2fbe03d1792170a0f3009cee`
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-ctr-lab.html" title="AES_CTR lab" loading="lazy"></iframe>
-<p><a href="/crypto/aes-ctr-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/aes-ctr-lab.html" title="AES_CTR lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/aes-ctr-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHA1_RSA_PKCS_PSS lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>SHA1_RSA_PKCS_PSS lab</h1>
+    <p class="lead">RSA-PSS signature: hash the message with SHA-1, encode it with a random salt into a 256-byte EM, and sign with the <b>private key</b>; the verifier recovers EM with the <b>public key</b>, recomputes the hash and compares. The hashes, masks and modular exponentiations on this page are real results computed on the spot.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">Message to sign</label>
+      <input type="text" id="plain" value="pay 100 to alice" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="slen">Salt length sLen</label>
+      <select id="slen"><option value="20" selected>20 bytes (= hLen)</option><option value="0">0 bytes (deterministic)</option></select>
+    </div>
+    <div class="field">
+      <label for="scn">Conditions at verification</label>
+      <select id="scn">
+        <option value="ok" selected>All normal</option>
+        <option value="msg">Message changed ("!" appended)</option>
+        <option value="sig">1 bit of the signature changed</option>
+      </select>
+    </div>
+    <div class="field">
+      <span class="lab">Salt random bytes</span>
+      <div class="seedrow">
+        <label class="chk"><input type="checkbox" id="fixseed">Fixed</label>
+        <button type="button" class="btn" id="reseed">New</button>
+      </div>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,cat,eq,b1,xor,X,T,OK,BAD,blank,put,fillAll}=L;
+const HS=L.HASH['SHA-1'],hLen=HS.len;
+let pool=L.randPool(64,false);
+
+function build(o){
+  const sLen=o.sLen,emLen=K,dbLen=emLen-hLen-1,psLen=emLen-sLen-hLen-2,sAt=dbLen-sLen;
+  const M=TE.encode(o.plain),mHash=HS.fn(M);
+  const cap=`${M.length} bytes (hashed first, any length)`;
+  const salt=o.pool.slice(0,sLen),pad1=new Uint8Array(8);
+  const Mp=cat(pad1,mHash,salt),H=HS.fn(Mp);
+  const DB=cat(new Uint8Array(psLen),b1(1),salt);
+  const G=L.mgf1(HS,H,dbLen),dbMask=G.out,maskedDB=xor(DB,dbMask);
+  const top=maskedDB[0];maskedDB[0]&=0x7f;
+  const EM=cat(maskedDB,H,b1(0xbc));
+  const crt=L.rsaPrivateCRT(L.b2n(EM)),sig=L.n2b(crt.m,K);
+
+  // transmission + verification
+  let sent=sig,tam=null;
+  if(o.scn==='sig'){tam=L.tamperLast(sig);sent=tam.sent;}
+  const vText=o.scn==='msg'?o.plain+'!':o.plain,Mv=TE.encode(vText);
+  const EM2=L.rsaPublic(sent);
+  const bcOK=EM2[K-1]===0xbc,topOK=(EM2[0]&0x80)===0;
+  const mdb2=EM2.slice(0,dbLen),H2=EM2.slice(dbLen,dbLen+hLen);
+  const dbMask2=L.mgf1(HS,H2,dbLen).out,DB2=xor(mdb2,dbMask2);DB2[0]&=0x7f;
+  let psOK=true;for(let i=0;i<psLen;i++)if(DB2[i]!==0){psOK=false;break;}
+  const oneOK=DB2[psLen]===1,salt2=DB2.slice(sAt);
+  const mHash2=HS.fn(Mv),Mp2=cat(pad1,mHash2,salt2),Hp=HS.fn(Mp2),hOK=eq(Hp,H2);
+  const valid=bcOK&&topOK&&psOK&&oneOK&&hOK;
+  const txt=s=>s===''?'(empty)':s;
+
+  // data block state per step
+  const mpCells=(mh,sl)=>put(put(put(blank(),0,pad1,'z'),8,mh,'m'),28,sl,'sd');
+  const s1=blank();
+  const s2=put(s1,sAt,salt,'sd');
+  const s4=put(s2,dbLen,H,'lh');
+  const s5=put(put(s4,0,new Uint8Array(psLen),'zp'),psLen,b1(1),'sep');
+  const s7=put(s5,0,maskedDB,'mdb');
+  const s8=put(s7,K-1,b1(0xbc),'bc');
+  const s9=fillAll(sig,'ct');
+  const s10prev=fillAll(sent,'ct');if(tam)s10prev[K-1]={v:sent[K-1],r:'bad'};
+  const s10=fillAll(EM2,'em');
+  const s11=put(put(s10,K-1,b1(EM2[K-1]),bcOK?'bc':'bad'),0,b1(EM2[0]),topOK?'mdb':'bad');
+  const s12=put(put(s11,0,DB2,'em'),dbLen,H2,'lh');
+  let s13=put(s12,0,DB2.slice(0,psLen),psOK?'zp':'bad');
+  s13=put(s13,psLen,DB2.slice(psLen,psLen+1),oneOK?'sep':'bad');
+  s13=put(s13,sAt,salt2,'sd');
+  const s15=put(s13.map(c=>({v:c.v,r:'dim'})),dbLen,H2,hOK?'lh':'bad');
+  const DBR=[[0,dbLen]],HR=[[dbLen,dbLen+hLen]];
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1},x));
+  add({lb:'mHash',title:'mHash = SHA-1(M)',phase:'enc',
+    desc:`A signature never processes the message itself; it hashes it first: however long the message is, it's compressed into the ${hLen}-byte mHash. This is what "SHA1_" in the mechanism name means. The 256-byte data block on the right is the EM about to be built, still empty for now.`,
+    formula:`mHash = SHA-1(M), ${hLen} bytes`,
+    cells:s1,rows:[['Message',T(txt(o.plain))],['M',X(M)],['mHash',X(mHash)]]});
+  add({lb:'salt',title:`salt: ${sLen} random bytes`,phase:'enc',
+    desc:sLen?`Take a ${sLen}-byte random salt. This is where the "probabilistic" in PSS comes from: each signature of the same message has a different value. The salt ends up hidden at the end of DB inside EM, and the verifier recovers it from the signature.`
+      :'With sLen = 0 there is no salt and PSS degrades into a deterministic signature: the same message always gives the same signature, and the security proof gets weaker.',
+    formula:`salt ← ${sLen} random bytes (commonly sLen = hLen = ${hLen})`,
+    cells:s2,tg:sLen?[[sAt,dbLen]]:null,rows:[['salt',X(salt)],['Length',T(`${sLen} bytes`)]]});
+  add({lb:'M′',title:'M′ = 00×8 ‖ mHash ‖ salt',phase:'enc',
+    desc:`Concatenate 8 bytes of 00, mHash and the salt into the ${Mp.length}-byte M′. The small grid on the right is the byte layout of M′. The 8 zero bytes are a fixed prefix (padding₁).`,
+    formula:`M′ = 00 00 00 00 00 00 00 00 ‖ mHash (${hLen}) ‖ salt (${sLen})\n   = ${Mp.length} bytes`,
+    cells:s2,aux:{type:'mask',title:'Byte layout of M′',cells:mpCells(mHash,salt)},rows:[['M′',X(Mp)]]});
+  add({lb:'H',title:'H = SHA-1(M′)',phase:'enc',
+    desc:`Hash M′ once more to get the ${hLen}-byte H. H binds both the message and the salt, and goes as is into EM, from the ${hLen+1}th-last to the 2nd-last byte.`,
+    formula:'H = SHA-1(M′)',
+    cells:s4,tg:HR,rows:[['H',X(H)]]});
+  add({lb:'DB',title:'DB = PS ‖ 01 ‖ salt',phase:'enc',
+    desc:`DB consists of ${psLen} bytes of 00 (PS), a 01 separator and the salt, ${dbLen} bytes in all. On verification, the 01 marks where the salt starts.`,
+    formula:`PS length = emLen − sLen − hLen − 2 = 256 − ${sLen} − ${hLen} − 2 = ${psLen}\nDB = PS (${psLen}) ‖ 01 ‖ salt (${sLen}) = ${dbLen} bytes`,
+    cells:s5,tg:DBR,rows:[['DB',X(DB)]]});
+  add({lb:'MGF',title:'dbMask = MGF1(H, 235)',phase:'enc',
+    desc:`MGF1 stretches the ${hLen}-byte H into a ${dbLen}-byte mask: compute SHA-1(H ‖ 4-byte counter) repeatedly, concatenate and truncate.`,
+    formula:`dbMask = MGF1-SHA1(H, ${dbLen})`,
+    cells:s5,hi:HR,tg:DBR,aux:{type:'mgf',title:'MGF1 block by block (SHA-1)',hname:'SHA-1',tag:'H',blocks:G.blocks,need:dbLen},
+    rows:[['Blocks needed',T(`⌈${dbLen} ÷ ${hLen}⌉ = ${G.blocks.length}`)],['dbMask',X(dbMask)]]});
+  add({lb:'⊕',title:'maskedDB = DB ⊕ dbMask, clear the top bit',phase:'enc',
+    desc:`XOR byte by byte to cover DB. Then clear the top bit of maskedDB's first byte: emBits = modBits − 1 = 2047, which guarantees EM's integer value is less than n. Here the first byte goes ${hex(b1(top))} → ${hex(b1(maskedDB[0]))}.`,
+    formula:'maskedDB = DB ⊕ dbMask\nmaskedDB[0] &= 0x7f    (8·emLen − emBits = 1 bit)',
+    cells:s7,hi:HR,tg:DBR,aux:{type:'mask',title:'dbMask, aligned byte for byte with the data block',cells:put(blank(),0,dbMask,'mk')},
+    rows:[['maskedDB',X(maskedDB)],['First byte',T(`${hex(b1(top))} → ${hex(b1(maskedDB[0]))} (top bit cleared)`)]]});
+  add({lb:'EM',title:'EM = maskedDB ‖ H ‖ bc',phase:'enc',
+    desc:'The last byte is fixed at 0xbc (the trailer field), and encoding is done. Unlike encryption padding there is no leading 00; EM < n is guaranteed by the cleared top bit.',
+    formula:`EM = maskedDB (${dbLen}) ‖ H (${hLen}) ‖ bc = 256 bytes`,
+    cells:s8,rows:[['EM',X(EM)]]});
+  add({lb:'Sign',title:'RSA private-key operation: s = EMᵈ mod n',phase:'enc',
+    desc:'Signing uses the private key: treat EM as a 2048-bit integer and compute s = EMᵈ mod n, using CRT to split it into two 1024-bit operations mod p and mod q. Only the holder of the private key can compute s.',
+    formula:'mP = EM^dP mod p\nmQ = EM^dQ mod q\nh  = qInv·(mP − mQ) mod p\ns  = mQ + q·h',
+    cells:s9,aux:L.crtAux(crt,sig),rows:[['Signature s',X(sig)],['Length',T('256 bytes, sent along with the message')]]});
+  add({lb:'sᵉ',title:'RSA public-key operation: EM′ = sᵉ mod n',phase:'dec',
+    desc:'The verifier has only the public key and computes sᵉ mod n to recover EM′. '+(tam?`Here 1 bit of the signature was flipped in transit (last byte ${hex(b1(tam.from))} → ${hex(b1(tam.to))}), and the recovered EM′ is a heap of meaningless bytes.`:'')+
+      (o.scn==='msg'?`Here the signature itself is untouched, so EM′ will be exactly the same as at signing; what changed is the message (received as "${vText}").`:''),
+    formula:'EM′ = s^e mod n    (e = 65537)',
+    cells:s10,prev:s10prev,aux:L.rsaAux(),dgBad:tam?['box-s']:[],
+    rows:[['Received signature',X(sent)],...(tam?[['Changed in transit',BAD(`last byte ${hex(b1(tam.from))} → ${hex(b1(tam.to))}`)]]:[]),['EM′',X(EM2)],['EM′ vs the EM at signing',eq(EM2,EM)?OK('identical'):BAD('different')]]});
+  add({lb:'bc',title:'Check the bc trailer byte and the top bit',phase:'dec',fail:!(bcOK&&topOK),
+    desc:'The last byte of EM′ must be 0xbc, and the top bit of the first byte must be 0. If either fails, the signature is immediately judged invalid.',
+    formula:'EM′[255] == bc ?\nEM′[0] & 0x80 == 0 ?',
+    cells:s11,hi:[[0,1],[K-1,K]],dgBad:[...(bcOK?[]:['em-bc']),...(topOK?[]:['em-mdb'])],
+    rows:[['Trailer byte',bcOK?OK('bc'):BAD(`${hex(b1(EM2[K-1]))}, should be bc`)],['Top bit of first byte',topOK?OK('0'):BAD('1, should be 0')]]});
+  add({lb:'DB',title:'Recover DB with MGF1(H)',phase:'dec',
+    desc:'Split out maskedDB and H, recompute dbMask from H, XOR to get DB, then clear the top bit of the first byte. '+(eq(H2,H)?'H is the same as at signing, so dbMask is exactly the same too.':'H is already wrong, so the computed DB is garbage.'),
+    formula:'DB = maskedDB ⊕ MGF1(H, 235)\nDB[0] &= 0x7f',
+    cells:s12,hi:HR,tg:DBR,aux:{type:'mask',title:'dbMask′ = MGF1(H′)',cells:put(blank(),0,dbMask2,'mk')},
+    rows:[['H (in EM′)',X(H2)],['DB′',X(DB2)]]});
+  add({lb:'01',title:'Check PS ‖ 01 and extract the salt',phase:'dec',fail:!(psOK&&oneOK),
+    desc:`DB should be ${psLen} bytes of 00, a 01, then ${sLen} bytes of salt. Note that the verifier must know sLen in advance. ${psOK&&oneOK?'The format is correct; extract the salt.':'The format is wrong; the signature is invalid.'}`,
+    formula:`DB′[0 .. ${psLen}) all 00 ?\nDB′[${psLen}] == 01 ?\nsalt = last ${sLen} bytes of DB′`,
+    cells:s13,hi:[[0,psLen+1]],tg:sLen?[[sAt,dbLen]]:null,dgBad:[...(psOK?[]:['db-ps']),...(oneOK?[]:['db-01'])],
+    rows:[['PS all 00',psOK?OK('passed'):BAD('failed')],['Separator 01',oneOK?OK('passed'):BAD(`${hex(b1(DB2[psLen]))}, should be 01`)],['salt′',X(salt2)]]});
+  add({lb:'H′',title:'H′ = SHA-1(00×8 ‖ SHA-1(M) ‖ salt)',phase:'dec',
+    desc:`The verifier recomputes mHash from the message it received${o.scn==='msg'?` "${vText}"`:''}, builds M′ with the extracted salt, and hashes it to get H′. ${o.scn==='msg'?'Changing just one character of the message makes mHash completely different.':''}`,
+    formula:'mHash′ = SHA-1(received message)\nM′ = 00×8 ‖ mHash′ ‖ salt′\nH′ = SHA-1(M′)',
+    cells:s13,aux:{type:'mask',title:'M′ as built by the verifier',cells:mpCells(mHash2,salt2)},
+    rows:[['Received message',T(txt(vText))],['mHash′',X(mHash2)],['vs mHash at signing',eq(mHash2,mHash)?OK('same'):BAD('different')],['H′',X(Hp)]]});
+  const failed=[!bcOK&&'trailer byte is not bc',!topOK&&'top bit of first byte is not 0',!psOK&&'PS is not all 00',!oneOK&&'separator 01 not found',!hOK&&'H′ ≠ H'].filter(Boolean);
+  add({lb:'Compare',title:valid?'H′ == H: signature valid':'Signature invalid',phase:'dec',fail:!valid,
+    desc:valid?'The recomputed H′ is exactly the same as H in EM′: the message really was signed by the private-key holder and hasn\'t been changed.':
+      'Verification failed. A signature scheme only answers "valid / invalid"; it doesn\'t, and doesn\'t need to, say why. Any change (to the message or the signature) makes it fail.',
+    formula:'H′ == H ?',
+    cells:s15,hi:HR,
+    rows:[['H (from the signature)',X(H2)],['H′ (recomputed)',X(Hp)],['Verdict',valid?OK('signature valid'):BAD('signature invalid')],...(valid?[]:[['Reason (shown only on this page)',T(failed.join(', '))]])]});
+  return{steps,cap};
+}
+
+const DB3=['db-ps','db-01','db-salt'],EM3=['em-mdb','em-h','em-bc'];
+CryptoLab.run({
+  root:document.getElementById('lab'),
+  phaseLabels:['Signer · uses the private key','Verifier · public key only'],
+  names:{z:'00 prefix',m:'mHash',zp:'PS (00)',sep:'Separator 01',sd:'salt',lh:'H',bc:'Trailer bc',mdb:'maskedDB',mk:'Mask',ct:'Signature s',em:'Recovered bytes',bad:'Check failed',dim:'Not compared'},
+  order:['z','m','zp','sep','sd','lh','mdb','bc','ct','em','bad','dim'],
+  labels:['mHash','salt','M′','H','DB','MGF','⊕','EM','Sign','sᵉ','bc','DB','01','H′','Compare'],
+  lanes:[['Sign · private key',0,9],['Verify · public key',9,15]],
+  read:()=>({plain:document.getElementById('plain').value,scn:document.getElementById('scn').value,
+    sLen:+document.getElementById('slen').value,
+    pool:document.getElementById('fixseed').checked?L.randPool(64,true):pool}),
+  build,
+  watch:{change:['scn','slen','fixseed'],input:['plain']},
+  diagram:{
+    vb:'-20 0 420 620',
+    boxes:{
+      'msg':{x:140,y:16,w:120,h:34,t:d=>d?'Received M':'Message M',f:'--r-msg'},
+      'rng':{x:300,y:16,w:90,h:34,t:'Random salt',f:'--surface-2'},
+      'mp-pad':{x:40,y:130,w:80,h:34,t:'00×8',f:'--r-z'},
+      'mp-mh':{x:120,y:130,w:130,h:34,t:'mHash',f:'--r-msg'},
+      'mp-salt':{x:250,y:130,w:110,h:34,t:'salt',f:'--r-sd'},
+      'db-ps':{x:20,y:280,w:150,h:34,t:'PS 00…00',f:'--r-ps'},
+      'db-01':{x:170,y:280,w:30,h:34,t:'01',f:'--r-sep'},
+      'db-salt':{x:200,y:280,w:90,h:34,t:'salt',f:'--r-sd'},
+      'em-mdb':{x:20,y:420,w:270,h:34,t:'maskedDB',f:'--r-mdb',hatch:1},
+      'em-h':{x:290,y:420,w:80,h:34,t:'H',f:'--r-lh'},
+      'em-bc':{x:370,y:420,w:30,h:34,t:'bc',f:'--r-mk'},
+      'rsa':{x:100,y:500,w:200,h:34,rx:17,f:'--surface-2',t:d=>d?'EM′ = sᵉ mod n':'s = EMᵈ mod n (CRT)'},
+      'box-s':{x:20,y:574,w:360,h:34,f:'--fg',inv:1,t:d=>d?'Received signature s · 256 bytes':'Signature s · 256 bytes'}
+    },
+    circles:{
+      'h1':{x:200,y:84,r:22,t:'Hash'},
+      'h2':{x:200,y:222,r:22,t:'Hash'},
+      'x1':{x:155,y:364,r:10,xor:1},
+      'G':{x:250,y:364,r:22,t:'MGF'}
+    },
+    edges:{
+      'e-msg-h1':{p:[[200,50],[200,62]],n0:1,n1:1},
+      'e-h1-mh':{p:[[200,106],[200,118],[185,118],[185,130]],n0:1,n1:1},
+      'e-rng-salt':{p:[[345,50],[345,118],[305,118],[305,130]],n0:1,n1:1},
+      'e-mp-h2':{p:[[200,164],[200,200]],n0:1,n1:1},
+      'e-salt':{p:[[305,164],[305,262],[245,262],[245,280]],n0:1,n1:1,rev:1},
+      'e-h-j':{p:[[222,222],[330,222],[330,364]],n0:1,n1:0,rev:1},
+      'e-j-emh':{p:[[330,364],[330,420]],n0:0,n1:1,rev:1},
+      'e-j-g':{p:[[330,364],[272,364]],n0:0,n1:1},
+      'e-g-x1':{p:[[228,364],[165,364]],n0:1,n1:1},
+      'e-db-x1':{p:[[155,314],[155,354]],n0:1,n1:1,rev:1},
+      'e-x1-mdb':{p:[[155,374],[155,420]],n0:1,n1:1,rev:1},
+      'e-em-rsa':{p:[[200,454],[200,500]],n0:1,n1:1,rev:1},
+      'e-rsa-s':{p:[[200,534],[200,574]],n0:1,n1:1,rev:1}
+    },
+    jn:[[330,364]],
+    ann:[[34,152,'end','M′'],[14,302,'end','DB'],[14,442,'end','EM'],[14,596,'end','s']],
+    map:[
+      {i:['msg'],o:['e-msg-h1','h1','e-h1-mh','mp-mh']},
+      {o:['rng','e-rng-salt','mp-salt']},
+      {i:['mp-mh','mp-salt'],o:['mp-pad']},
+      {i:['mp-pad','mp-mh','mp-salt'],o:['e-mp-h2','h2']},
+      {i:['mp-salt'],o:['e-salt',...DB3]},
+      {i:['h2'],o:['e-h-j','e-j-g','G']},
+      {i:[...DB3,'G'],o:['e-g-x1','e-db-x1','x1','e-x1-mdb','em-mdb']},
+      {i:['em-mdb','h2'],o:['e-j-emh','em-h','em-bc']},
+      {i:EM3,o:['e-em-rsa','rsa','e-rsa-s','box-s']},
+      {i:['box-s'],o:['e-rsa-s','rsa','e-em-rsa',...EM3]},
+      {o:['em-bc','em-mdb']},
+      {i:['em-h','em-mdb'],o:['e-j-emh','e-j-g','G','e-g-x1','e-x1-mdb','x1','e-db-x1',...DB3]},
+      {o:DB3},
+      {i:['msg','db-salt'],o:['e-msg-h1','h1','e-h1-mh','mp-mh','e-salt','mp-salt','mp-pad','e-mp-h2','h2']},
+      {i:['em-h'],o:['h2','e-h-j']}
+    ],
+    caption:d=>d?'<b>↑ Verification</b> · Public key only. Recover EM′, use H to unmask DB and extract the salt, then recompute H′ from the received message and compare it with H in EM′.'
+      :'<b>↓ Signing</b> · Uses the private key. Hash the message, compute H together with the random salt; H generates a mask through MGF to cover DB; finally the RSA private-key operation.'
+  }
+});
+document.getElementById('reseed').addEventListener('click',()=>{pool=L.randPool(64,false);document.getElementById('fixseed').dispatchEvent(new Event('change'));});
+document.getElementById('fixseed').addEventListener('change',e=>{document.getElementById('reseed').disabled=e.target.checked;});
+})();
+</script>
+</body>
+</html>

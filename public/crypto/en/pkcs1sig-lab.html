@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHA1_RSA_PKCS lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>SHA1_RSA_PKCS lab</h1>
+    <p class="lead">PKCS#1 v1.5 signature: hash the message with SHA-1, wrap it in a DigestInfo, pad it as 00 01 ‖ FF…FF ‖ 00 ‖ DigestInfo and sign with the <b>private key</b>; the verifier recovers it with the <b>public key</b> and compares it byte by byte with a re-encoding of the received message. The hashes and modular exponentiations on this page are real results computed on the spot.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">Message to sign</label>
+      <input type="text" id="plain" value="pay 100 to alice" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="scn">Conditions at verification</label>
+      <select id="scn">
+        <option value="ok" selected>All normal</option>
+        <option value="msg">Message changed ("!" appended)</option>
+        <option value="sig">1 bit of the signature changed</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,b1,X,T,OK,BAD,blank,put,fillAll}=L;
+const HS=L.HASH['SHA-1'],hLen=HS.len;
+const DIP=unhex('3021300906052b0e03021a05000414');          // SHA-1 DigestInfo prefix (RFC 8017 §9.2)
+const tLen=DIP.length+hLen,psLen=K-tLen-3,sepAt=2+psLen,tAt=sepAt+1,hAt=tAt+DIP.length;
+const encode=h=>cat(b1(0),b1(1),new Uint8Array(psLen).fill(0xff),b1(0),DIP,h);
+
+function build(o){
+  const M=TE.encode(o.plain),H=HS.fn(M),Tv=cat(DIP,H),EM=encode(H);
+  const cap=`${M.length} bytes (hashed first, any length)`;
+  const crt=L.rsaPrivateCRT(L.b2n(EM)),sig=L.n2b(crt.m,K);
+  const sig2=L.n2b(L.rsaPrivateCRT(L.b2n(EM)).m,K);
+
+  // transmission + verification
+  let sent=sig,tam=null;
+  if(o.scn==='sig'){tam=L.tamperLast(sig);sent=tam.sent;}
+  const vText=o.scn==='msg'?o.plain+'!':o.plain,Mv=TE.encode(vText);
+  const EM2=L.rsaPublic(sent);
+  const yOK=EM2[0]===0,tOK=EM2[1]===1;
+  let i=2;while(i<K&&EM2[i]===0xff)i++;
+  const ps2=i-2,sepOK=i<K&&EM2[i]===0&&ps2>=8,structOK=yOK&&tOK&&sepOK;
+  const T2=sepOK?EM2.slice(i+1):new Uint8Array(0);
+  const oidOK=T2.length===tLen&&eq(T2.slice(0,DIP.length),DIP);
+  const H2=oidOK?T2.slice(DIP.length):EM2.slice(K-hLen);
+  const Hv=HS.fn(Mv),EMre=encode(Hv),valid=eq(EM2,EMre),hOK=eq(H2,Hv);
+  let diff=0;for(let j=0;j<K;j++)if(EM2[j]!==EMre[j])diff++;
+  const txt=s=>s===''?'(empty)':s,ffs=new Uint8Array(psLen).fill(0xff);
+
+  // data block state per step
+  const s1=put(blank(),hAt,H,'lh');
+  const s2=put(s1,tAt,DIP,'di');
+  const s3=put(put(put(put(s2,0,b1(0),'z'),1,b1(1),'hd'),2,ffs,'zp'),sepAt,b1(0),'sep');
+  const s4=fillAll(sig,'ct');
+  const s5prev=fillAll(sent,'ct');if(tam)s5prev[K-1]={v:sent[K-1],r:'bad'};
+  const s5=fillAll(EM2,'em');
+  let s6=put(put(s5,0,b1(EM2[0]),yOK?'z':'bad'),1,b1(EM2[1]),tOK?'hd':'bad');
+  s6=put(s6,2,EM2.slice(2,Math.min(i,K)),sepOK?'zp':'bad');
+  if(i<K)s6=put(s6,i,b1(EM2[i]),sepOK?'sep':'bad');
+  let s7=s6;
+  if(sepOK){s7=put(s7,i+1,T2.slice(0,DIP.length),oidOK?'di':'bad');if(oidOK)s7=put(s7,hAt,H2,'lh');}
+  const s9=Array.from(EM2,(v,j)=>({v,r:v===EMre[j]?'dim':'bad'}));
+  if(valid)for(let j=0;j<K;j++)s9[j]=s3[j].v<0?s9[j]:{v:EM2[j],r:s3[j].r};
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1},x));
+  add({lb:'H',title:'H = SHA-1(M)',phase:'enc',
+    desc:`First hash the message: however long it is, it's compressed into the ${hLen}-byte H, which goes in the last ${hLen} bytes of EM. This is what "SHA1_" in the mechanism name means: the hashing is done inside the mechanism.`,
+    formula:`H = SHA-1(M), ${hLen} bytes`,
+    cells:s1,tg:[[hAt,K]],rows:[['Message',T(txt(o.plain))],['M',X(M)],['H',X(H)]]});
+  add({lb:'T',title:'T = DigestInfo(SHA-1, H)',phase:'enc',
+    desc:`Wrap H in the ASN.1 DER structure DigestInfo: the leading ${DIP.length} bytes are a fixed prefix stating "this is a SHA-1 hash". The verifier then compares not only the hash value but also the hash algorithm, so it can't be swapped for a weaker one.`,
+    formula:'30 21                 SEQUENCE, 33 bytes\n   30 09              SEQUENCE AlgorithmIdentifier\n      06 05 2b0e03021a   OID 1.3.14.3.2.26 = SHA-1\n      05 00              NULL parameters\n   04 14              OCTET STRING, 20 bytes\n      H',
+    cells:s2,tg:[[tAt,hAt]],rows:[['DigestInfo prefix',X(DIP)],['T',X(Tv)],['T length',T(`${tLen} bytes`)]]});
+  add({lb:'EM',title:'EM = 00 ‖ 01 ‖ FF…FF ‖ 00 ‖ T',phase:'enc',
+    desc:`Start with 00 01 (block type 01 means signature), then ${psLen} bytes of FF, then a 00 separator, and finally T, making 256 bytes. Unlike encryption padding there is no randomness here: PS is all FF, so the same message always gives the same EM.`,
+    formula:`PS length = emLen − tLen − 3 = 256 − ${tLen} − 3 = ${psLen} (at least 8)\nEM = 00 ‖ 01 ‖ FF×${psLen} ‖ 00 ‖ T (${tLen}) = 256 bytes`,
+    cells:s3,rows:[['EM',X(EM)]]});
+  add({lb:'Sign',title:'RSA private-key operation: s = EMᵈ mod n',phase:'enc',
+    desc:'Compute s = EMᵈ mod n with the private key, using CRT to split it into two 1024-bit operations mod p and mod q. Because EM is deterministic, "sign again" gives exactly the same signature as the first time.',
+    formula:'mP = EM^dP mod p\nmQ = EM^dQ mod q\nh  = qInv·(mP − mQ) mod p\ns  = mQ + q·h',
+    cells:s4,aux:L.crtAux(crt,sig),
+    rows:[['Signature s',X(sig)],['Sign again',X(sig2)],['The two signatures',eq(sig,sig2)?T('identical (deterministic signature)'):T('different')]]});
+  add({lb:'sᵉ',title:'RSA public-key operation: EM′ = sᵉ mod n',phase:'dec',
+    desc:'The verifier has only the public key and computes sᵉ mod n to recover EM′. '+(tam?`Here 1 bit of the signature was flipped in transit (last byte ${hex(b1(tam.from))} → ${hex(b1(tam.to))}), and the recovered EM′ is a heap of meaningless bytes.`:'')+
+      (o.scn==='msg'?`Here the signature itself is untouched, so EM′ will be exactly the same as at signing; what changed is the message (received as "${vText}").`:''),
+    formula:'EM′ = s^e mod n    (e = 65537)',
+    cells:s5,prev:s5prev,aux:L.rsaAux(),dgBad:tam?['box-s']:[],
+    rows:[['Received signature',X(sent)],...(tam?[['Changed in transit',BAD(`last byte ${hex(b1(tam.from))} → ${hex(b1(tam.to))}`)]]:[]),['EM′',X(EM2)],['EM′ vs the EM at signing',eq(EM2,EM)?OK('identical'):BAD('different')]]});
+  add({lb:'00 01',title:'Look at the padding: 00 01 FF…FF 00',phase:'dec',fail:!structOK,
+    desc:`EM′ should start with 00 01, followed by a run of FF and then a 00. ${structOK?`There are ${ps2} FFs here; the structure is correct.`:'The structure is wrong; the signature is invalid.'} This step and the next take EM′ apart only to explain it; the method the specification recommends is the whole-block comparison in step 9.`,
+    formula:'EM′[0] == 00 ?\nEM′[1] == 01 ?\nEM′[2..] is FF…FF (≥ 8), followed by 00 ?',
+    cells:s6,hi:[[0,Math.min(i+1,K)]],
+    dgBad:[...(yOK?[]:['em-00']),...(tOK?[]:['em-01']),...(sepOK?[]:['em-ps','em-sep'])],
+    rows:[['First byte',yOK?OK('00'):BAD(`${hex(b1(EM2[0]))}, should be 00`)],['Block type',tOK?OK('01'):BAD(`${hex(b1(EM2[1]))}, should be 01`)],
+      ['PS (FF)',sepOK?OK(`${ps2} × FF, then 00`):BAD('FF run or separator wrong')]]});
+  add({lb:'T',title:'Extract the DigestInfo and read H',phase:'dec',fail:!oidOK,
+    desc:oidOK?'Right after the separator is the 35-byte T: the prefix says the algorithm is SHA-1, and the last 20 bytes are the hash H from signing.':'What follows the separator is not a valid SHA-1 DigestInfo; the signature is invalid.',
+    formula:'T = EM′[after the separator ..]\nfirst 15 bytes == SHA-1 DigestInfo prefix ?\nH = last 20 bytes of T',
+    cells:s7,hi:sepOK?[[i+1,K]]:null,dgBad:oidOK?[]:['em-t','di-oid','di-h'],
+    rows:[['T′',X(T2)],['Algorithm',oidOK?OK('SHA-1 (OID 1.3.14.3.2.26)'):BAD('not a SHA-1 DigestInfo')],['H (from the signature)',X(H2)]]});
+  add({lb:'H′',title:'H′ = SHA-1(received message), re-encode',phase:'dec',
+    desc:`The verifier hashes the message it received${o.scn==='msg'?` "${vText}"`:''} with SHA-1 to get H′, and re-encodes an EM exactly as in steps 1–3. ${o.scn==='msg'?'Changing just one character of the message makes H′ completely different.':''}`,
+    formula:'H′ = SHA-1(received message)\nEM_re = 00 ‖ 01 ‖ FF…FF ‖ 00 ‖ DigestInfo(SHA-1, H′)',
+    cells:s7,rows:[['Received message',T(txt(vText))],['H′',X(Hv)],['vs H in the signature',hOK?OK('same'):BAD('different')],['Re-encoded EM',X(EMre)]]});
+  add({lb:'Compare',title:valid?'EM′ == re-encoded EM: signature valid':'Signature invalid',phase:'dec',fail:!valid,
+    desc:valid?'The recovered EM′ is byte-for-byte identical to the re-encoded EM: the message really was signed by the private-key holder and hasn\'t been changed. A whole-block comparison is safer than "parse and only look at the hash", leaving no room for lenient parsing.'
+      :`The recovered EM′ differs from the re-encoded EM in ${diff} bytes (marked red in the data block); the signature is invalid.`,
+    formula:'EM′ == EM_re ?    (256-byte, byte-by-byte comparison)',
+    cells:s9,dgBad:valid?[]:['em-t','di-h','em-00','em-01','em-ps','em-sep'].filter((_,k)=>k<2||!structOK),
+    rows:[['Differing bytes',valid?OK('0'):BAD(`${diff}`)],['Verdict',valid?OK('signature valid'):BAD('signature invalid')]]});
+  return{steps,cap};
+}
+
+const EM5=['em-00','em-01','em-ps','em-sep','em-t'];
+CryptoLab.run({
+  root:document.getElementById('lab'),
+  phaseLabels:['Signer · uses the private key','Verifier · public key only'],
+  names:{lh:'Hash H',di:'DigestInfo prefix',z:'Prefix 00',hd:'Block type 01',zp:'PS (FF)',sep:'Separator 00',ct:'Signature s',em:'Recovered bytes',bad:'Mismatch',dim:'Match'},
+  order:['z','hd','zp','sep','di','lh','ct','em','bad','dim'],
+  labels:['H','T','EM','Sign','sᵉ','00 01','T','H′','Compare'],
+  lanes:[['Sign · private key',0,4],['Verify · public key',4,9]],
+  read:()=>({plain:document.getElementById('plain').value,scn:document.getElementById('scn').value}),
+  build,
+  watch:{change:['scn'],input:['plain']},
+  diagram:{
+    vb:'-20 0 420 450',
+    boxes:{
+      'msg':{x:140,y:16,w:120,h:34,t:d=>d?'Received M':'Message M',f:'--r-msg'},
+      'di-oid':{x:60,y:150,w:170,h:34,t:'DigestInfo prefix',f:'--r-mdb'},
+      'di-h':{x:230,y:150,w:110,h:34,t:d=>d?'H / H′':'H',f:'--r-lh'},
+      'em-00':{x:20,y:250,w:30,h:34,t:'00',f:'--r-z'},
+      'em-01':{x:50,y:250,w:30,h:34,t:'01',f:'--r-lh'},
+      'em-ps':{x:80,y:250,w:150,h:34,t:'FF FF … FF',f:'--r-ps'},
+      'em-sep':{x:230,y:250,w:30,h:34,t:'00',f:'--r-sep'},
+      'em-t':{x:260,y:250,w:140,h:34,t:'T',f:'--r-mdb'},
+      'rsa':{x:100,y:330,w:200,h:34,rx:17,f:'--surface-2',t:d=>d?'EM′ = sᵉ mod n':'s = EMᵈ mod n (CRT)'},
+      'box-s':{x:20,y:404,w:360,h:34,f:'--fg',inv:1,t:d=>d?'Received signature s · 256 bytes':'Signature s · 256 bytes'}
+    },
+    circles:{'h1':{x:200,y:90,r:29,t:'SHA-1'}},
+    edges:{
+      'e-msg-h1':{p:[[200,50],[200,61]],n0:1,n1:1},
+      'e-h1-dih':{p:[[200,119],[200,134],[285,134],[285,150]],n0:1,n1:1},
+      'e-t-em':{p:[[200,184],[200,220],[330,220],[330,250]],n0:1,n1:1,rev:1},
+      'e-em-rsa':{p:[[200,284],[200,330]],n0:1,n1:1,rev:1},
+      'e-rsa-s':{p:[[200,364],[200,404]],n0:1,n1:1,rev:1}
+    },
+    ann:[[54,172,'end','T'],[14,272,'end','EM'],[14,426,'end','s']],
+    map:[
+      {i:['msg'],o:['e-msg-h1','h1','e-h1-dih','di-h']},
+      {i:['di-h'],o:['di-oid']},
+      {i:['di-oid','di-h'],o:['e-t-em','em-t','em-00','em-01','em-ps','em-sep']},
+      {i:EM5,o:['e-em-rsa','rsa','e-rsa-s','box-s']},
+      {i:['box-s'],o:['e-rsa-s','rsa','e-em-rsa',...EM5]},
+      {o:['em-00','em-01','em-ps','em-sep']},
+      {i:['em-t'],o:['e-t-em','di-oid','di-h']},
+      {i:['msg'],o:['e-msg-h1','h1','e-h1-dih','di-h']},
+      {i:['h1'],o:['di-h','em-t','em-00','em-01','em-ps','em-sep']}
+    ],
+    caption:d=>d?'<b>↑ Verification</b> · Public key only. Recover EM′ and extract T; meanwhile recompute H′ from the received message and re-encode it, then compare with EM′ byte by byte.'
+      :'<b>↓ Signing</b> · Uses the private key. Hash → DigestInfo → fixed padding 00 01 FF…FF 00 → RSA private-key operation. No randomness anywhere.'
+  }
+});
+})();
+</script>
+</body>
+</html>

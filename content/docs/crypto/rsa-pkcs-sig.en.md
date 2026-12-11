@@ -151,10 +151,8 @@ Things to try:
 - "Message changed": the padding and DigestInfo checks all pass, and only the whole-block comparison in step 9 finds that the 20 bytes holding H differ
 - "1 bit of the signature changed": EM′ becomes garbage and fails the padding check in step 6
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/pkcs1sig-lab.html" title="SHA1_RSA_PKCS lab" loading="lazy"></iframe>
-<p><a href="/crypto/pkcs1sig-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/pkcs1sig-lab.html" title="SHA1_RSA_PKCS lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/pkcs1sig-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

@@ -138,10 +138,8 @@ Things to try:
 - Step 12: encrypt a second message with the same IV; knowing the first plaintext recovers the second
 - "Example → GCM spec Test Case 4": the ciphertext should start with `42831ec2…` and the tag should be `5bc94fbc3221a5db94fae95ae7121a47`
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-gcm-lab.html" title="AES_GCM lab" loading="lazy"></iframe>
-<p><a href="/crypto/aes-gcm-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/aes-gcm-lab.html" title="AES_GCM lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/aes-gcm-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

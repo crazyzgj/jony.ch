@@ -120,10 +120,8 @@ Things to try:
 - Switch to SHA-256: blocks become 32 bytes and the block count drops
 - Step 8: change just 1 bit of the seed and nearly every byte of the mask changes
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/mgf1-lab.html" title="MGF1 lab" loading="lazy"></iframe>
-<p><a href="/crypto/mgf1-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/mgf1-lab.html" title="MGF1 lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/mgf1-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

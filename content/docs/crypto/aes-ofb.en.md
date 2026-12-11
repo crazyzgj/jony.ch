@@ -100,10 +100,8 @@ Things to try:
 - Step 9: IV′ = O₀, the keystream is offset by one block, and it's recovered just the same
 - "Example → NIST SP 800-38A F.4.1": the ciphertext should be `3b3fd92eb72dad20…`, and block 1 should be `7789508d16918f03f53c52dac54ed825`
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-ofb-lab.html" title="AES_OFB lab" loading="lazy"></iframe>
-<p><a href="/crypto/aes-ofb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/aes-ofb-lab.html" title="AES_OFB lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/aes-ofb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

@@ -130,10 +130,8 @@ Things to try:
 - "Example → K1 = K2 = K3": uses the classic DES teaching example (key `133457799bbcdff1`, plaintext `0123456789abcdef`); the E_K1 result in step 8 is `85e813540f0ab405`, and the 3DES result in step 9 is exactly the same
 - "Example → two-key": a 16-byte key, with K3 automatically equal to K1
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/des3-ecb-lab.html" title="DES3_ECB lab" loading="lazy"></iframe>
-<p><a href="/crypto/des3-ecb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/des3-ecb-lab.html" title="DES3_ECB lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/des3-ecb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

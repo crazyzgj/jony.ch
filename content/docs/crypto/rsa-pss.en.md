@@ -151,10 +151,8 @@ Things to try:
 - "Message changed": the signature itself is intact and all format checks in steps 10–13 pass; it fails only at step 15, when H′ ≠ H
 - "1 bit of the signature changed": EM′ becomes garbage and usually fails at the trailer-byte check in step 11
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/pss-lab.html" title="SHA1_RSA_PKCS_PSS lab" loading="lazy"></iframe>
-<p><a href="/crypto/pss-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/pss-lab.html" title="SHA1_RSA_PKCS_PSS lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/pss-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

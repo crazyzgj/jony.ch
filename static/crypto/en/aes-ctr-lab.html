@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_CTR lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_CTR lab</h1>
+    <p class="lead">CTR = encrypt a sequence of increasing counter blocks with AES to get a keystream, then XOR it with the plaintext. AES only generates the keystream, so no padding is needed, both encryption and decryption can run in parallel, and decryption also uses only AES's encryption direction. Each row of the 256-byte data block on the right is one 16-byte block.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">Plaintext</label>
+      <input type="text" id="plain" value="pay 100 to alice, ref #2026-12-01, CTR demo" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">Plaintext format</label>
+      <select id="pmode"><option value="text" selected>Text (UTF-8)</option><option value="hex">Hex</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">Key (hex: 32 / 48 / 64 digits = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="2b7e151628aed2a6abf7158809cf4f3c" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field wide">
+      <label for="ctr">Initial counter block CTR₀ (32 hex digits, 16 bytes)</label>
+      <div class="seedrow">
+        <input type="text" id="ctr" value="" autocomplete="off" spellcheck="false" style="flex:1">
+        <button type="button" class="btn" id="rectr">Random nonce</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="bits">Counter bits (only the lowest n bits increment)</label>
+      <select id="bits"><option value="128">128 bits (whole block)</option><option value="64">64 bits</option><option value="32" selected>32 bits</option></select>
+    </div>
+    <div class="field">
+      <label for="scn">Conditions at decryption</label>
+      <select id="scn">
+        <option value="ok" selected>All normal</option>
+        <option value="flip">Ciphertext changed (1 → 9)</option>
+        <option value="desync">Counter out of sync (starts at CTR₀+1)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="preset">Example</label>
+      <select id="preset">
+        <option value="">— Choose an example —</option>
+        <option value="def">Payment message (default)</option>
+        <option value="nist">NIST SP 800-38A F.5.1</option>
+        <option value="wrap">32-bit counter wrap-around</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,xor,X,T,OK,BAD,blank,put}=L,A=L.AES;
+const $=id=>document.getElementById(id);
+const FB=4;   // tampered position: byte 4 (the "1" in "pay 100")
+const OTHER=TE.encode('pay 999 to mallory, all funds now! ');
+const newCtr=()=>hex(L.randPool(12,false))+'00000001';
+$('ctr').value=newCtr();
+
+/* increment only the lowest `bits` bits (PKCS#11 CK_AES_CTR_PARAMS.ulCounterBits); the high bits stay fixed */
+function addCtr(c0,i,bits){
+  const v=BigInt('0x'+hex(c0)),m=(1n<<BigInt(bits))-1n;
+  const lo=(v&m)+BigInt(i),wrap=lo>m;
+  const n=(v&~m&((1n<<128n)-1n))|(lo&m);
+  return{c:unhex(n.toString(16).padStart(32,'0')),wrap};
+}
+function keystream(ks,c0,bits,nb,from=0){
+  const ctrs=[],S=[],wraps=[];
+  for(let i=0;i<nb;i++){const r=addCtr(c0,i+from,bits);ctrs.push(r.c);wraps.push(r.wrap);S.push(A.encryptBlock(ks,r.c).out);}
+  return{ctrs,S,wraps};
+}
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase(),ch=o.ctr.replace(/\s+/g,'').toLowerCase(),bits=+o.bits;
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`The key needs 32, 48 or 64 hex characters (currently ${kh.length}).`,cap:''};
+  if(!/^[0-9a-f]{32}$/.test(ch))return{error:`The initial counter block needs exactly 32 hex characters, i.e. 16 bytes (currently ${ch.length}).`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'Hex plaintext may only contain 0-9 and a-f, with an even length.',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  const cap=`${P.length} bytes, no padding needed`;
+  if(P.length<1)return{error:'Please enter at least 1 byte of plaintext.',cap};
+  if(P.length>K)return{error:'The plaintext exceeds 256 bytes (16 blocks); please shorten it.',cap};
+  const key=unhex(kh),C0=unhex(ch),ks=A.expandKey(key),kb=key.length*8;
+  const nb=Math.ceil(P.length/16),E=keystream(ks,C0,bits,nb),KS=cat(...E.S).slice(0,P.length),C=xor(P,KS);
+  const anyWrap=E.wraps.some(w=>w),wrapAt=E.wraps.indexOf(true);
+  const fixedHex=hex(C0).slice(0,32-bits/4),cntHex=hex(C0).slice(32-bits/4);
+  // transmission and tampering
+  let sC=C.slice(),note='';
+  if(o.scn==='flip'&&C.length>FB){sC[FB]^=0x08;note=`byte ${FB} of the ciphertext XORed with 08 ('1' ⊕ '9')`;}
+  if(o.scn==='desync')note='the receiver\'s counter is one step ahead of the sender\'s, starting at CTR₀+1';
+  const RK=keystream(ks,C0,bits,nb,o.scn==='desync'?1:0),RKS=cat(...RK.S).slice(0,P.length),Pd=xor(sC,RKS);
+  const decOK=eq(Pd,P);
+  // nonce reuse
+  const P2=new Uint8Array(P.length);for(let i=0;i<P.length;i++)P2[i]=OTHER[i%OTHER.length];
+  const C2=xor(P2,KS),cx=xor(C,C2),px=xor(P,P2),rec=xor(cx,P);
+  const show=u=>o.pmode==='hex'?X(u):T(new TextDecoder().decode(u)||'(empty)');
+  const blk=(u,i)=>u.slice(16*i,16*i+16);
+  const last=nb-1,Pk=xor(blk(C,last),E.S[last].slice(0,blk(C,last).length));
+
+  // data block state per step
+  const ptC=put(blank(),0,P,'m');
+  const ksC=put(blank(),0,KS,'mk');
+  const ctC=put(blank(),0,C,'ct');
+  const sentC=(()=>{const c=blank();for(let i=0;i<sC.length;i++)c[i]={v:sC[i],r:sC[i]!==C[i]?'bad':'ct'};return c;})();
+  const outC=(()=>{const c=blank();for(let i=0;i<Pd.length;i++)c[i]={v:Pd[i],r:Pd[i]!==P[i]?'bad':'m'};return c;})();
+  const raC=(()=>{const c=blank();for(let i=0;i<C.length;i++)c[i]={v:C[i],r:'dim'};return put(c,16*last,Pk,'m');})();
+  const reuseC=put(blank(),0,cx,'em');
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'Inputs',title:'Inputs: key, initial counter block, plaintext',
+    desc:`CTR has three inputs: the AES-${kb} key; the 16-byte initial counter block CTR₀ (under the same key, no message's counter range may overlap another's); and the ${P.length}-byte plaintext, of any length, with no padding needed. A common layout is nonce ‖ counter: the first ${16-bits/8} bytes are fixed and the lowest ${bits/8} bytes increase by 1 per block.`,
+    formula:`inputs: K, CTR₀ (128 bits), P (${P.length} bytes)\noutput: C (${P.length} bytes)`,
+    cells:ptC,rows:[['Plaintext',show(P)],['CTR₀',X(C0)],['Fixed part',fixedHex?X(unhex(fixedHex)):T('(none, the whole block is the counter)')],['Counter part',X(unhex(cntHex))],['Algorithm',T(`AES-${kb}-CTR, ${bits}-bit counter`)]]});
+  add({lb:'Counter',title:`Counter blocks: CTR₀ … CTR₀+${nb-1}`,fail:anyWrap,
+    desc:`The plaintext has ${nb} blocks, so ${nb} counter blocks are needed. Each block treats only the lowest ${bits} bits as an integer and adds 1; the high bits stay fixed. ${anyWrap?`The counter at block ${wrapAt} has exceeded ${bits} bits and wrapped around to 0. Counter blocks after the wrap may repeat ones used by other messages under this key, so the keystream repeats too; an implementation must reject such a length.`:`A ${bits}-bit counter can encrypt up to 2^${bits} blocks, so it is nowhere near wrapping here.`}`,
+    formula:`CTRᵢ = high ${128-bits} bits ‖ ((low ${bits} bits + i) mod 2^${bits})`,
+    cells:ptC,dgBad:anyWrap?['ctr2']:[],
+    aux:{type:'list',title:'Counter blocks',items:E.ctrs.map((c,i)=>[`CTR₀+${i}${E.wraps[i]?' (wrapped)':''}`,c])},
+    rows:[['Blocks',T(String(nb))],['Wrap-around',anyWrap?BAD(`yes, from block ${wrapAt}`):OK('no')]]});
+  add({lb:'Keystream',title:`AES-encrypt each counter block to get ${nb} blocks of keystream`,
+    desc:'Each counter block is encrypted once with AES (this is exactly ECB encryption of a single block), and the results together are the keystream. The keystream depends only on the key and the counter, not on the plaintext: it can be computed in advance, and the blocks are independent, so it is fully parallel. The data block shows the keystream truncated to the plaintext length.',
+    formula:'Sᵢ = AES_K(CTRᵢ)    i = 0 … n−1\nkeystream = S₀ ‖ S₁ ‖ … (truncated to len(P))',
+    cells:ksC,aux:{type:'list',title:'Counter block → keystream',items:E.ctrs.map((c,i)=>[`AES_K(…${hex(c).slice(24)})`,E.S[i]])},
+    rows:[['Keystream',X(KS)]]});
+  add({lb:'⊕',title:'C = P ⊕ keystream',
+    desc:`XORing the plaintext with the keystream byte by byte gives the ciphertext. The last block ${P.length%16?`is only ${P.length%16} bytes, so only the first ${P.length%16} bytes of the keystream are used and the rest dropped`:'is exactly 16 bytes'}, so the ciphertext is as long as the plaintext and no padding is needed. CTR₀ (or the nonce in it) is sent along with the ciphertext.`,
+    formula:'Cᵢ = Pᵢ ⊕ Sᵢ\nSent: CTR₀ ‖ C',
+    cells:ctC,aux:{type:'list',title:'Block 0',items:[['P₀',blk(P,0)],['S₀',E.S[0].slice(0,blk(P,0).length)],['C₀ = P₀ ⊕ S₀',blk(C,0)]]},
+    rows:[['Ciphertext C',X(C)],['Length',T(`${C.length} bytes, same as the plaintext`)]]});
+  add({lb:'Receive',title:note?(o.scn==='flip'?'Received ciphertext (tampered with)':'Received ciphertext (counter out of sync)'):'Received data',phase:'dec',
+    desc:note?`${o.scn==='flip'?'The attacker has no key but modified the ciphertext in transit':'The ciphertext itself is fine, but'}: ${note}.`:'The decryptor receives CTR₀ and the ciphertext.',
+    formula:'Received: CTR₀ ‖ C′',
+    cells:sentC,dgBad:o.scn==='flip'?['c0']:o.scn==='desync'?['ctr0']:[],
+    rows:[['C′',X(sC)],['Starting counter used',X(RK.ctrs[0])]]});
+  add({lb:'Decrypt',title:decOK?'P = C ⊕ keystream (exactly the same as encryption)':o.scn==='flip'?'Decryption "succeeds", but the plaintext has been rewritten':'The decryption result is all garbage',phase:'dec',fail:!decOK,
+    desc:decOK?'Decryption is just the exact same operation again: the same counters produce the same keystream, which is XORed with the ciphertext. The whole process uses only AES\'s encryption direction; the AES inverse isn\'t needed.':
+      o.scn==='flip'?'CTR ciphertext and plaintext correspond bit for bit: flip a bit of the ciphertext and exactly the same bit of the decrypted plaintext flips, with all other bytes completely unaffected and no error raised. An attacker who knows (or guesses) the plaintext format can change "pay 100" into "pay 900". This is even easier than CBC\'s bit-flipping attack, because no block is sacrificed as garbage.':
+      'The counter is off by one step, so every block uses the wrong keystream and the whole message is garbage. CTR itself raises no error either; the receiver can only see that "the content is wrong".',
+    formula:'Pᵢ = C′ᵢ ⊕ AES_K(CTRᵢ)',
+    cells:outC,dgBad:decOK?[]:o.scn==='flip'?['p0']:['p0','p1','p2'],
+    rows:[['Decrypted plaintext',show(Pd)],['Matches the original',decOK?OK('Yes'):BAD('No')],['Error raised?',decOK?T('—'):BAD('No: CTR can\'t detect any change')]]});
+  add({lb:'Random access',title:`Random access: decrypt only block ${last}`,phase:'dec',
+    desc:`Because the keystream for block i depends only on CTR₀+i, you can jump straight to any block and decrypt it without processing the earlier blocks. Disk encryption, segmented downloads of large files and seeking in video playback all rely on this property. Here block ${last} is computed directly; the other blocks are left untouched.`,
+    formula:`CTR₀+${last} → S${last} = AES_K(CTR₀+${last})\nP${last} = C${last} ⊕ S${last}`,
+    cells:raC,
+    aux:{type:'list',title:`Block ${last}`,items:[[`CTR₀+${last}`,E.ctrs[last]],[`S${last}`,E.S[last]],[`C${last}`,blk(C,last)],[`P${last}`,Pk]]},
+    rows:[[`P${last}`,show(Pk)],[`Matches original block ${last}`,eq(Pk,blk(P,last))?OK('Yes'):BAD('No')]]});
+  add({lb:'Counter reuse',title:'Fatal mistake: two messages encrypted with the same counter',phase:'reuse',fail:true,
+    desc:'CTR is essentially a stream cipher: the same key and the same counter produce the same keystream. Encrypt two messages with it and C ⊕ C′ = P ⊕ P′ — the keystream cancels out completely. An attacker who knows one plaintext can compute the other directly; even if neither is known, both plaintexts can often be guessed from P ⊕ P′.',
+    formula:'C  = P  ⊕ KS\nC′ = P′ ⊕ KS    (same CTR₀ → same KS)\nC ⊕ C′ = P ⊕ P′  →  P′ = C ⊕ C′ ⊕ P',
+    cells:reuseC,dgBad:['ctr0','ctr1','ctr2'],
+    aux:{type:'list',title:'A second message encrypted with the same CTR₀',items:[['P′',P2],['C′',C2],['C ⊕ C′',cx],['= P ⊕ P′',px]]},
+    rows:[['P′ computed from known P',show(rec)],['Equals P′',eq(rec,P2)?BAD('Yes: the second message is fully recovered'):OK('No')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  def:{plain:'pay 100 to alice, ref #2026-12-01, CTR demo',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',bits:'32'},
+  nist:{plain:'6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710',
+    pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',bits:'128',ctr:'f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff'},
+  wrap:{plain:'counter wraps here: the 3rd block reuses ...0000 keystream',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',bits:'32',ctr:'f0f1f2f3f4f5f6f7f8f9fafbfffffffe'}
+};
+const encAll=['e-e0x','e-e1x','e-e2x','e-p0','e-p1','e-p2','x0','x1','x2','e-x0c','e-x1c','e-x2c','c0','c1','c2'];
+const decAll=['e-e0x','e-e1x','e-e2x','e-x0c','e-x1c','e-x2c','x0','x1','x2','e-p0','e-p1','e-p2','p0','p1','p2'];
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'Encryptor · key K + CTR₀',dec:'Decryptor · the same operation',reuse:'Misuse · counter reuse'},
+  names:{m:'Plaintext',mk:'Keystream',ct:'Ciphertext',bad:'Changed / wrong bytes',dim:'Not processed',em:'C ⊕ C′ = P ⊕ P′'},
+  order:['m','mk','ct','bad','dim','em'],
+  labels:['Inputs','Counter','Keystream','⊕','Receive','Decrypt','Random access','Counter reuse'],
+  lanes:[['Encrypt',0,4],['Decryptor',4,7],['Misuse',7,8]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,ctr:$('ctr').value,bits:$('bits').value,scn:$('scn').value}),
+  build,
+  watch:{change:['pmode','bits','scn'],input:['plain','key','ctr']},
+  diagram:{
+    vb:'0 0 430 230',
+    boxes:{
+      'ctr0':{x:40,y:16,w:100,h:30,t:'CTR₀',f:'--r-sd'},
+      'ctr1':{x:180,y:16,w:100,h:30,t:'CTR₀+1',f:'--r-sd'},
+      'ctr2':{x:320,y:16,w:100,h:30,t:'CTR₀+2 …',f:'--r-sd'},
+      'e0':{x:40,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e1':{x:180,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e2':{x:320,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'p0':{x:15,y:126,w:44,h:30,t:d=>d?'P₀′':'P₀',f:'--r-msg'},
+      'p1':{x:155,y:126,w:44,h:30,t:d=>d?'P₁′':'P₁',f:'--r-msg'},
+      'p2':{x:295,y:126,w:44,h:30,t:d=>d?'P₂′':'P₂',f:'--r-msg'},
+      'c0':{x:40,y:185,w:100,h:30,t:'C₀',f:'--fg',inv:1},
+      'c1':{x:180,y:185,w:100,h:30,t:'C₁',f:'--fg',inv:1},
+      'c2':{x:320,y:185,w:100,h:30,t:'C₂ …',f:'--fg',inv:1}
+    },
+    circles:{'x0':{x:90,y:141,r:10,xor:1},'x1':{x:230,y:141,r:10,xor:1},'x2':{x:370,y:141,r:10,xor:1}},
+    edges:{
+      'e-inc1':{p:[[140,31],[180,31]],n0:1,n1:1},'e-inc2':{p:[[280,31],[320,31]],n0:1,n1:1},
+      'e-c0':{p:[[90,46],[90,68]],n0:1,n1:1},'e-c1':{p:[[230,46],[230,68]],n0:1,n1:1},'e-c2':{p:[[370,46],[370,68]],n0:1,n1:1},
+      'e-e0x':{p:[[90,98],[90,131]],n0:1,n1:1},'e-e1x':{p:[[230,98],[230,131]],n0:1,n1:1},'e-e2x':{p:[[370,98],[370,131]],n0:1,n1:1},
+      'e-p0':{p:[[59,141],[80,141]],n0:1,n1:1,rev:1},'e-p1':{p:[[199,141],[220,141]],n0:1,n1:1,rev:1},'e-p2':{p:[[339,141],[360,141]],n0:1,n1:1,rev:1},
+      'e-x0c':{p:[[90,151],[90,185]],n0:1,n1:1,rev:1},'e-x1c':{p:[[230,151],[230,185]],n0:1,n1:1,rev:1},'e-x2c':{p:[[370,151],[370,185]],n0:1,n1:1,rev:1}
+    },
+    ann:[[160,24,'middle','+1'],[300,24,'middle','+1']],
+    map:[
+      {o:['p0','p1','p2','ctr0']},
+      {i:['ctr0'],o:['e-inc1','ctr1','e-inc2','ctr2']},
+      {i:['ctr0','ctr1','ctr2'],o:['e-c0','e-c1','e-c2','e0','e1','e2']},
+      {i:['p0','p1','p2','e0','e1','e2'],o:encAll},
+      {o:['ctr0','c0','c1','c2']},
+      {i:['ctr0','ctr1','ctr2','e0','e1','e2','c0','c1','c2'],o:decAll},
+      {i:['ctr0','c2'],o:['ctr2','e-c2','e2','e-e2x','x2','e-x2c','e-p2','p2']},
+      {o:['ctr0','ctr1','ctr2','e0','e1','e2','c0','c1','c2']}
+    ],
+    caption:d=>d?'<b>Decryptor</b> · The same counters produce the same keystream; XOR with the ciphertext gives the plaintext. Only AES\'s encryption direction is used, and there is no integrity check at all.'
+      :'<b>CTR encryption</b> · Counter blocks go up by 1 and are encrypted with AES to make the keystream, C = P ⊕ AES_K(CTR₀+i). The blocks are independent and can run in parallel.'
+  }
+});
+$('rectr').addEventListener('click',()=>{$('ctr').value=newCtr();lab.rebuild();});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key','bits'])$(k).value=p[k];
+  $('ctr').value=p.ctr||newCtr();
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

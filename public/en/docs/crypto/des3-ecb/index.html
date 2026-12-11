@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-US" dir="ltr">
-<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+<head>
   <!--
 Made with Book Theme
 https://github.com/alex-shpak/hugo-book
@@ -11,7 +11,7 @@ https://github.com/alex-shpak/hugo-book
 <meta name="description" content="3DES (TDEA) in ECB mode: DES&#39;s Feistel structure, the F function and S-boxes, subkey generation; why 3DES is encrypt-decrypt-encrypt, why there&#39;s no 2DES (meet-in-the-middle), two-key vs three-key, the Sweet32 problem with 64-bit blocks, and the retirement timeline. With an interactive lab.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
-<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/en/docs/crypto/des3-ecb/">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/en/docs/crypto/des3-ecb/">
 	<meta property="og:site_name" content="Jony Network Lab">
 	<meta property="og:title" content="DES3_ECB">
 	<meta property="og:description" content="3DES (TDEA) in ECB mode: DES&#39;s Feistel structure, the F function and S-boxes, subkey generation; why 3DES is encrypt-decrypt-encrypt, why there&#39;s no 2DES (meet-in-the-middle), two-key vs three-key, the Sweet32 problem with 64-bit blocks, and the retirement timeline. With an interactive lab.">
@@ -26,17 +26,17 @@ https://github.com/alex-shpak/hugo-book
 	<meta itemprop="description" content="3DES (TDEA) in ECB mode: DES&#39;s Feistel structure, the F function and S-boxes, subkey generation; why 3DES is encrypt-decrypt-encrypt, why there&#39;s no 2DES (meet-in-the-middle), two-key vs three-key, the Sweet32 problem with 64-bit blocks, and the retirement timeline. With an interactive lab.">
 	<meta itemprop="datePublished" content="2026-12-01T00:00:00+00:00">
 	<meta itemprop="dateModified" content="2026-12-01T00:00:00+00:00">
-	<meta itemprop="wordCount" content="1322">
+	<meta itemprop="wordCount" content="1315">
 
 <title>DES3_ECB • Jony Network Lab</title>
 <link rel="icon" href="/logo.svg" >
 <link rel="manifest" href="/manifest.json">
-<link rel="canonical" href="http://localhost:1313/en/docs/crypto/des3-ecb/">
-  <link rel="alternate" hreflang="zh" href="http://localhost:1313/docs/crypto/des3-ecb/" title="DES3_ECB">
+<link rel="canonical" href="https://jony.ch/en/docs/crypto/des3-ecb/">
+  <link rel="alternate" hreflang="zh" href="https://jony.ch/docs/crypto/des3-ecb/" title="DES3_ECB">
 <link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
 
 
-  <script defer type="module" src="/en.search.min.2f20a72a5e18eecd3d56c0966e5ff01380a25f1ac0a0628b4d3a4fc21306f1e3.js" integrity="sha256-LyCnKl4Y7s09VsCWbl/wE4CiXxrAoGKLTTpPwhMG8eM=" crossorigin="anonymous"></script>
+  <script defer type="module" src="/en.search.min.15d8071c8e67599afd8b40b5bf2936e7ff9fef87095907028476712eae300c44.js" integrity="sha256-FdgHHI5nWZr9i0C1vyk25/&#43;f74cJWQcChHZxLq4wDEQ=" crossorigin="anonymous"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -638,9 +638,8 @@ https://github.com/alex-shpak/hugo-book
 <li>&ldquo;Example → K1 = K2 = K3&rdquo;: uses the classic DES teaching example (key <code>133457799bbcdff1</code>, plaintext <code>0123456789abcdef</code>); the E_K1 result in step 8 is <code>85e813540f0ab405</code>, and the 3DES result in step 9 is exactly the same</li>
 <li>&ldquo;Example → two-key&rdquo;: a 16-byte key, with K3 automatically equal to K1</li>
 </ul>
-<p>The lab&rsquo;s interface is currently in Chinese.</p>
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/des3-ecb-lab.html" title="DES3_ECB lab" loading="lazy"></iframe>
-<p><a href="/crypto/des3-ecb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/des3-ecb-lab.html" title="DES3_ECB lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/des3-ecb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 <script>
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;

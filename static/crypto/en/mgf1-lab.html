@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MGF1 lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>MGF1 lab</h1>
+    <p class="lead">MGF1 stretches a short seed into a mask of any length: compute Hash(seed ‖ counter) repeatedly, concatenate the results and truncate. Every hash block on this page is a real result computed on the spot.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">seed (UTF-8 encoded to bytes)</label>
+      <input type="text" id="plain" value="hello" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="hash">Hash function</label>
+      <select id="hash"><option value="SHA-1" selected>SHA-1 (hLen = 20)</option><option value="SHA-256">SHA-256 (hLen = 32)</option></select>
+    </div>
+    <div class="field">
+      <label for="mlen">Mask length maskLen (1–256 bytes)</label>
+      <input type="text" id="mlen" value="235" inputmode="numeric" autocomplete="off">
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,cat,eq,b1,xor,X,T,OK,BAD,blank,put}=L;
+const SAMPLE=TE.encode('The quick brown fox jumps over the lazy dog. ');
+
+function build(o){
+  const HS=L.HASH[o.hash],hLen=HS.len,maskLen=parseInt(o.mlen,10);
+  const seed=TE.encode(o.plain);
+  const cap=`seed ${seed.length} bytes`;
+  if(!(maskLen>=1&&maskLen<=K))return{error:'Enter an integer mask length from 1 to 256 (the lab shows it in a 256-byte data block).',cap};
+  const G=L.mgf1(HS,seed,maskLen),mask=G.out,nb=G.blocks.length,total=nb*hLen,cut=total-maskLen;
+  const ctr=c=>Uint8Array.of(c>>>24,(c>>>16)&255,(c>>>8)&255,c&255);
+  // step 7: mask a piece of data of the same length
+  const data=new Uint8Array(maskLen);for(let i=0;i<maskLen;i++)data[i]=SAMPLE[i%SAMPLE.length];
+  const masked=xor(data,mask),back=xor(masked,mask);
+  // step 8: flip the lowest bit of the seed's last byte
+  const seed2=seed.slice();if(seed2.length)seed2[seed2.length-1]^=1;else{}
+  const seedX=seed.length?seed2:b1(1);
+  const mask2=L.mgf1(HS,seedX,maskLen).out;
+  let dB=0,db=0;for(let i=0;i<maskLen;i++){if(mask[i]!==mask2[i])dB++;let x=mask[i]^mask2[i];while(x){db+=x&1;x>>=1;}}
+
+  // data block: blocks coloured alternately, truncated part dimmed
+  const reg=i=>((i/hLen|0)%2?'sd':'lh');
+  const upto=n=>{let c=blank();for(let i=0;i<Math.min(n*hLen,K);i++)c[i]={v:G.blocks[i/hLen|0].d[i%hLen],r:reg(i)};return c;};
+  const s3=upto(1),s4=upto(Math.min(2,nb)),s5=upto(nb);
+  const s6=s5.map((c,i)=>i<maskLen||c.v<0?c:{v:c.v,r:'dim'});
+  const s7=put(blank(),0,masked,'mdb');
+  const s8=put(blank(),0,mask2,'zp').map((c,i)=>i<maskLen&&mask2[i]!==mask[i]?{v:c.v,r:'bad'}:c);
+  const seedCells=c=>put(put(blank(),0,seed,'m'),seed.length,ctr(c),'hd');
+  const blk=(i)=>i<nb?G.blocks[i].d:new Uint8Array(0);
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'seed',title:'Inputs: seed, hash, mask length',
+    desc:`MGF1 has three inputs: the seed (here ${seed.length} bytes), the hash function ${HS.name} (${hLen} bytes of output per block) and the required mask length maskLen = ${maskLen} bytes. The number of blocks needed is ⌈${maskLen} ÷ ${hLen}⌉ = ${nb}. The 256-byte data block on the right fills in with the output block by block.`,
+    formula:`MGF1(seed, maskLen) with Hash = ${HS.name}\nblocks = ⌈maskLen ÷ hLen⌉ = ⌈${maskLen} ÷ ${hLen}⌉ = ${nb}`,
+    cells:blank(),rows:[['seed',X(seed)],['seed text',T(o.plain||'(empty)')],['hLen',T(`${hLen} bytes`)],['maskLen',T(`${maskLen} bytes`)],['Blocks',T(String(nb))]]});
+  add({lb:'‖ C',title:'Concatenate seed ‖ C, where C is a 4-byte counter',
+    desc:'The counter C starts at 0 and is encoded with I2OSP as a 4-byte big-endian integer (00000000, 00000001 …), appended to the seed. The inputs of the blocks differ only in these 4 bytes. The small grid on the right is the hash input of block 0.',
+    formula:'C = I2OSP(counter, 4)    counter = 0, 1, 2, …\ninput = seed ‖ C',
+    cells:blank(),aux:{type:'mask',title:'Hash input of block 0: seed ‖ 00000000',cells:seedCells(0)},
+    rows:[['C (block 0)',X(ctr(0))],['seed ‖ C',X(cat(seed,ctr(0)))],['Length',T(`${seed.length} + 4 = ${seed.length+4} bytes`)]]});
+  add({lb:'Block 0',title:`Block 0: ${HS.name}(seed ‖ 00000000)`,
+    desc:`Hash seed ‖ 00000000 to get the first ${hLen}-byte block of output, which goes at the very front of the mask.`,
+    formula:`T₀ = ${HS.name}(seed ‖ 00000000)`,
+    cells:s3,tg:[[0,Math.min(hLen,K)]],rows:[['T₀',X(blk(0))]]});
+  add({lb:'Block 1',title:nb>1?`Block 1: increment the counter and hash again`:'Only 1 block needed',
+    desc:nb>1?`The counter goes up by 1 to 00000001; hashing seed ‖ 00000001 gives a second block that has nothing to do with the first, appended after it.`:`maskLen = ${maskLen} ≤ hLen = ${hLen}, so one block is enough and no more need to be computed.`,
+    formula:nb>1?`T₁ = ${HS.name}(seed ‖ 00000001)\nT = T₀ ‖ T₁`:'blocks = 1',
+    cells:s4,tg:nb>1?[[hLen,Math.min(2*hLen,K)]]:null,
+    aux:nb>1?{type:'mask',title:'Hash input of block 1: seed ‖ 00000001',cells:seedCells(1)}:null,
+    rows:nb>1?[['C',X(ctr(1))],['T₁',X(blk(1))]]:[['Note',T('Only block 0 is needed')]]});
+  add({lb:'Rest',title:`Repeat up to block ${nb-1}`,
+    desc:nb>2?`Loop like this until the concatenated length is at least maskLen: ${nb} blocks, ${total} bytes in all. Each block's computation is listed below.`:`This time only ${nb} blocks are needed, ${total} bytes. Each block's computation is listed below.`,
+    formula:`T = T₀ ‖ T₁ ‖ … ‖ T${nb-1}    ${nb} × ${hLen} = ${total} bytes`,
+    cells:s5,tg:nb>2?[[2*hLen,Math.min(total,K)]]:null,
+    aux:{type:'mgf',title:`MGF1 block by block (${HS.name})`,hname:HS.name,tag:'seed',blocks:G.blocks,need:maskLen},
+    rows:[['Blocks',T(String(nb))],['Concatenated length',T(`${total} bytes`)]]});
+  add({lb:'Truncate',title:`Truncate to ${maskLen} bytes`,
+    desc:cut?`The ${total} concatenated bytes are ${cut} more than needed; drop the last ${cut} bytes of the final block (the dimmed part of the data block), and what's left is the mask.`:`The concatenated length is exactly ${maskLen} bytes; no truncation needed.`,
+    formula:`mask = first maskLen bytes of T = T[0 .. ${maskLen})`,
+    cells:s6,rows:[['Dropped',T(`${cut} bytes`)],['mask',X(mask)]]});
+  add({lb:'⊕',title:'Used as a mask: data ⊕ mask',phase:'dec',
+    desc:`The mask has no meaning by itself; its purpose is to be XORed byte by byte with data of the same length. As long as both sides use the same seed they compute the same mask, so XORing twice recovers the data. OAEP uses it to cover DB and the seed; PSS uses it to cover DB. Here a sample English sentence is used as the data.`,
+    formula:'masked = data ⊕ mask\ndata   = masked ⊕ mask',
+    cells:s7,aux:{type:'mask',title:'Original data',cells:put(blank(),0,data,'m')},
+    rows:[['data',X(data)],['masked',X(masked)],['XOR again',eq(back,data)?OK('original data recovered'):BAD('mismatch')]]});
+  add({lb:'Avalanche',title:'Change 1 bit of the seed and the mask is completely different',phase:'dec',
+    desc:`Flip the lowest bit of the seed's last byte and recompute MGF1. ${dB} of the ${maskLen} bytes changed (marked red), and ${dB?db:0} of ${maskLen*8} bits differ, about ${(dB?db/(maskLen*8)*100:0).toFixed(0)}% — close to the ideal 50%. This is exactly why OAEP can detect tampering: any change to the ciphertext changes the recovered seed, which in turn scrambles the whole mask.`,
+    formula:`seed′ = seed with its last bit inverted\nmask′ = MGF1(seed′, ${maskLen})`,
+    cells:s8,
+    rows:[['seed′',X(seedX)],['mask′',X(mask2)],['Differing bytes',T(`${dB} / ${maskLen}`)],['Differing bits',T(`${db} / ${maskLen*8}`)]]});
+  return{steps,cap};
+}
+
+CryptoLab.run({
+  root:document.getElementById('lab'),
+  phaseLabels:['MGF1 · generating the mask','MGF1 · use and properties'],
+  names:{m:'seed / data',hd:'Counter C',lh:'Blocks 0, 2, 4…',sd:'Blocks 1, 3, 5…',dim:'Dropped by truncation',mdb:'Masked data',zp:'Unchanged',bad:'Changed'},
+  order:['m','hd','lh','sd','dim','mdb','zp','bad'],
+  labels:['seed','‖ C','Block 0','Block 1','Rest','Truncate','⊕','Avalanche'],
+  lanes:[['Generate the mask',0,6],['Use and properties',6,8]],
+  read:()=>({plain:document.getElementById('plain').value,hash:document.getElementById('hash').value,mlen:document.getElementById('mlen').value}),
+  build,
+  watch:{change:['hash'],input:['plain','mlen']},
+  diagram:{
+    vb:'-20 0 420 560',
+    boxes:{
+      'seed':{x:20,y:20,w:170,h:34,t:'seed',f:'--r-msg'},
+      'ctr':{x:220,y:20,w:160,h:34,t:'C = 0, 1, 2, …',f:'--r-lh'},
+      'cat':{x:100,y:100,w:200,h:34,t:'seed ‖ C (4 bytes)',f:'--surface-2'},
+      'b0':{x:20,y:262,w:90,h:34,t:'T₀',f:'--r-lh'},
+      'b1':{x:110,y:262,w:90,h:34,t:'T₁',f:'--r-sd'},
+      'b2':{x:200,y:262,w:90,h:34,t:'T₂',f:'--r-lh'},
+      'bdots':{x:290,y:262,w:40,h:34,t:'…',f:'--surface'},
+      'blast':{x:330,y:262,w:70,h:34,t:'Tₙ₋₁',f:'--r-sd'},
+      'mask':{x:20,y:340,w:330,h:34,t:'mask (maskLen bytes)',f:'--r-mk'},
+      'cut':{x:350,y:340,w:50,h:34,t:'cut',f:'--surface-2'},
+      'data':{x:20,y:420,w:120,h:34,t:'data',f:'--r-msg'},
+      'out':{x:100,y:500,w:200,h:34,t:'data ⊕ mask',f:'--r-mdb',hatch:1}
+    },
+    circles:{
+      'h':{x:200,y:192,r:30,t:'Hash'},
+      'x1':{x:200,y:437,r:10,xor:1}
+    },
+    edges:{
+      'e-seed-cat':{p:[[105,54],[105,77],[160,77],[160,100]],n0:1,n1:1},
+      'e-ctr-cat':{p:[[300,54],[300,77],[240,77],[240,100]],n0:1,n1:1},
+      'e-cat-h':{p:[[200,134],[200,162]],n0:1,n1:1},
+      'e-h-b':{p:[[200,222],[200,262]],n0:1,n1:1},
+      'e-loop':{p:[[230,192],[395,192],[395,70],[360,70],[360,54]],n0:1,n1:1},
+      'e-t-mask':{p:[[185,296],[185,340]],n0:1,n1:1},
+      'e-mask-x':{p:[[200,374],[200,427]],n0:1,n1:1},
+      'e-data-x':{p:[[140,437],[190,437]],n0:1,n1:1},
+      'e-x-out':{p:[[200,447],[200,500]],n0:1,n1:1}
+    },
+    ann:[[14,283,'end','T'],[402,186,'end','C + 1']],
+    map:[
+      {o:['seed']},
+      {i:['seed'],o:['ctr','e-seed-cat','e-ctr-cat','cat']},
+      {i:['cat'],o:['e-cat-h','h','e-h-b','b0']},
+      {i:['seed'],o:['e-loop','ctr','e-ctr-cat','cat','e-cat-h','h','e-h-b','b1']},
+      {o:['e-loop','h','e-h-b','b2','bdots','blast']},
+      {i:['b0','b1','b2','bdots','blast'],o:['e-t-mask','mask','cut']},
+      {i:['mask','data'],o:['e-data-x','e-mask-x','x1','e-x-out','out']},
+      {o:['seed','mask']}
+    ],
+    caption:d=>d?'<b>Use</b> · The mask is only for XOR. Both sides compute the same mask from the same seed; if the seed differs in even one bit, the mask is completely different.'
+      :'<b>Generate the mask</b> · Counter mode: same hash function, same seed, only the trailing 4-byte counter goes up by 1, giving a series of unrelated output blocks.'
+  }
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_OFB lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_OFB lab</h1>
+    <p class="lead">OFB = output feedback. Starting from the IV, AES repeatedly encrypts its own previous <b>output</b> to produce a keystream, which is XORed with the plaintext. The keystream has nothing to do with the plaintext or ciphertext and can be computed in advance. Each row of the 256-byte data block on the right is one 16-byte block.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">Plaintext</label>
+      <input type="text" id="plain" value="pay 100 to alice, ref #2026-12-01, OFB demo" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">Plaintext format</label>
+      <select id="pmode"><option value="text" selected>Text (UTF-8)</option><option value="hex">Hex</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">Key (hex: 32 / 48 / 64 digits = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="2b7e151628aed2a6abf7158809cf4f3c" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field wide">
+      <label for="iv">IV (32 hex digits, 16 bytes)</label>
+      <div class="seedrow">
+        <input type="text" id="iv" value="" autocomplete="off" spellcheck="false" style="flex:1">
+        <button type="button" class="btn" id="reiv">Random</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="scn">Conditions at decryption</label>
+      <select id="scn">
+        <option value="ok" selected>All normal</option>
+        <option value="flip">Ciphertext changed (1 → 9)</option>
+        <option value="drop">1 byte lost in transit</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="preset">Example</label>
+      <select id="preset">
+        <option value="">— Choose an example —</option>
+        <option value="def">Payment message (default)</option>
+        <option value="nist">NIST SP 800-38A F.4.1</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,xor,X,T,OK,BAD,blank,put}=L,A=L.AES;
+const $=id=>document.getElementById(id);
+const FB=4;   // tampered / lost position: byte 4 (the "1" in "pay 100")
+const OTHER=TE.encode('pay 999 to mallory, all funds now! ');
+const newIv=()=>hex(L.randPool(16,false));
+$('iv').value=newIv();
+
+/* OFB (SP 800-38A §6.4): O₀ = AES_K(IV), Oⱼ = AES_K(Oⱼ₋₁), Cⱼ = Pⱼ ⊕ Oⱼ */
+function stream(ks,iv,nb){const O=[];let x=iv;for(let i=0;i<nb;i++){x=A.encryptBlock(ks,x).out;O.push(x);}return O;}
+const ranges=bad=>{const r=[];let s=-1;for(let i=0;i<=bad.length;i++){if(bad[i]&&s<0)s=i;if(!bad[i]&&s>=0){r.push(s===i-1?`${s}`:`${s}–${i-1}`);s=-1;}}return r;};
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase(),ih=o.iv.replace(/\s+/g,'').toLowerCase();
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`The key needs 32, 48 or 64 hex characters (currently ${kh.length}).`,cap:''};
+  if(!/^[0-9a-f]{32}$/.test(ih))return{error:`The IV needs exactly 32 hex characters, i.e. 16 bytes (currently ${ih.length}).`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'Hex plaintext may only contain 0-9 and a-f, with an even length.',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  const cap=`${P.length} bytes, no padding needed`;
+  if(P.length<1)return{error:'Please enter at least 1 byte of plaintext.',cap};
+  if(P.length>K)return{error:'The plaintext exceeds 256 bytes (16 blocks); please shorten it.',cap};
+  const key=unhex(kh),IV=unhex(ih),ks=A.expandKey(key),kb=key.length*8;
+  const nb=Math.ceil(P.length/16),O=stream(ks,IV,nb),KS=cat(...O).slice(0,P.length),C=xor(P,KS);
+  // transmission and tampering
+  let sC=C.slice(),note='';
+  if(o.scn==='flip'&&C.length>FB){sC[FB]^=0x08;note=`byte ${FB} of the ciphertext XORed with 08 ('1' ⊕ '9')`;}
+  if(o.scn==='drop'&&C.length>FB+1){sC=cat(C.slice(0,FB),C.slice(FB+1));note=`byte ${FB} of the ciphertext was lost in transit, and all following bytes shifted forward by one`;}
+  const Pd=xor(sC,KS.slice(0,sC.length));
+  const want=o.scn==='drop'?cat(P.slice(0,FB),P.slice(FB+1)):P;
+  const badB=Array.from(Pd,(v,i)=>v!==want[i]),nBad=badB.filter(Boolean).length,decOK=nBad===0&&Pd.length===P.length;
+  // IV reuse
+  const P2=new Uint8Array(P.length);for(let i=0;i<P.length;i++)P2[i]=OTHER[i%OTHER.length];
+  const C2=xor(P2,KS),cx=xor(C,C2),px=xor(P,P2),rec=xor(cx,P);
+  // keystream overlap: the second message's IV happens to equal O₀ → its keystream is O₁, O₂ …, offset by one block
+  const hasOv=nb>=2,O3=hasOv?stream(ks,O[0],nb-1):[],KS3=hasOv?cat(...O3):new Uint8Array(0);
+  const P3=P2.slice(0,Math.max(0,P.length-16)),C3=xor(P3,KS3.slice(0,P3.length));
+  const Csh=C.slice(16,16+P3.length),ox=xor(Csh,C3),opx=xor(P.slice(16,16+P3.length),P3),orec=xor(ox,P.slice(16,16+P3.length));
+  const show=u=>o.pmode==='hex'?X(u):T(new TextDecoder().decode(u)||'(empty)');
+  const blk=(u,i)=>u.slice(16*i,16*i+16);
+
+  // data block state per step
+  const ptC=put(blank(),0,P,'m');
+  const o0C=put(put(blank(),0,P,'dim'),0,O[0].slice(0,Math.min(16,P.length)),'mk');
+  const ksC=put(blank(),0,KS,'mk');
+  const ctC=put(blank(),0,C,'ct');
+  const sentC=(()=>{const c=blank();for(let i=0;i<sC.length;i++)c[i]={v:sC[i],r:o.scn==='flip'&&i===FB?'bad':'ct'};return c;})();
+  const outC=(()=>{const c=blank();for(let i=0;i<Pd.length;i++)c[i]={v:Pd[i],r:badB[i]?'bad':'m'};return c;})();
+  const reuseC=put(blank(),0,cx,'em');
+  const ovC=put(blank(),0,ox,'em');
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'Inputs',title:'Inputs: key, IV, plaintext',
+    desc:`OFB has three inputs: the AES-${kb} key; a 16-byte IV (which must be unique under the same key; SP 800-38A requires it to be a nonce); and the ${P.length}-byte plaintext, of any length, with no padding needed.`,
+    formula:`inputs: K, IV (128 bits), P (${P.length} bytes)\noutput: C (${P.length} bytes)`,
+    cells:ptC,rows:[['Plaintext',show(P)],['IV',X(IV)],['Algorithm',T(`AES-${kb}-OFB`)]]});
+  add({lb:'O₀',title:'First keystream block: O₀ = AES_K(IV)',
+    desc:'Encrypt the IV with AES; the output is the first keystream block O₀. This is exactly the same as the first block of CFB-128: in both modes the first ciphertext block is P₀ ⊕ AES_K(IV).',
+    formula:'O₀ = AES_K(IV)',
+    cells:o0C,rows:[['O₀',X(O[0])]]});
+  add({lb:'Feedback',title:`Output feedback: Oⱼ = AES_K(Oⱼ₋₁), ${nb} blocks`,
+    desc:`The previous AES output is encrypted again directly to give the next keystream block. That is where the name "output feedback" comes from: what is fed back is AES's output — not the ciphertext (CFB), nor a counter (CTR). So the keystream depends only on the key and IV and is unrelated to the plaintext and ciphertext; but each block has to wait for the previous one, so the keystream itself can only be generated serially.`,
+    formula:'O₀ = AES_K(IV)\nOⱼ = AES_K(Oⱼ₋₁)    j = 1 … n−1',
+    cells:ksC,aux:{type:'list',title:'Keystream',items:O.map((x,i)=>[i?`O${i} = AES_K(O${i-1})`:'O₀ = AES_K(IV)',x])},
+    rows:[['Blocks',T(String(nb))],['Keystream',X(KS)]]});
+  add({lb:'⊕',title:'C = P ⊕ keystream',
+    desc:`XORing the plaintext with the keystream byte by byte gives the ciphertext. The last block ${P.length%16?`is only ${P.length%16} bytes, so only the first ${P.length%16} bytes of the keystream are used`:'is exactly 16 bytes'}; no padding is needed. IV ‖ C is sent.`,
+    formula:'Cⱼ = Pⱼ ⊕ Oⱼ\nSent: IV ‖ C',
+    cells:ctC,aux:{type:'list',title:'Block 0',items:[['P₀',blk(P,0)],['O₀',O[0].slice(0,blk(P,0).length)],['C₀ = P₀ ⊕ O₀',blk(C,0)]]},
+    rows:[['Ciphertext C',X(C)],['Length',T(`${C.length} bytes, same as the plaintext`)]]});
+  add({lb:'Receive',title:note?(o.scn==='flip'?'Received ciphertext (tampered with)':'Received ciphertext (1 byte lost)'):'Received data',phase:'dec',
+    desc:note?`${note.charAt(0).toUpperCase()+note.slice(1)}.`:'The decryptor receives the IV and the ciphertext.',
+    formula:'Received: IV ‖ C′',
+    cells:sentC,dgBad:note?['c0']:[],
+    rows:[['C′',X(sC)],['Length',T(`${sC.length} bytes`)]]});
+  add({lb:'Decrypt',title:decOK?'P = C ⊕ keystream (exactly the same as encryption)':o.scn==='flip'?'Decryption "succeeds", but the plaintext has been rewritten':`Decryption: everything wrong from byte ${FB} on`,phase:'dec',fail:!decOK,
+    desc:(decOK?'The decryptor generates the same keystream from the same IV and XORs it with the ciphertext. Only AES\'s encryption direction is used.':
+      o.scn==='flip'?'The keystream doesn\'t depend on the ciphertext, so a one-bit error in the ciphertext affects only the same bit of the plaintext and doesn\'t spread: "pay 100" is precisely changed to "pay 900", and all other bytes are correct. On a noisy channel this is an advantage (errors don\'t propagate); for security it\'s a weakness: an attacker can rewrite the plaintext precisely.':
+      'After a lost byte, every following ciphertext byte is XORed with misaligned keystream, so all the following data is garbage and never recovers. Like CTR, OFB has no self-synchronisation (compare CFB-8).')+(decOK?'':' The decryptor receives no error at all.'),
+    formula:'Pⱼ = C′ⱼ ⊕ Oⱼ',
+    cells:outC,dgBad:decOK?[]:o.scn==='flip'?['p0']:['p0','p1','p2'],
+    rows:[['Decrypted plaintext',show(Pd)],['Wrong bytes',decOK?OK('none'):BAD(ranges(badB).join(', '))],['Error raised?',decOK?T('—'):BAD('No: OFB can\'t detect any change')]]});
+  add({lb:'Precompute',title:'The keystream can be computed in advance, but there is no random access',phase:'dec',
+    desc:`Before the ciphertext arrives, knowing the IV is enough to compute all of O₀ … O${nb-1}; when the data arrives only the XOR remains. The price: to decrypt block ${nb-1}, you must first compute every Oⱼ before it — you can't jump straight to a block as with CTR, and the keystream can't be generated in parallel.`,
+    formula:`AES calls to decrypt block ${nb-1}: OFB = ${nb}, CTR = 1`,
+    cells:ksC,aux:{type:'list',title:'Precomputed keystream',items:O.map((x,i)=>[`O${i}`,x])},
+    rows:[['Random access',BAD('not supported')],['Keystream precomputable',OK('yes')],['Keystream parallelisable',BAD('no')]]});
+  add({lb:'IV reuse',title:'Fatal mistake: two messages encrypted with the same IV',phase:'reuse',fail:true,
+    desc:'The keystream depends only on the key and IV. Encrypt another message with the same IV and the two messages have exactly the same keystream: C ⊕ C′ = P ⊕ P′. As with CTR, the whole message leaks, not just the prefix (compare CBC / CFB).',
+    formula:'C  = P  ⊕ KS\nC′ = P′ ⊕ KS    (same IV → same KS)\nC ⊕ C′ = P ⊕ P′  →  P′ = C ⊕ C′ ⊕ P',
+    cells:reuseC,dgBad:['iv','e0','e1','e2'],
+    aux:{type:'list',title:'A second message encrypted with the same IV',items:[['P′',P2],['C′',C2],['C ⊕ C′',cx],['= P ⊕ P′',px]]},
+    rows:[['P′ computed from known P',show(rec)],['Equals P′',eq(rec,P2)?BAD('Yes: the second message is fully recovered'):OK('No')]]});
+  add({lb:'Overlap',title:hasOv?'A subtler mistake: IV′ happens to equal O₀':'Keystream overlap (needs at least 2 blocks of plaintext)',phase:'reuse',fail:hasOv,
+    desc:hasOv?'OFB\'s keystream is a chain: IV → O₀ → O₁ → …. If another message\'s IV′ happens to land on this chain (here IV′ = O₀), its keystream is O₁, O₂ …, just offset by one block. Aligning the second ciphertext one block offset from the first gives P ⊕ P′ just the same. With random IVs this is vanishingly unlikely, but if IVs are generated in some predictable way (for example, taking the previous message\'s last output block), things go wrong.':
+      'Enter more than 16 bytes of plaintext to see keystream overlap.',
+    formula:'IV′ = O₀  →  O′ⱼ = Oⱼ₊₁\nC′ⱼ ⊕ Cⱼ₊₁ = P′ⱼ ⊕ Pⱼ₊₁',
+    cells:ovC,dgBad:['iv','e-f1','e1','e-f2','e2'],
+    aux:hasOv?{type:'list',title:'Second message with IV′ = O₀',items:[['IV′ = O₀',O[0]],['P′',P3],['C′',C3],['C′ ⊕ C[16..]',ox],['= P′ ⊕ P[16..]',opx]]}:undefined,
+    rows:hasOv?[['P′ computed from known P',show(orec)],['Equals P′',eq(orec,P3)?BAD('Yes: recovered even when offset by a block'):OK('No')]]:[['Status',T('The plaintext is only 1 block')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  def:{plain:'pay 100 to alice, ref #2026-12-01, OFB demo',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c'},
+  nist:{plain:'6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710',
+    pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',iv:'000102030405060708090a0b0c0d0e0f'}
+};
+const encAll=['e-e0x','e-e1x','e-e2x','e-p0','e-p1','e-p2','x0','x1','x2','e-x0c','e-x1c','e-x2c','c0','c1','c2'];
+const decAll=['e-e0x','e-e1x','e-e2x','e-x0c','e-x1c','e-x2c','x0','x1','x2','e-p0','e-p1','e-p2','p0','p1','p2'];
+const chain=['e-iv','e0','e-f1','e1','e-f2','e2'];
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'Encryptor · key K + IV',dec:'Decryptor · the same keystream',reuse:'Misuse · repeated keystream'},
+  names:{m:'Plaintext',mk:'Keystream',ct:'Ciphertext',bad:'Changed / wrong bytes',dim:'Not yet processed',em:'C ⊕ C′ = P ⊕ P′'},
+  order:['m','mk','ct','bad','dim','em'],
+  labels:['Inputs','O₀','Feedback','⊕','Receive','Decrypt','Precompute','IV reuse','Overlap'],
+  lanes:[['Encrypt',0,4],['Decryptor',4,7],['Misuse',7,9]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,iv:$('iv').value,scn:$('scn').value}),
+  build,
+  watch:{change:['pmode','scn'],input:['plain','key','iv']},
+  diagram:{
+    vb:'0 0 480 230',
+    boxes:{
+      'iv':{x:30,y:16,w:100,h:30,t:'IV',f:'--r-sd'},
+      'e0':{x:30,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e1':{x:190,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e2':{x:350,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'p0':{x:102,y:126,w:44,h:30,t:d=>d?'P₀′':'P₀',f:'--r-msg'},
+      'p1':{x:262,y:126,w:44,h:30,t:d=>d?'P₁′':'P₁',f:'--r-msg'},
+      'p2':{x:422,y:126,w:44,h:30,t:d=>d?'P₂′':'P₂',f:'--r-msg'},
+      'c0':{x:30,y:185,w:100,h:30,t:'C₀',f:'--fg',inv:1},
+      'c1':{x:190,y:185,w:100,h:30,t:'C₁',f:'--fg',inv:1},
+      'c2':{x:350,y:185,w:100,h:30,t:'C₂ …',f:'--fg',inv:1}
+    },
+    circles:{'x0':{x:80,y:141,r:10,xor:1},'x1':{x:240,y:141,r:10,xor:1},'x2':{x:400,y:141,r:10,xor:1}},
+    edges:{
+      'e-iv':{p:[[80,46],[80,68]],n0:1,n1:1},
+      'e-f1':{p:[[80,98],[80,110],[160,110],[160,50],[240,50],[240,68]],n0:1,n1:1},
+      'e-f2':{p:[[240,98],[240,110],[320,110],[320,50],[400,50],[400,68]],n0:1,n1:1},
+      'e-e0x':{p:[[80,98],[80,131]],n0:1,n1:1},'e-e1x':{p:[[240,98],[240,131]],n0:1,n1:1},'e-e2x':{p:[[400,98],[400,131]],n0:1,n1:1},
+      'e-p0':{p:[[102,141],[90,141]],n0:1,n1:1,rev:1},'e-p1':{p:[[262,141],[250,141]],n0:1,n1:1,rev:1},'e-p2':{p:[[422,141],[410,141]],n0:1,n1:1,rev:1},
+      'e-x0c':{p:[[80,151],[80,185]],n0:1,n1:1,rev:1},'e-x1c':{p:[[240,151],[240,185]],n0:1,n1:1,rev:1},'e-x2c':{p:[[400,151],[400,185]],n0:1,n1:1,rev:1}
+    },
+    jn:[[80,110],[240,110]],
+    ann:[[160,42,'middle','O₀'],[320,42,'middle','O₁']],
+    map:[
+      {o:['iv','p0','p1','p2']},
+      {i:['iv'],o:['e-iv','e0']},
+      {i:['e0'],o:['e-f1','e1','e-f2','e2']},
+      {i:['p0','p1','p2','e0','e1','e2'],o:encAll},
+      {o:['iv','c0','c1','c2']},
+      {i:['iv',...chain,'c0','c1','c2'],o:decAll},
+      {i:['iv'],o:chain},
+      {o:['iv','e0','e1','e2','c0','c1','c2']},
+      {i:['e0'],o:['iv','e-f1','e1','e-f2','e2']}
+    ],
+    caption:d=>d?'<b>Decryptor</b> · The same IV generates the same keystream, which is XORed with the ciphertext. The keystream is independent of the ciphertext and can be computed before it arrives.'
+      :'<b>OFB encryption</b> · Each AES output is both this block\'s keystream and the input of the next AES call. The keystream is independent of the plaintext, but can only be generated serially.'
+  }
+});
+$('reiv').addEventListener('click',()=>{$('iv').value=newIv();lab.rebuild();});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key'])$(k).value=p[k];
+  $('iv').value=p.iv||newIv();
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

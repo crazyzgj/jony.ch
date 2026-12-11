@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DES3_ECB lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>DES3_ECB lab</h1>
+    <p class="lead">First take apart how DES encrypts one 8-byte block (initial permutation, 16 Feistel rounds, the S-boxes inside the F function), then see how 3DES runs DES three times (encrypt-decrypt-encrypt), and finally see how identical plaintext blocks show through in ECB mode. Each row of the 256-byte data block on the right is 16 bytes, i.e. <b>2 DES blocks</b>.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">Plaintext</label>
+      <input type="text" id="plain" value="ATTACK!!pay 100!ATTACK!!ATTACK!!to alice" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">Plaintext format</label>
+      <select id="pmode"><option value="text" selected>Text (UTF-8)</option><option value="hex">Hex</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">Key (hex: 48 digits = three keys K1‖K2‖K3, 32 digits = two keys K1‖K2, 16 digits = single DES)</label>
+      <input type="text" id="key" value="0123456789abcdef23456789abcdef01456789abcdef0123" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="pad">Padding</label>
+      <select id="pad"><option value="pkcs7" selected>PKCS#7 (pad to a multiple of 8)</option><option value="none">No padding (as CKM_DES3_ECB)</option></select>
+    </div>
+    <div class="field">
+      <label for="preset">Example</label>
+      <select id="preset">
+        <option value="">— Choose an example —</option>
+        <option value="rep">Repeated blocks (default)</option>
+        <option value="sp">NIST SP 800-67 example (three keys)</option>
+        <option value="two">Two-key 3DES (K3 = K1)</option>
+        <option value="one">K1 = K2 = K3 (degenerates to single DES)</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js?v=20261211"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,X,T,OK,BAD,blank,put}=L,D=L.DES;
+const $=id=>document.getElementById(id);
+const bh=D.bh,b6=D.b6;
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase();
+  if(!/^[0-9a-f]*$/.test(kh)||![16,32,48].includes(kh.length))return{error:`The key needs 16, 32 or 48 hex characters (currently ${kh.length}).`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'Hex plaintext may only contain 0-9 and a-f, with an even length.',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  let padLen=0;if(o.pad==='pkcs7')padLen=8-(P.length%8);
+  const cap=`${P.length} bytes${padLen?` + ${padLen} bytes padding`:''}`;
+  if(o.pad==='none'&&(P.length===0||P.length%8))return{error:`Without padding, the plaintext length must be a positive multiple of 8 (currently ${P.length} bytes). CKM_DES3_ECB itself doesn't pad; you can choose PKCS#7 instead.`,cap};
+  if(P.length+padLen>K)return{error:'Plaintext plus padding exceeds 256 bytes (32 DES blocks); please shorten the plaintext.',cap};
+  const key=unhex(kh),tk=D.tdesKeys(key),[k1,k2,k3]=tk.k;
+  const kind=key.length===24?'three keys (3TDEA)':key.length===16?'two keys (2TDEA, K3 = K1)':'single key (K1 = K2 = K3)';
+  const degen=eq(k1,k2)||eq(k2,k3);
+  const PP=cat(P,new Uint8Array(padLen).fill(padLen)),nb=PP.length/8;
+  const blocks=[],enc=[];for(let i=0;i<nb;i++){blocks.push(PP.slice(8*i,8*i+8));enc.push(D.tdesEnc(tk,blocks[i]));}
+  const cts=enc.map(e=>e.out),C=cat(...cts);
+  const dec=cts.map(c=>D.tdesDec(tk,c)),DD=cat(...dec.map(d=>d.out)),dPad=DD[DD.length-1];
+  const padOK=o.pad!=='pkcs7'||(dPad>=1&&dPad<=8&&DD.slice(DD.length-dPad).every(x=>x===dPad));
+  const Pout=o.pad==='pkcs7'&&padOK?DD.slice(0,DD.length-dPad):DD;
+  // DES encryption of block 0 under K1 (the first step of EDE)
+  const b0=blocks[0],tr=D.crypt(tk.s[0],b0),r1=tr.rounds[0],F1=r1.F;
+  const sub1=tk.s[0].sub;
+  // group identical blocks
+  const grp=new Map();cts.forEach((c,i)=>{const h=hex(c);grp.set(h,(grp.get(h)||[]).concat(i));});
+  const dupGroups=[...grp.values()].filter(g=>g.length>1);
+  const cls=new Array(nb).fill('ct');dupGroups.forEach((g,k)=>g.forEach(i=>cls[i]='d'+(k%4)));
+  const show=u=>o.pmode==='hex'?X(u):T(new TextDecoder().decode(u)||'(empty)');
+
+  // data block state per step
+  const base=(()=>{let c=put(blank(),0,P,'m');if(padLen)c=put(c,P.length,new Uint8Array(padLen).fill(padLen),'sep');return c;})();
+  const row0=(b,r)=>put(base,0,b,r);
+  const allCt=put(blank(),0,C,'ct');
+  const dupC=(()=>{let c=blank();for(let i=0;i<nb;i++)c=put(c,8*i,cts[i],cls[i]);return c;})();
+  const decC=(()=>{let c=put(blank(),0,Pout,'m');if(o.pad==='pkcs7')c=put(c,Pout.length,DD.slice(Pout.length),padOK?'sep':'bad');return c;})();
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'Blocks',title:`Split the plaintext into ${nb} blocks of 8 bytes`,
+    desc:`DES and 3DES have a block of only 64 bits (8 bytes), half that of AES. The plaintext is ${P.length} bytes${padLen?`; PKCS#7 adds ${padLen} bytes of value ${padLen.toString(16).padStart(2,'0')}`:''}, giving ${nb} blocks. Each row of the data block on the right is 2 blocks.`,
+    formula:`blocks = ${nb}\n${o.pad==='pkcs7'?`PKCS#7: add n = 8 − (len mod 8) bytes of value n; here n = ${padLen}`:'no padding: the length must be a multiple of 8'}`,
+    cells:base,rows:[['Plaintext',show(P)],['Length',T(cap)],['P₀ (block 0)',X(b0)]]});
+  add({lb:'Key',title:`3DES key: ${kind}`,
+    desc:`A 3DES key is 3 DES keys K1, K2, K3. 24 bytes are three independent keys; with 16 bytes K3 = K1 (two keys); with 8 bytes all three are the same and 3DES degenerates to single DES. Each DES key is 8 bytes, but the lowest bit of each byte is an odd-parity bit the algorithm doesn't use, so there are effectively only 56 bits.${degen?' Note: currently K1 = K2 or K2 = K3, so the first two or last two steps cancel each other out and the result is exactly the same as single DES.':''}`,
+    formula:'3DES encryption = E_K3( D_K2( E_K1(P) ) )\neach DES key: 64 bits, of which 8 are parity bits → 56 effective',
+    cells:base,dgBad:degen?['D2']:[],
+    aux:{type:'list',title:'The three DES keys',items:[['K1',k1],['K2',k2],['K3',k3]]},
+    rows:[['Type',degen?BAD(`${kind}, equivalent to single DES`):T(kind)],['K1',X(k1)],['K2',X(k2)],['K3',X(k3)]]});
+  add({lb:'Subkeys',title:'Subkeys: PC-1 → rotate left → PC-2, 16 in total',
+    desc:'Start with the first step of 3DES, E_K1. DES uses PC-1 to select 56 bits from the 64-bit key (dropping the 8 parity bits) and splits them into two 28-bit halves C and D. Each round rotates C and D left by 1 or 2 bits, then PC-2 selects 48 bits from them as that round\'s subkey kᵢ.',
+    formula:'C₀‖D₀ = PC-1(K)              56 bits\nCᵢ = Cᵢ₋₁ ⋘ sᵢ, Dᵢ = Dᵢ₋₁ ⋘ sᵢ   sᵢ = 1,1,2,2,2,2,2,2,1,2,2,2,2,2,2,1\nkᵢ = PC-2(Cᵢ‖Dᵢ)             48 bits',
+    cells:base,aux:{type:'list',title:'The 16 subkeys of K1 (48 bits)',items:sub1.map((k,i)=>[`k${i+1}`,bh(k)])},
+    rows:[['K1',X(k1)],['PC-1(K1)',T(bh(tk.s[0].pc1))]]});
+  add({lb:'IP',title:'Initial permutation IP, split into L₀ and R₀',
+    desc:'The 64-bit plaintext block is first rearranged according to a fixed table (the initial permutation IP), then split into two 32-bit halves. IP adds no security; it is said to have made loading data byte by byte easier for 1970s hardware. The first 8 bytes of row 0 on the right show the result after IP.',
+    formula:'L₀‖R₀ = IP(P₀)',
+    cells:row0(D.bytes(tr.ip),'em'),tg:[[0,8]],
+    rows:[['P₀',X(b0)],['IP(P₀)',T(bh(tr.ip))],['L₀',T(bh(r1.L))],['R₀',T(bh(r1.R))]]});
+  add({lb:'F function',title:'Round 1 · F(R₀, k₁): expand → XOR → S-boxes → permute',
+    desc:`The F function is the heart of DES: ① E expansion expands the 32-bit R to 48 bits (in groups of 4 bits, each borrowing 1 bit from either side); ② XOR with the 48-bit subkey; ③ split into 8 groups of 6 bits, each looked up in one of 8 S-boxes — bits 1 and 6 of each group select the row and the middle 4 bits the column, giving 4 output bits, 32 in total; ④ the P permutation shuffles the positions. The S-boxes are the only non-linear part of DES. For example, S1: the first group ${F1.x.slice(0,6).join('')} → row ${F1.look[0].row}, column ${F1.look[0].col} → ${F1.look[0].v}.`,
+    formula:'F(R, k) = P( S( E(R) ⊕ k ) )\nE: 32 → 48 bits    S₁…S₈: 6 → 4 bits    P: 32-bit permutation',
+    cells:row0(D.bytes(tr.ip),'em'),tg:[[4,8]],
+    aux:{type:'list',title:'Intermediate values of F(R₀, k₁)',items:[['R₀',bh(r1.R)],['E(R₀)',b6(F1.e)],['k₁',b6(r1.k)],['⊕',b6(F1.x)],['S-boxes',F1.look.map((l,j)=>`S${j+1}:${l.v.toString(16)}`).join(' ')],['S output',bh(F1.s)],['P → F',bh(F1.p)]]},
+    rows:[['F(R₀, k₁)',T(bh(F1.p))]]});
+  add({lb:'Feistel',title:'Round 1 · L₁ = R₀, R₁ = L₀ ⊕ F(R₀, k₁)',
+    desc:'This is the Feistel structure: the right half moves unchanged to the left, and the left half XORed with the output of F becomes the new right half. F itself doesn\'t need to be invertible: decryption uses the same structure with the subkeys in reverse order to undo it step by step. So DES encryption and decryption are the same circuit.',
+    formula:'Lᵢ = Rᵢ₋₁\nRᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, kᵢ)',
+    cells:row0(D.bytes(r1.nL.concat(r1.nR)),'em'),tg:[[0,8]],
+    aux:{type:'list',title:'Round 1',items:[['L₀',bh(r1.L)],['F(R₀, k₁)',bh(F1.p)],['R₁ = L₀ ⊕ F',bh(r1.nR)],['L₁ = R₀',bh(r1.nL)]]},
+    rows:[['L₁',T(bh(r1.nL))],['R₁',T(bh(r1.nR))]]});
+  add({lb:'16 rounds',title:'Repeat for 16 rounds',
+    desc:'The same round is repeated 16 times, each with a different subkey. Each round changes only half the data, so quite a few rounds are needed before every output bit depends on every input bit. L and R at the end of each round are listed below.',
+    formula:'for i = 1 … 16:\n  Lᵢ = Rᵢ₋₁\n  Rᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, kᵢ)',
+    cells:row0(D.bytes(tr.rounds[15].nL.concat(tr.rounds[15].nR)),'em'),tg:[[0,8]],
+    aux:{type:'list',title:'Lᵢ ‖ Rᵢ at the end of each round',items:tr.rounds.map((r,i)=>[`Round ${i+1}`,bh(r.nL)+' '+bh(r.nR)])},
+    rows:[['L₁₆',T(bh(tr.rounds[15].nL))],['R₁₆',T(bh(tr.rounds[15].nR))]]});
+  add({lb:'IP⁻¹',title:'Swap halves, inverse permutation IP⁻¹ → E_K1(P₀)',
+    desc:'After 16 rounds the two halves are swapped (R₁₆‖L₁₆), then the inverse of the initial permutation, IP⁻¹, gives the DES output. The final swap lets decryption reuse exactly the same structure. This completes E_K1, the first of the three 3DES steps.',
+    formula:'E_K1(P₀) = IP⁻¹(R₁₆ ‖ L₁₆)',
+    cells:row0(tr.out,'em'),tg:[[0,8]],
+    rows:[['R₁₆ ‖ L₁₆',T(bh(tr.pre))],['E_K1(P₀)',X(tr.out)]]});
+  add({lb:'EDE',title:'3DES: E_K1 → D_K2 → E_K3',phase:'tdes',
+    desc:`3DES runs the whole of DES three times: encrypt with K1, decrypt with K2, then encrypt with K3. "Decrypt" rather than "encrypt" in the middle is for backward compatibility: set all three keys equal and the first two steps cancel, so 3DES becomes single DES and old equipment can still interoperate. Why not just twice (2DES)? Because of the meet-in-the-middle attack: an attacker searches K1 and K2 separately from the two ends and matches them in the middle, needing only about 2⁵⁷ operations, roughly the same as single DES. Against triple DES the same attack still takes 2¹¹².`,
+    formula:'C = E_K3( D_K2( E_K1(P) ) )\nP = D_K1( E_K2( D_K3(C) ) )',
+    cells:row0(cts[0],'ct'),tg:[[0,8]],dgBad:degen?['D2']:[],
+    aux:{type:'list',title:'The three steps for block 0',items:[['P₀',b0],['E_K1(P₀)',enc[0].a],['D_K2(…)',enc[0].b],['E_K3(…) = C₀',cts[0]]]},
+    rows:[['C₀',X(cts[0])],['Same as single DES (K1)',eq(cts[0],tr.out)?BAD('Yes: the key degenerates to single DES'):OK('No')]]});
+  add({lb:'ECB',title:'ECB mode: each block encrypted independently',phase:'ecb',
+    desc:`CKM_DES3_ECB simply encrypts each of the ${nb} blocks independently with the same 3DES key; there is no connection at all between blocks.`,
+    formula:'Cᵢ = 3DES_K(Pᵢ)    i = 0 … n−1',
+    cells:allCt,aux:{type:'list',title:'Block-by-block encryption',items:blocks.map((b,i)=>[`P${i} → C${i}`,hex(cts[i])])},
+    rows:[['Ciphertext C',X(C)],['Length',T(`${C.length} bytes`)]]});
+  add({lb:'Same blocks',title:dupGroups.length?'Identical plaintext blocks → identical ciphertext blocks':'No repeated blocks this time',phase:'ecb',fail:dupGroups.length>0,
+    desc:dupGroups.length?`As with AES_ECB, identical plaintext blocks always give identical ciphertext blocks. There are ${dupGroups.length} repeated group(s) here (same colour): ${dupGroups.map(g=>g.map(i=>'C'+i).join(' = ')).join('; ')}. DES blocks are only 8 bytes, so repeats are even more likely than with AES: an 8-byte field, a run of spaces or all-zero data shows through directly.`
+      :'There are no repeated 8-byte blocks in the input. Try the default "Repeated blocks" example, where "ATTACK!!" appears 3 times.',
+    formula:'Pᵢ == Pⱼ  ⟹  Cᵢ == Cⱼ',
+    cells:dupC,dgBad:dupGroups.length?['c0','c1','c2','c3']:[],
+    rows:[['Blocks',T(String(nb))],['Distinct ciphertext blocks',T(String(grp.size))],['Repeated groups',dupGroups.length?BAD(dupGroups.map(g=>g.map(i=>'C'+i).join('=')).join(', ')):OK('none')]]});
+  add({lb:'Decrypt',title:'Decryption: D_K1(E_K2(D_K3(C))), then remove the padding',phase:'dec',fail:!padOK,
+    desc:`Decryption reverses the three steps: decrypt with K3, encrypt with K2, then decrypt with K1. Each DES decryption is the same 16-round Feistel structure, just with the subkeys used backwards from k₁₆ to k₁.${o.pad==='pkcs7'?` Finally read the last byte, ${dPad.toString(16).padStart(2,'0')}: ${padOK?`remove ${dPad} padding bytes`:'the padding format is invalid'}.`:''}`,
+    formula:'Pᵢ = D_K1( E_K2( D_K3(Cᵢ) ) )',
+    cells:decC,aux:{type:'list',title:'Block-by-block decryption',items:cts.map((c,i)=>[`C${i} → P${i}`,hex(dec[i].out)])},
+    rows:[['Decrypted',show(Pout)],['Matches the original',eq(Pout,P)?OK('Yes'):BAD('No')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  rep:{plain:'ATTACK!!pay 100!ATTACK!!ATTACK!!to alice',pmode:'text',key:'0123456789abcdef23456789abcdef01456789abcdef0123',pad:'pkcs7'},
+  sp:{plain:'The qufck brown fox jump',pmode:'text',key:'0123456789abcdef23456789abcdef01456789abcdef0123',pad:'none'},
+  two:{plain:'ATTACK!!pay 100!ATTACK!!ATTACK!!to alice',pmode:'text',key:'0123456789abcdef23456789abcdef01',pad:'pkcs7'},
+  one:{plain:'0123456789abcdef',pmode:'hex',key:'133457799bbcdff1133457799bbcdff1133457799bbcdff1',pad:'none'}
+};
+const ecbAll=['p0','p1','p2','p3','ep0','ep1','ep2','ep3','e0','e1','e2','e3','ec0','ec1','ec2','ec3','c0','c1','c2','c3'];
+const feistel=['l','r','e-r-f','f','e-ks-f','e-l-x','e-f-x','xr','e-xr','r2','e-rl','l2'];
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'DES encrypts one block · first 3DES step E_K1',tdes:'3DES · encrypt-decrypt-encrypt',ecb:'ECB mode · one 3DES key',dec:'ECB decryption'},
+  names:{m:'Plaintext',sep:'PKCS#7 padding',em:'Intermediate state of block 0',ct:'Ciphertext',d0:'Repeated block A',d1:'Repeated block B',d2:'Repeated block C',d3:'Repeated block D',bad:'Padding error'},
+  order:['m','sep','em','ct','d0','d1','d2','d3','bad'],
+  labels:['Blocks','Key','Subkeys','IP','F function','Feistel','16 rounds','IP⁻¹','EDE','ECB','Same blocks','Decrypt'],
+  lanes:[['DES encrypts one block',0,8],['3DES',8,9],['ECB mode',9,11],['Decrypt',11,12]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,pad:$('pad').value}),
+  build,
+  watch:{change:['pmode','pad'],input:['plain','key']},
+  diagram:{
+    vb:'0 0 440 590',
+    boxes:{
+      'pt':{x:10,y:12,w:95,h:30,t:'P₀ (8 bytes)',f:'--r-msg'},
+      'ks':{x:125,y:12,w:105,h:30,t:'k₁ … k₁₆',f:'--r-sd'},
+      'ip':{x:10,y:62,w:220,h:30,t:'IP initial permutation',f:'--surface-2'},
+      'l':{x:10,y:112,w:95,h:30,t:'Lᵢ₋₁',f:'--surface'},
+      'r':{x:135,y:112,w:95,h:30,t:'Rᵢ₋₁',f:'--surface'},
+      'f':{x:135,y:162,w:95,h:30,t:'F(R, kᵢ)',f:'--r-lh'},
+      'l2':{x:10,y:236,w:95,h:30,t:'Lᵢ',f:'--surface'},
+      'r2':{x:135,y:236,w:95,h:30,t:'Rᵢ',f:'--surface'},
+      'fp':{x:10,y:306,w:220,h:30,t:'Swap + IP⁻¹',f:'--surface-2'},
+      'out':{x:10,y:356,w:220,h:30,t:'E_K1(P₀)',f:'--fg',inv:1},
+      'fe':{x:10,y:432,w:220,h:28,t:'E expansion 32 → 48 bits',f:'--r-lh'},
+      'fk':{x:10,y:472,w:220,h:28,t:'⊕ subkey kᵢ (48 bits)',f:'--r-sd'},
+      'fs':{x:10,y:512,w:220,h:28,t:'S₁ … S₈: 6 → 4 bits',f:'--r-lh'},
+      'fpp':{x:10,y:552,w:220,h:28,t:'P permutation → F output',f:'--r-lh'},
+      'tp':{x:290,y:12,w:120,h:30,t:'P₀',f:'--r-msg'},
+      'E1':{x:290,y:62,w:120,h:30,rx:15,t:d=>d?'D_K1':'E_K1',f:'--surface-2'},
+      'D2':{x:290,y:112,w:120,h:30,rx:15,t:d=>d?'E_K2':'D_K2',f:'--surface-2'},
+      'E3':{x:290,y:162,w:120,h:30,rx:15,t:d=>d?'D_K3':'E_K3',f:'--surface-2'},
+      'tc':{x:290,y:212,w:120,h:30,t:'C₀',f:'--fg',inv:1},
+      'p0':{x:290,y:300,w:32,h:30,t:'P₀',f:'--r-msg'},'c0':{x:378,y:300,w:32,h:30,t:'C₀',f:'--fg',inv:1},
+      'p1':{x:290,y:362,w:32,h:30,t:'P₁',f:'--r-msg'},'c1':{x:378,y:362,w:32,h:30,t:'C₁',f:'--fg',inv:1},
+      'p2':{x:290,y:424,w:32,h:30,t:'P₂',f:'--r-msg'},'c2':{x:378,y:424,w:32,h:30,t:'C₂',f:'--fg',inv:1},
+      'p3':{x:290,y:486,w:32,h:30,t:'…',f:'--r-msg'},'c3':{x:378,y:486,w:32,h:30,t:'…',f:'--fg',inv:1}
+    },
+    circles:{
+      'xr':{x:57,y:177,r:10,xor:1},
+      'e0':{x:350,y:315,r:13,t:d=>d?'D':'E'},'e1':{x:350,y:377,r:13,t:d=>d?'D':'E'},'e2':{x:350,y:439,r:13,t:d=>d?'D':'E'},'e3':{x:350,y:501,r:13,t:d=>d?'D':'E'}
+    },
+    edges:{
+      'e-pt-ip':{p:[[57,42],[57,62]],n0:1,n1:1},
+      'e-ip-l':{p:[[57,92],[57,112]],n0:1,n1:1},'e-ip-r':{p:[[182,92],[182,112]],n0:1,n1:1},
+      'e-r-f':{p:[[160,142],[160,162]],n0:1,n1:1},
+      'e-ks-f':{p:[[230,27],[250,27],[250,177],[230,177]],n0:1,n1:1},
+      'e-l-x':{p:[[57,142],[57,167]],n0:1,n1:1},
+      'e-f-x':{p:[[135,177],[67,177]],n0:1,n1:1},
+      'e-xr':{p:[[57,187],[57,200],[182,222],[182,236]],n0:1,n1:1},
+      'e-rl':{p:[[210,142],[210,150],[240,150],[240,205],[57,222],[57,236]],n0:1,n1:1},
+      'e-l2fp':{p:[[57,266],[57,306]],n0:1,n1:1},'e-r2fp':{p:[[182,266],[182,306]],n0:1,n1:1},
+      'e-fp-out':{p:[[120,336],[120,356]],n0:1,n1:1},
+      'e-fe':{p:[[120,460],[120,472]],n0:1,n1:1},'e-fk':{p:[[120,500],[120,512]],n0:1,n1:1},'e-fs':{p:[[120,540],[120,552]],n0:1,n1:1},
+      'e-tp':{p:[[350,42],[350,62]],n0:1,n1:1,rev:1},'e-12':{p:[[350,92],[350,112]],n0:1,n1:1,rev:1},
+      'e-23':{p:[[350,142],[350,162]],n0:1,n1:1,rev:1},'e-3c':{p:[[350,192],[350,212]],n0:1,n1:1,rev:1},
+      'ep0':{p:[[322,315],[334,315]],n0:1,n1:1,rev:1},'ec0':{p:[[366,315],[378,315]],n0:1,n1:1,rev:1},
+      'ep1':{p:[[322,377],[334,377]],n0:1,n1:1,rev:1},'ec1':{p:[[366,377],[378,377]],n0:1,n1:1,rev:1},
+      'ep2':{p:[[322,439],[334,439]],n0:1,n1:1,rev:1},'ec2':{p:[[366,439],[378,439]],n0:1,n1:1,rev:1},
+      'ep3':{p:[[322,501],[334,501]],n0:1,n1:1,rev:1},'ec3':{p:[[366,501],[378,501]],n0:1,n1:1,rev:1}
+    },
+    ann:[[120,290,'middle','× 16 rounds'],[120,422,'middle','Inside the F function'],[350,282,'middle','ECB mode (E = 3DES)'],[350,540,'middle','each block alone,'],[350,556,'middle','same key']],
+    map:[
+      {o:['pt','tp','p0','p1','p2','p3']},
+      {o:['E1','D2','E3']},
+      {i:['E1'],o:['ks']},
+      {i:['pt'],o:['e-pt-ip','ip','e-ip-l','e-ip-r','l','r']},
+      {i:['r','ks'],o:['e-r-f','e-ks-f','f','fe','e-fe','fk','e-fk','fs','e-fs','fpp']},
+      {i:['l','r','f'],o:['e-l-x','e-f-x','xr','e-xr','r2','e-rl','l2']},
+      {o:[...feistel]},
+      {i:['l2','r2'],o:['e-l2fp','e-r2fp','fp','e-fp-out','out']},
+      {i:['tp','out'],o:['e-tp','E1','e-12','D2','e-23','E3','e-3c','tc']},
+      {o:ecbAll},
+      {i:['p0','p1','p2','p3'],o:['c0','c1','c2','c3']},
+      {i:['c0','c1','c2','c3'],o:['tc','e-3c','E3','e-23','D2','e-12','E1','e-tp','tp','ec0','ec1','ec2','ec3','e0','e1','e2','e3','ep0','ep1','ep2','ep3','p0','p1','p2','p3']}
+    ],
+    caption:d=>d?'<b>Decryption</b> · Each block independently goes through D_K3 → E_K2 → D_K1 (arrows reversed), then the PKCS#7 padding is removed.'
+      :'<b>Left: DES encrypts one block</b> (IP + 16 Feistel rounds + IP⁻¹; the inside of the F function is below). <b>Top right: 3DES</b> runs DES three times; <b>bottom right: ECB</b> encrypts each block independently.'
+  }
+});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key','pad'])$(k).value=p[k];
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

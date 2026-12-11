@@ -3,6 +3,9 @@
 (function(){
 'use strict';
 const K=256;
+/* 界面语言:页面 <html lang="en"> 时用英文,否则中文。tr(中文, English) */
+const EN=/^en/i.test(document.documentElement.lang||'');
+const tr=(zh,en)=>EN?en:zh;
 const TE=new TextEncoder();
 const hex=u=>{let s='';for(let i=0;i<u.length;i++)s+=u[i].toString(16).padStart(2,'0');return s;};
 const unhex=h=>{const o=new Uint8Array(h.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(h.substr(i*2,2),16);return o;};
@@ -266,12 +269,12 @@ const blank=()=>Array.from({length:K},()=>({v:-1,r:'e'}));
 const put=(st,at,bytes,r)=>{const o=st.slice();for(let j=0;j<bytes.length;j++)o[at+j]={v:bytes[j],r};return o;};
 const fillAll=(bytes,r)=>Array.from(bytes,v=>({v,r}));
 const eBits=KEY.e.toString(2).split('');
-const rsaAux=()=>({type:'rsa',title:`平方-乘法:e 的 ${eBits.length} 个二进制位`,bits:eBits});
-const crtAux=(crt,out)=>({type:'crt',title:'CRT:两次 1024 位模幂',
-  note:`dP 约 ${KEY.dP.toString(2).length} 位,dQ 约 ${KEY.dQ.toString(2).length} 位,代替一次 2048 位的指数。`,
-  lines:[['mP','c^dP mod p',n2b(crt.mP,128)],['mQ','c^dQ mod q',n2b(crt.mQ,128)],['h','qInv·(mP − mQ) mod p',n2b(crt.h,128)],['结果','mQ + q·h',out]]});
-const CRT_FORMULA='mP = c^dP mod p\nmQ = c^dQ mod q\nh  = qInv·(mP − mQ) mod p\n结果 = mQ + q·h';
-const RSA_DESC=`e = 65537,二进制只有 ${eBits.length} 位,用平方-乘法只需要 ${eBits.length-1} 次平方和 1 次乘法,所以公钥运算很快。`;
+const rsaAux=()=>({type:'rsa',title:tr(`平方-乘法:e 的 ${eBits.length} 个二进制位`,`Square-and-multiply: the ${eBits.length} bits of e`),bits:eBits});
+const crtAux=(crt,out)=>({type:'crt',title:tr('CRT:两次 1024 位模幂','CRT: two 1024-bit exponentiations'),
+  note:tr(`dP 约 ${KEY.dP.toString(2).length} 位,dQ 约 ${KEY.dQ.toString(2).length} 位,代替一次 2048 位的指数。`,`dP is about ${KEY.dP.toString(2).length} bits and dQ about ${KEY.dQ.toString(2).length} bits, replacing one 2048-bit exponent.`),
+  lines:[['mP','c^dP mod p',n2b(crt.mP,128)],['mQ','c^dQ mod q',n2b(crt.mQ,128)],['h','qInv·(mP − mQ) mod p',n2b(crt.h,128)],[tr('结果','result'),'mQ + q·h',out]]});
+const CRT_FORMULA='mP = c^dP mod p\nmQ = c^dQ mod q\nh  = qInv·(mP − mQ) mod p\n'+tr('结果','result')+' = mQ + q·h';
+const RSA_DESC=tr(`e = 65537,二进制只有 ${eBits.length} 位,用平方-乘法只需要 ${eBits.length-1} 次平方和 1 次乘法,所以公钥运算很快。`,`e = 65537 has only ${eBits.length} bits in binary, so square-and-multiply needs just ${eBits.length-1} squarings and 1 multiplication, which is why the public-key operation is fast.`);
 
 /* ---------- 原理图 ---------- */
 /* spec: {vb, boxes:{id:{x,y,w,h,t,f,hatch,rx,inv,opt}}, circles:{id:{x,y,r,t,xor,opt}},
@@ -281,7 +284,7 @@ function makeDiagram(spec){
   const txt=(t,dec)=>typeof t==='function'?t(dec):(t||'');
   function svg(dec,opt){
     const vis=(o,id)=>!o.opt||opt.has(id);
-    let s=`<svg class="dg" viewBox="${spec.vb}" role="img" aria-label="原理图,${dec?'解密方向':'加密方向'}"><defs>`+
+    let s=`<svg class="dg" viewBox="${spec.vb}" role="img" aria-label="${tr('原理图','Diagram')}, ${dec?tr('解密方向','decryption'):tr('加密方向','encryption')}"><defs>`+
       `<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.5" height="6" style="fill:var(--fg);opacity:.18"/></pattern>`+
       [['n','--fg-2'],['o','--accent'],['b','--err']].map(([k,v])=>`<marker id="ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(${v})"/></marker>`).join('')+`</defs>`;
     for(const[a,b,anc,t]of spec.ann||[])s+=`<text class="an" x="${a}" y="${b}" text-anchor="${anc}">${t}</text>`;
@@ -330,36 +333,36 @@ function makeDiagram(spec){
 
 /* ---------- 页面骨架 ---------- */
 const SKELETON=`
-<section class="strip" aria-label="播放控制">
+<section class="strip" aria-label="${tr('播放控制','Playback controls')}">
   <div class="ctl">
     <div class="grp">
-      <button type="button" class="btn" data-r="prev"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2.5v11L5 8zM3 2.5h2v11H3z"/></svg>上一步</button>
+      <button type="button" class="btn" data-r="prev"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2.5v11L5 8zM3 2.5h2v11H3z"/></svg>${tr('上一步','Previous')}</button>
       <button type="button" class="btn pri" data-r="play"></button>
-      <button type="button" class="btn" data-r="next">下一步<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11L11 8zM11 2.5h2v11h-2z"/></svg></button>
+      <button type="button" class="btn" data-r="next">${tr('下一步','Next')}<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11L11 8zM11 2.5h2v11h-2z"/></svg></button>
     </div>
     <div class="grp">
       <span class="pos" data-r="pos"></span>
-      <label class="spd">速度
-        <select data-r="spd"><option value="slow">慢</option><option value="mid" selected>中</option><option value="fast">快</option></select>
+      <label class="spd">${tr('速度','Speed')}
+        <select data-r="spd"><option value="slow">${tr('慢','Slow')}</option><option value="mid" selected>${tr('中','Medium')}</option><option value="fast">${tr('快','Fast')}</option></select>
       </label>
     </div>
   </div>
-  <div class="railwrap"><nav class="rail" data-r="rail" aria-label="步骤"></nav></div>
+  <div class="railwrap"><nav class="rail" data-r="rail" aria-label="${tr('步骤','Steps')}"></nav></div>
 </section>
 <main class="stage" data-r="stage">
   <div class="dgcol"><section class="panel">
-    <h3>原理图 · 当前步骤</h3>
+    <h3>${tr('原理图 · 当前步骤','Diagram · current step')}</h3>
     <div class="dgwrap" data-r="dg"></div>
     <p class="dgcap" data-r="dgcap"></p>
   </section></div>
   <div class="left">
     <section class="panel">
-      <h3>数据块 · 256 字节</h3>
-      <div class="lab-grid" data-r="grid" role="img" aria-label="256 字节数据块"></div>
-      <div class="readout" data-r="readout">悬停或点按任意字节查看详情</div>
+      <h3>${tr('数据块 · 256 字节','Data block · 256 bytes')}</h3>
+      <div class="lab-grid" data-r="grid" role="img" aria-label="${tr('256 字节数据块','256-byte data block')}"></div>
+      <div class="readout" data-r="readout">${tr('悬停或点按任意字节查看详情','Hover over or tap any byte for details')}</div>
     </section>
     <div class="legend" data-r="legend"></div>
-    <p class="hint" data-r="hint" hidden>实线框:本步读取的区域。虚线框:本步写入的区域。</p>
+    <p class="hint" data-r="hint" hidden>${tr('实线框:本步读取的区域。虚线框:本步写入的区域。','Solid outline: area read in this step. Dashed outline: area written in this step.')}</p>
   </div>
   <div class="right" aria-live="polite">
     <section>
@@ -370,7 +373,7 @@ const SKELETON=`
       <pre class="formula" data-r="formula"></pre>
     </section>
     <section class="vals">
-      <h3 data-r="auxt">数值</h3>
+      <h3 data-r="auxt">${tr('数值','Values')}</h3>
       <div data-r="aux"></div>
       <dl class="rows" data-r="rows"></dl>
     </section>
@@ -378,8 +381,8 @@ const SKELETON=`
 </main>
 <footer>
   <details class="keybox">
-    <summary>演示用密钥</summary>
-    <p>页面内置一把 RSA-2048 演示密钥,私钥因子写在页面脚本里,谁都能看到,只用于讲解,不要拿它保护任何真实数据。</p>
+    <summary>${tr('演示用密钥','Demo key')}</summary>
+    <p>${tr('页面内置一把 RSA-2048 演示密钥,私钥因子写在页面脚本里,谁都能看到,只用于讲解,不要拿它保护任何真实数据。','The page has a built-in RSA-2048 demo key. Its private factors are in the page script for anyone to see; it is only for explanation, so never use it to protect real data.')}</p>
     <dl class="rows" data-r="keyrows"></dl>
   </details>
 </footer>`;
@@ -397,7 +400,7 @@ function run(cfg){
   const NAMES=cfg.names,ORDER=cfg.order,BLANK=blank();
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const diagram=makeDiagram(cfg.diagram);
-  const PL=cfg.phaseLabels||['加密方 · 只用公钥','解密方 · 使用私钥'];
+  const PL=cfg.phaseLabels||[tr('加密方 · 只用公钥','Encryptor · public key only'),tr('解密方 · 使用私钥','Decryptor · uses the private key')];
   let built=null,idx=0,playing=false,anim=null,nextAt=0,raf=0,main=null,auxGrid=null,rv=[];
 
   function makeGrid(host){
@@ -427,7 +430,7 @@ function run(cfg){
     const info=e=>{
       const c=e.target.closest('.c');if(!c)return;
       const i=+c.dataset.i,s=g.cur[i];
-      R('readout').textContent=s.v<0?`#${i} · 空`:`#${i} · ${NAMES[s.r]||''} · 0x${s.v.toString(16).padStart(2,'0')} · ${s.v} · ${s.v.toString(2).padStart(8,'0')}`;
+      R('readout').textContent=s.v<0?`#${i} · ${tr('空','empty')}`:`#${i} · ${NAMES[s.r]||''} · 0x${s.v.toString(16).padStart(2,'0')} · ${s.v} · ${s.v.toString(2).padStart(8,'0')}`;
     };
     gc.addEventListener('pointerover',info);gc.addEventListener('click',info);
     return g;
@@ -437,13 +440,13 @@ function run(cfg){
     const f=document.createDocumentFragment();
     if(v.t==='hex'){
       const full=v.h;
-      if(full===''){f.append('(空)');return f;}
+      if(full===''){f.append(tr('(空)','(empty)'));return f;}
       const short=full.length>56?full.slice(0,36)+'…'+full.slice(-12):full;
       const b=document.createElement('button');b.type='button';b.className='hexv';b.textContent=short;
-      b.title='点击展开或收起';b.setAttribute('aria-expanded','false');
+      b.title=tr('点击展开或收起','Click to expand or collapse');b.setAttribute('aria-expanded','false');
       b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!open));b.textContent=open?short:full;});
       f.append(b);
-      const c=document.createElement('span');c.className='bc';c.textContent=`${full.length/2} 字节`;f.append(c);
+      const c=document.createElement('span');c.className='bc';c.textContent=`${full.length/2} ${tr('字节','bytes')}`;f.append(c);
     }else{
       const s=document.createElement('span');
       if(v.t==='ok'){s.className='ok';s.textContent='✓ '+v.s;}else if(v.t==='bad'){s.className='bad';s.textContent='✗ '+v.s;}else s.textContent=v.s;
@@ -462,7 +465,7 @@ function run(cfg){
   }
   function renderAux(s){
     const box=R('aux');box.textContent='';rv=[];auxGrid=null;
-    const a=s.aux;R('auxt').textContent=a?a.title:'本步的数值';
+    const a=s.aux;R('auxt').textContent=a?a.title:tr('本步的数值','Values for this step');
     if(!a)return;
     if(a.type==='mask'){
       // 与左侧数据块逐字节对齐的小网格(掩码、M′ 等)
@@ -476,7 +479,7 @@ function run(cfg){
         const l=document.createElement('span');l.className='ctr';
         l.textContent=`${a.hname}(${a.tag} ‖ ${b.ctr.toString(16).padStart(8,'0')})`;
         const c=document.createElement('code');const h=hex(b.d);
-        if(i===last&&keep<hl){c.append(h.slice(0,keep*2));const cut=document.createElement('span');cut.className='cut';cut.textContent=h.slice(keep*2);cut.title='截断时丢弃';c.append(cut);}
+        if(i===last&&keep<hl){c.append(h.slice(0,keep*2));const cut=document.createElement('span');cut.className='cut';cut.textContent=h.slice(keep*2);cut.title=tr('截断时丢弃','dropped by truncation');c.append(cut);}
         else c.textContent=h;
         li.append(l,c);ol.append(li);
       });
@@ -510,7 +513,7 @@ function run(cfg){
       a.bits.forEach((b,i)=>{const x=document.createElement('div');x.className='bit rv';x.innerHTML=`<b>${b}</b><i>${i===0?'= m':(b==='1'?'² × m':'²')}</i>`;d.append(x);});
       box.append(d);
       const p=document.createElement('p');p.className='auxnote';
-      p.textContent='从最高位开始:第一位直接取 m,之后每一位先平方,位是 1 时再乘一次 m,每步都对 n 取模。';box.append(p);
+      p.textContent=tr('从最高位开始:第一位直接取 m,之后每一位先平方,位是 1 时再乘一次 m,每步都对 n 取模。','Starting from the top bit: the first bit just takes m; each following bit squares first and multiplies by m once more when the bit is 1, reducing mod n at every step.');box.append(p);
     }else if(a.type==='crt'){
       const ol=document.createElement('ol');ol.className='crt';
       for(const[k,f,v]of a.lines){
@@ -529,7 +532,7 @@ function run(cfg){
 
   function show(i,animate){
     idx=i;const s=built.steps[i],dec=s.phase==='dec';
-    R('pstep').textContent=`步骤 ${s.n} / ${built.steps.length}`;
+    R('pstep').textContent=`${tr('步骤','Step')} ${s.n} / ${built.steps.length}`;
     const pa=R('pact');pa.textContent=Array.isArray(PL)?(dec?PL[1]:PL[0]):(PL[s.phase]||'');pa.className='pill'+(dec?' dec':'');
     R('ttl').textContent=s.title;R('desc').textContent=s.desc;
     R('note').textContent=s.note||'';
@@ -549,8 +552,8 @@ function run(cfg){
   function sync(){
     const last=built?built.steps.length-1:0;
     R('prev').disabled=!built||idx===0;R('next').disabled=!built||idx===last;R('play').disabled=!built;
-    R('play').innerHTML=playing?ICON.pause+'暂停':(idx===last&&built?ICON.play+'重播':ICON.play+'播放');
-    R('pos').textContent=built?`步骤 ${idx+1} / ${last+1}`:'';
+    R('play').innerHTML=playing?ICON.pause+tr('暂停','Pause'):(idx===last&&built?ICON.play+tr('重播','Replay'):ICON.play+tr('播放','Play'));
+    R('pos').textContent=built?`${tr('步骤','Step')} ${idx+1} / ${last+1}`:'';
     cfg.root.querySelectorAll('.node').forEach((n,i)=>{
       const st=built&&built.steps[i];
       n.classList.toggle('cur',i===idx);n.classList.toggle('done',i<idx);
@@ -622,7 +625,7 @@ function run(cfg){
     else if(e.key==='ArrowLeft')go(idx-1);
     else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();toggle();}
   });
-  fillRows(R('keyrows'),[['n (2048 位)',X(nBytes)],['e',T('65537')],['p',X(n2b(KEY.p,128))],['q',X(n2b(KEY.q,128))]]);
+  fillRows(R('keyrows'),[[tr('n (2048 位)','n (2048 bits)'),X(nBytes)],['e',T('65537')],['p',X(n2b(KEY.p,128))],['q',X(n2b(KEY.q,128))]]);
   rebuild();
 
   // 嵌入站点页面时:隐藏自带标题,并把内容高度告诉父页面,让 iframe 自适应高度
@@ -635,6 +638,6 @@ function run(cfg){
   return{rebuild};
 }
 
-window.CryptoLab={K,TE,hex,unhex,cat,eq,b1,xor,sha1,sha256,HASH,mgf1,AES,GCM,DES,b2n,n2b,modPow,KEY,nBytes,rsaPublic,rsaPrivateCRT,tamperLast,mulCipher,randPool,
+window.CryptoLab={EN,tr,K,TE,hex,unhex,cat,eq,b1,xor,sha1,sha256,HASH,mgf1,AES,GCM,DES,b2n,n2b,modPow,KEY,nBytes,rsaPublic,rsaPrivateCRT,tamperLast,mulCipher,randPool,
   X,T,OK,BAD,blank,put,fillAll,rsaAux,crtAux,CRT_FORMULA,RSA_DESC,run};
 })();

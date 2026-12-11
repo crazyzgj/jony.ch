@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_CFB lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_CFB lab</h1>
+    <p class="lead">CFB = cipher feedback. The previous ciphertext segment is fed back into AES, and the first s bits of the result are XORed with the next plaintext segment as keystream. CFB-128 processes 16 bytes at a time; CFB-8 only 1 byte at a time, using a 16-byte shift register. Each row of the 256-byte data block on the right is 16 bytes.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">Plaintext</label>
+      <input type="text" id="plain" value="pay 100 to alice, ref #2026-12-01, CFB self-sync demo" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">Plaintext format</label>
+      <select id="pmode"><option value="text" selected>Text (UTF-8)</option><option value="hex">Hex</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">Key (hex: 32 / 48 / 64 digits = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="2b7e151628aed2a6abf7158809cf4f3c" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field wide">
+      <label for="iv">IV (32 hex digits, 16 bytes)</label>
+      <div class="seedrow">
+        <input type="text" id="iv" value="" autocomplete="off" spellcheck="false" style="flex:1">
+        <button type="button" class="btn" id="reiv">Random</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="seg">Segment size s</label>
+      <select id="seg"><option value="128" selected>CFB-128 (16-byte segments)</option><option value="8">CFB-8 (1-byte segments)</option></select>
+    </div>
+    <div class="field">
+      <label for="scn">Conditions at decryption</label>
+      <select id="scn">
+        <option value="ok" selected>All normal</option>
+        <option value="flip">Ciphertext changed (1 → 9)</option>
+        <option value="drop">1 byte lost in transit</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="preset">Example</label>
+      <select id="preset">
+        <option value="">— Choose an example —</option>
+        <option value="def">Payment message (default)</option>
+        <option value="n128">NIST SP 800-38A F.3.13 (CFB-128)</option>
+        <option value="n8">NIST SP 800-38A F.3.7 (CFB-8)</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,xor,X,T,OK,BAD,blank,put}=L,A=L.AES;
+const $=id=>document.getElementById(id);
+const FB=4;   // tampered / lost position: byte 4 (the "1" in "pay 100")
+const OTHER=TE.encode('pay 100 to bob!! (second message with the same IV) ');
+const newIv=()=>hex(L.randPool(16,false));
+$('iv').value=newIv();
+
+/* CFB-s (SP 800-38A §6.3): Iⱼ is a 16-byte shift register, Oⱼ = AES_K(Iⱼ),
+   Cⱼ = Pⱼ ⊕ MSB_s(Oⱼ), Iⱼ₊₁ = LSB_{128−s}(Iⱼ) ‖ Cⱼ. Both encryption and decryption feed the "ciphertext" back into the register. */
+function cfb(ks,iv,inp,sb,decrypt){
+  let reg=iv.slice();const out=new Uint8Array(inp.length),segs=[];
+  for(let off=0;off<inp.length;off+=sb){
+    const x=inp.slice(off,off+sb),O=A.encryptBlock(ks,reg).out,k=O.slice(0,x.length),y=xor(x,k);
+    out.set(y,off);const c=decrypt?x:y;
+    segs.push({reg,O,k,x,y,c});
+    reg=cat(reg.slice(c.length),c);   // only the last segment may be shorter than sb; the register isn't used after it
+  }
+  return{out,segs};
+}
+// find contiguous runs of errors, as "a–b" text
+const ranges=bad=>{const r=[];let s=-1;for(let i=0;i<=bad.length;i++){if(bad[i]&&s<0)s=i;if(!bad[i]&&s>=0){r.push(s===i-1?`${s}`:`${s}–${i-1}`);s=-1;}}return r;};
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase(),ih=o.iv.replace(/\s+/g,'').toLowerCase(),s=+o.seg,sb=s/8;
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`The key needs 32, 48 or 64 hex characters (currently ${kh.length}).`,cap:''};
+  if(!/^[0-9a-f]{32}$/.test(ih))return{error:`The IV needs exactly 32 hex characters, i.e. 16 bytes (currently ${ih.length}).`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'Hex plaintext may only contain 0-9 and a-f, with an even length.',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  const nseg=Math.ceil(P.length/sb);
+  const cap=`${P.length} bytes, ${nseg} segments, no padding needed`;
+  if(P.length<1)return{error:'Please enter at least 1 byte of plaintext.',cap};
+  if(P.length>K)return{error:'The plaintext exceeds 256 bytes (16 blocks); please shorten it.',cap};
+  const key=unhex(kh),IV=unhex(ih),ks=A.expandKey(key),kb=key.length*8;
+  const E=cfb(ks,IV,P,sb,false),C=E.out,sg=E.segs;
+  const name=`CFB-${s}`;
+  // transmission and tampering
+  let sC=C.slice(),note='';
+  if(o.scn==='flip'&&C.length>FB){sC[FB]^=0x08;note=`byte ${FB} of the ciphertext XORed with 08 ('1' ⊕ '9')`;}
+  if(o.scn==='drop'&&C.length>FB+1){sC=cat(C.slice(0,FB),C.slice(FB+1));note=`byte ${FB} of the ciphertext was lost in transit, and all following bytes shifted forward by one`;}
+  const D=cfb(ks,IV,sC,sb,true),Pd=D.out;
+  // expected plaintext after alignment: when a byte is dropped, output byte i corresponds to original byte i+1
+  const want=o.scn==='drop'?cat(P.slice(0,FB),P.slice(FB+1)):P;
+  const badB=Array.from(Pd,(v,i)=>v!==want[i]);
+  const nBad=badB.filter(Boolean).length,lastBad=badB.lastIndexOf(true),decOK=nBad===0&&Pd.length===P.length;
+  const resync=nBad>0&&lastBad<Pd.length-1;
+  // IV reuse: the second message shares a prefix with the first
+  const P2=new Uint8Array(P.length);for(let i=0;i<P.length;i++)P2[i]=OTHER[i%OTHER.length];
+  const C2=cfb(ks,IV,P2,sb,false).out,cx=xor(C,C2),px=xor(P,P2);
+  let leak=0;while(leak<P.length&&cx[leak]===px[leak])leak++;
+  let same=0;while(same<P.length&&C[same]===C2[same])same++;
+  const show=u=>o.pmode==='hex'?X(u):T(new TextDecoder().decode(u)||'(empty)');
+  const blk=(u,i)=>u.slice(16*i,16*i+16);
+
+  // data block state per step
+  const ptC=put(blank(),0,P,'m');
+  const firstC=put(put(blank(),0,P,'dim'),0,sg[0].y,'ct');
+  const ctC=put(blank(),0,C,'ct');
+  const sentC=(()=>{const c=blank();for(let i=0;i<sC.length;i++)c[i]={v:sC[i],r:o.scn==='flip'&&i===FB?'bad':'ct'};return c;})();
+  const outC=(()=>{const c=blank();for(let i=0;i<Pd.length;i++)c[i]={v:Pd[i],r:badB[i]?'bad':'m'};return c;})();
+  const reuseC=(()=>{const c=blank();for(let i=0;i<cx.length;i++)c[i]={v:cx[i],r:i<leak?'em':'dim'};return c;})();
+
+  const listN=Math.min(sg.length,s===128?16:8);
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'Inputs',title:`Inputs: key, IV, plaintext, segment size s = ${s}`,
+    desc:`CFB has four parameters: the AES-${kb} key; a 16-byte IV (the initial value of the shift register, which must be unpredictable); the ${P.length}-byte plaintext; and the segment size s. ${s===128?'CFB-128 uses 16-byte segments; the register is replaced wholesale by the previous ciphertext block each time, a structure much like CBC.':'CFB-8 uses 1-byte segments: every byte of plaintext needs a full AES call, so it runs at only 1/16 the speed of CFB-128, but it resynchronises automatically after a lost byte.'} The plaintext needs no padding.`,
+    formula:`inputs: K, IV (128 bits), P (${P.length} bytes), s = ${s}\nsegments = ⌈${P.length} / ${sb}⌉ = ${nseg}`,
+    cells:ptC,rows:[['Plaintext',show(P)],['IV',X(IV)],['Algorithm',T(`AES-${kb}-${name}`)]]});
+  add({lb:'First',title:'First segment: C₀ = P₀ ⊕ MSB_s(AES_K(IV))',
+    desc:`The register starts out as the IV. Encrypt it with AES, take the first ${sb} bytes of the result as keystream, and XOR it with the first plaintext segment to get the first ciphertext segment. Note that it is the IV that gets encrypted, not the plaintext; the plaintext only takes part in the XOR.`,
+    formula:`I₀ = IV\nO₀ = AES_K(I₀)\nC₀ = P₀ ⊕ MSB_${s}(O₀)`,
+    cells:firstC,aux:{type:'list',title:'First segment',items:[['I₀ = IV',sg[0].reg],['O₀ = AES_K(I₀)',sg[0].O],[`MSB_${s}(O₀)`,sg[0].k],['P₀',sg[0].x],['C₀',sg[0].y]]},
+    rows:[['C₀',X(sg[0].y)]]});
+  add({lb:'Feedback',title:s===128?'Feedback: I₁ = C₀':'Feedback: shift the register left by 1 byte and append C₀',
+    desc:s===128?'The register for the next segment is simply replaced by the ciphertext block just produced. That\'s where the name "cipher feedback" comes from: the next block\'s keystream depends on the previous block\'s ciphertext.':
+      'The register shifts left by 8 bits, dropping the leftmost byte, and the 1 byte of ciphertext just produced is appended on the right. After 16 segments the register holds nothing but ciphertext; the IV has been shifted out completely.',
+    formula:s===128?'I₁ = C₀':'I₁ = LSB₁₂₀(I₀) ‖ C₀    (shift left 8 bits, append C₀)',
+    cells:firstC,aux:sg.length>1?{type:'list',title:'Register',items:[['I₀',sg[0].reg],['C₀',sg[0].c],['I₁',sg[1].reg]]}:undefined,
+    rows:[['I₁',sg.length>1?X(sg[1].reg):T('(only one segment)')]]});
+  add({lb:'Rest',title:`Process the remaining ${nseg-1} segments in turn (serial only)`,
+    desc:`Each segment has to wait for the previous segment's ciphertext before it can start, so CFB encryption is serial only. The last ${s===128?'block':'segment'} ${P.length%sb?`is only ${P.length%sb} bytes, so only the first ${P.length%sb} bytes of the keystream are used`:'is exactly complete'}; the ciphertext is as long as the plaintext. The registers and ciphertext of the first ${listN} segments are listed below.`,
+    formula:`Oⱼ = AES_K(Iⱼ)\nCⱼ = Pⱼ ⊕ MSB_${s}(Oⱼ)\nIⱼ₊₁ = ${s===128?'Cⱼ':'LSB₁₂₀(Iⱼ) ‖ Cⱼ'}`,
+    cells:ctC,aux:{type:'list',title:`Register Iⱼ → ciphertext Cⱼ (first ${listN} segments)`,items:sg.slice(0,listN).flatMap((g,j)=>s===128?[[`I${j}`,g.reg],[`C${j}`,g.y]]:[[`I${j} → C${j} = ${hex(g.y)}`,g.reg]])},
+    rows:[['Ciphertext C',X(C)],['Length',T(`${C.length} bytes, same as the plaintext`)],['Sent',T('IV ‖ C')]]});
+  add({lb:'Receive',title:note?(o.scn==='flip'?'Received ciphertext (tampered with)':'Received ciphertext (1 byte lost)'):'Received data',phase:'dec',
+    desc:note?`${note.charAt(0).toUpperCase()+note.slice(1)}.`:'The decryptor receives the IV and the ciphertext.',
+    formula:'Received: IV ‖ C′',
+    cells:sentC,dgBad:note?['c0']:[],
+    rows:[['C′',X(sC)],['Length',T(`${sC.length} bytes`)]]});
+  add({lb:'Decrypt',title:decOK?'Pⱼ = Cⱼ ⊕ MSB_s(AES_K(Iⱼ))':`Decryption: ${nBad} bytes wrong`,phase:'dec',fail:!decOK,
+    desc:(decOK?'On decryption the register is likewise built from the IV and the received ciphertext, so every segment\'s register comes straight from the ciphertext and decryption can run in parallel. As with CTR, only AES\'s encryption direction is used.':
+      o.scn==='flip'?(s===128?'1 bit of ciphertext block 0 was changed: in the decrypted P₀ only the same bit flips exactly ("pay 100" → "pay 900"), but the altered C₀ also goes into the register for the next block, so P₁ is a whole block of garbage. After that the register is back to normal and later blocks are unaffected. This is exactly the opposite of CBC (where this block is garbage and the next flips exactly).':
+        'The altered byte decrypts with the same bit flipped exactly; over the next 16 bytes the wrong ciphertext byte stays in the register, so they are all garbage; after 16 bytes it is shifted out of the register and decryption automatically returns to normal.'):
+      (s===128?'After 1 byte is lost, all block boundaries are misaligned: from then on the register never holds the ciphertext blocks the sender used, and all the following data is unrecoverable.':
+        'CFB-8 is self-synchronising: after the lost byte, 16 bytes of the register differ from the sender\'s, giving about 16 bytes of garbage; once those wrong bytes are shifted out, both registers match again and the rest of the data is completely correct.'))+(decOK?'':' Throughout, the decryptor receives no error at all; CFB provides no integrity protection.'),
+    formula:`Iⱼ built from the IV and received C′\nPⱼ = C′ⱼ ⊕ MSB_${s}(AES_K(Iⱼ))`,
+    cells:outC,dgBad:decOK?[]:o.scn==='flip'?(s===128?['p0','p1']:['p0','p1','p2']):['p1','p2'],
+    rows:[['Decrypted plaintext',show(Pd)],['Wrong bytes',decOK?OK('none'):BAD(ranges(badB).join(', '))],['Recovers afterwards?',decOK?T('—'):resync?OK(`yes, completely correct from byte ${lastBad+1}`):BAD('no, everything after is wrong')]]});
+  add({lb:'Propagation',title:'Error propagation: how far does one error reach?',phase:'dec',fail:!decOK&&!resync,
+    desc:`The register is 16 bytes. A wrong ciphertext byte affects ⌈128 / s⌉ = ${Math.ceil(128/s)} segments from when it enters the register until it is shifted out. ${s===128?'For CFB-128 that is this block (same bit flipped) and the next block (all garbage).':'For CFB-8 that is this byte (same bit flipped) plus the next 16 bytes (garbage).'} This property makes CFB-8 useful on character-oriented serial links: losing one byte doesn't ruin the whole connection. ${o.scn==='ok'?'Change "Conditions at decryption" to "ciphertext changed" or "1 byte lost" to see the difference between the two segment sizes.':''}`,
+    formula:`range affected = this segment + the next ${Math.ceil(128/s)} segments\n= ${s===128?'2 blocks (32 bytes)':'17 bytes'}    (single-byte error)`,
+    cells:outC,dgBad:decOK?[]:['p1'],
+    rows:[['Segment size',T(name)],['Theoretical range',T(s===128?'this block + the next block':'this byte + the next 16 bytes')],['Actually wrong this time',decOK?OK('0 bytes'):BAD(`${nBad} bytes: ${ranges(badB).join(', ')}`)]]});
+  add({lb:'IV reuse',title:'IV reuse: a common prefix is exposed',phase:'reuse',fail:true,
+    desc:`Encrypt a second message with the same IV (also starting with "pay 100 to "): until the two messages first differ, the keystream is exactly the same, so the same prefix gives the same ciphertext (${same} bytes), and the first differing ${s===128?'block':'byte'} also leaks P ⊕ P′. ${s===128?'After that the two ciphertexts differ, so do the registers, and the keystreams are no longer the same.':'After that different ciphertext goes into the registers and the keystreams diverge.'} This is milder than IV reuse in CTR / OFB, but it still leaks information. The IV must also be unpredictable, for the same reasons as CBC.`,
+    formula:'before the first difference: C ⊕ C′ = P ⊕ P′\nafter: different registers → different keystreams',
+    cells:reuseC,dgBad:['iv'],
+    aux:{type:'list',title:'A second message encrypted with the same IV',items:[['P′',P2],['C′',C2],['C ⊕ C′',cx],['P ⊕ P′',px]]},
+    rows:[['Identical ciphertext prefix',BAD(`${same} bytes`)],['C ⊕ C′ = P ⊕ P′ holds',BAD(`for the first ${leak} bytes`)]]});
+  return{steps,cap,dgOpt:s===8?['e-sh1','e-sh2']:[]};
+}
+
+const PRESET={
+  def:{plain:'pay 100 to alice, ref #2026-12-01, CFB self-sync demo',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',seg:'128'},
+  n128:{plain:'6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710',
+    pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',seg:'128',iv:'000102030405060708090a0b0c0d0e0f'},
+  n8:{plain:'6bc1bee22e409f96e93d7e117393172aae2d',pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',seg:'8',iv:'000102030405060708090a0b0c0d0e0f'}
+};
+const col=j=>[`e-r${j}`,`e${j}`,`e-e${j}x`,`x${j}`,`e-p${j}`,`e-x${j}c`,`c${j}`];
+const dcol=j=>[`e-r${j}`,`e${j}`,`e-e${j}x`,`e-x${j}c`,`x${j}`,`e-p${j}`,`p${j}`];
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'Encryptor · key K + IV',dec:'Decryptor · also AES encryption direction',reuse:'Misuse · IV reuse'},
+  names:{m:'Plaintext',ct:'Ciphertext',bad:'Changed / wrong bytes',dim:'Not yet processed / no leak',em:'C ⊕ C′ = P ⊕ P′'},
+  order:['m','ct','bad','dim','em'],
+  labels:['Inputs','First','Feedback','Rest','Receive','Decrypt','Propagation','IV reuse'],
+  lanes:[['Encrypt (serial)',0,4],['Decryptor',4,7],['Misuse',7,8]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,iv:$('iv').value,seg:$('seg').value,scn:$('scn').value}),
+  build,
+  watch:{change:['pmode','seg','scn'],input:['plain','key','iv']},
+  diagram:{
+    vb:'0 0 480 230',
+    boxes:{
+      'iv':{x:30,y:16,w:100,h:30,t:'I₀ = IV',f:'--r-sd'},
+      'r1':{x:190,y:16,w:100,h:30,t:'I₁',f:'--r-sd'},
+      'r2':{x:350,y:16,w:100,h:30,t:'I₂ …',f:'--r-sd'},
+      'e0':{x:30,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e1':{x:190,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e2':{x:350,y:68,w:100,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'p0':{x:102,y:126,w:44,h:30,t:d=>d?'P₀′':'P₀',f:'--r-msg'},
+      'p1':{x:262,y:126,w:44,h:30,t:d=>d?'P₁′':'P₁',f:'--r-msg'},
+      'p2':{x:422,y:126,w:44,h:30,t:d=>d?'P₂′':'P₂',f:'--r-msg'},
+      'c0':{x:30,y:185,w:100,h:30,t:'C₀',f:'--fg',inv:1},
+      'c1':{x:190,y:185,w:100,h:30,t:'C₁',f:'--fg',inv:1},
+      'c2':{x:350,y:185,w:100,h:30,t:'C₂ …',f:'--fg',inv:1}
+    },
+    circles:{'x0':{x:80,y:141,r:10,xor:1},'x1':{x:240,y:141,r:10,xor:1},'x2':{x:400,y:141,r:10,xor:1}},
+    edges:{
+      'e-sh1':{p:[[130,24],[190,24]],n0:1,n1:1,opt:1},'e-sh2':{p:[[290,24],[350,24]],n0:1,n1:1,opt:1},
+      'e-r0':{p:[[80,46],[80,68]],n0:1,n1:1},'e-r1':{p:[[240,46],[240,68]],n0:1,n1:1},'e-r2':{p:[[400,46],[400,68]],n0:1,n1:1},
+      'e-e0x':{p:[[80,98],[80,131]],n0:1,n1:1},'e-e1x':{p:[[240,98],[240,131]],n0:1,n1:1},'e-e2x':{p:[[400,98],[400,131]],n0:1,n1:1},
+      'e-p0':{p:[[102,141],[90,141]],n0:1,n1:1,rev:1},'e-p1':{p:[[262,141],[250,141]],n0:1,n1:1,rev:1},'e-p2':{p:[[422,141],[410,141]],n0:1,n1:1,rev:1},
+      'e-x0c':{p:[[80,151],[80,185]],n0:1,n1:1,rev:1},'e-x1c':{p:[[240,151],[240,185]],n0:1,n1:1,rev:1},'e-x2c':{p:[[400,151],[400,185]],n0:1,n1:1,rev:1},
+      'e-fb1':{p:[[130,200],[165,200],[165,38],[190,38]],n0:1,n1:1},
+      'e-fb2':{p:[[290,200],[325,200],[325,38],[350,38]],n0:1,n1:1}
+    },
+    ann:[[160,14,'middle','≪ s'],[320,14,'middle','≪ s']],
+    map:[
+      {o:['p0','p1','p2','iv']},
+      {i:['iv','p0'],o:col(0)},
+      {i:['iv','c0'],o:['e-sh1','e-fb1','r1']},
+      {i:['r1','p1','p2'],o:[...col(1),'e-sh2','e-fb2','r2',...col(2)]},
+      {o:['iv','c0','c1','c2']},
+      {i:['iv','c0','c1','c2','e-fb1','e-fb2','e-sh1','e-sh2','r1','r2'],o:[...dcol(0),...dcol(1),...dcol(2)]},
+      {i:['c0','e-fb1','r1'],o:['p0','e1','e-e1x','x1','e-p1','p1','e-fb2','r2','p2']},
+      {o:['iv','e0','c0','c1']}
+    ],
+    caption:(d,b)=>{
+      const cfb8=b&&b.dgOpt&&b.dgOpt.length;
+      return d?'<b>Decryptor</b> · The register is built from the IV and the received ciphertext, encrypted with AES and XORed with the ciphertext to give the plaintext. Every register comes straight from the ciphertext, so decryption can run in parallel.'
+        :cfb8?'<b>CFB-8</b> · The register shifts left by 1 byte (≪ s) and the 1 byte of ciphertext just produced is appended; one AES call per byte.'
+        :'<b>CFB-128</b> · The previous ciphertext block is the input of the next AES call, whose output is XORed with the plaintext. Encryption is serial only.';
+    }
+  }
+});
+$('reiv').addEventListener('click',()=>{$('iv').value=newIv();lab.rebuild();});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key','seg'])$(k).value=p[k];
+  $('iv').value=p.iv||newIv();
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

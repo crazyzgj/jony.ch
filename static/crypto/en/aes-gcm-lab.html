@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_GCM lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_GCM lab</h1>
+    <p class="lead">GCM = counter-mode encryption (CTR) + GHASH authentication. The encryptor outputs the ciphertext and a 16-byte tag; the decryptor recomputes the tag first and decrypts only if it matches. Each row of the 256-byte data block on the right is one 16-byte block.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">Plaintext</label>
+      <input type="text" id="plain" value="pay 100 to alice, ref #2026-11-30" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field wide">
+      <label for="aad">Additional authenticated data AAD (authenticated, not encrypted; may be empty)</label>
+      <input type="text" id="aad" value="from: bank-a, to: bank-b" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="pmode">Plaintext / AAD format</label>
+      <select id="pmode"><option value="text" selected>Text (UTF-8)</option><option value="hex">Hex</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">Key (hex: 32 / 48 / 64 digits = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="feffe9928665731c6d6a8f9467308308" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field wide">
+      <label for="iv">IV / nonce (24 hex digits, 12 bytes)</label>
+      <div class="seedrow">
+        <input type="text" id="iv" value="" autocomplete="off" spellcheck="false" style="flex:1">
+        <button type="button" class="btn" id="reiv">Random</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="scn">Conditions at decryption</label>
+      <select id="scn">
+        <option value="ok" selected>All normal</option>
+        <option value="flip">Ciphertext changed (1 → 9)</option>
+        <option value="aad">AAD changed</option>
+        <option value="tag">1 bit of the tag changed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="preset">Example</label>
+      <select id="preset">
+        <option value="">— Choose an example —</option>
+        <option value="def">Payment message (default)</option>
+        <option value="tc4">GCM spec Test Case 4</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,xor,X,T,OK,BAD,blank,put}=L,A=L.AES,G=L.GCM;
+const $=id=>document.getElementById(id);
+const FB=4;   // tampered position: byte 4 (the "1" in "pay 100")
+const OTHER=TE.encode('pay 999 to mallory, all funds now! ');
+$('iv').value=hex(L.randPool(12,false));
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase(),ih=o.iv.replace(/\s+/g,'').toLowerCase();
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`The key needs 32, 48 or 64 hex characters (currently ${kh.length}).`,cap:''};
+  if(!/^[0-9a-f]{24}$/.test(ih))return{error:`The IV needs exactly 24 hex characters, i.e. 96 bits (currently ${ih.length}).`,cap:''};
+  const parse=v=>{if(o.pmode!=='hex')return TE.encode(v);const h=v.replace(/\s+/g,'').toLowerCase();return /^[0-9a-f]*$/.test(h)&&h.length%2===0?unhex(h):null;};
+  const P=parse(o.plain),Ad=parse(o.aad);
+  if(!P||!Ad)return{error:'Hex input may only contain 0-9 and a-f, with an even length.',cap:''};
+  const cap=`${P.length} bytes, no padding needed`;
+  if(P.length<1)return{error:'Please enter at least 1 byte of plaintext.',cap};
+  if(P.length>K)return{error:'The plaintext exceeds 256 bytes (16 blocks); please shorten it.',cap};
+  const key=unhex(kh),IV=unhex(ih),ks=A.expandKey(key),bits=key.length*8;
+  const E=G.seal(ks,IV,P,Ad),nb=E.S.length,C=E.C,Tg=E.T;
+  const nA=Math.ceil(Ad.length/16),nC=Math.ceil(C.length/16);
+  // transmission and tampering
+  let sC=C.slice(),sA=Ad.slice(),sT=Tg.slice(),note='';
+  if(o.scn==='flip'&&C.length>FB){sC[FB]^=0x08;note=`byte ${FB} of the ciphertext XORed with 08 ('1' ⊕ '9')`;}
+  if(o.scn==='aad'){if(sA.length)sA[sA.length-1]^=0x01;else sA=Uint8Array.of(0x01);note='the last byte of the AAD was changed';}
+  if(o.scn==='tag'){sT[15]^=0x01;note='1 bit of the tag\'s last byte was flipped';}
+  // decryptor: first recompute the tag from the received AAD and ciphertext
+  const V=G.seal(ks,IV,xor(sC,E.KS),sA);   // symmetric to seal: V.C === sC, V.T is the tag recomputed from the received data
+  const tagOK=eq(V.T,sT);
+  const unchecked=xor(sC,E.KS);              // what you'd get by decrypting without verifying the tag
+  // nonce reuse: encrypt another message with the same IV
+  const P2=new Uint8Array(P.length);for(let i=0;i<P.length;i++)P2[i]=OTHER[i%OTHER.length];
+  const C2=G.seal(ks,IV,P2,Ad).C,cx=xor(C,C2),px=xor(P,P2),rec=xor(cx,P);
+  const txt=s=>s===''?'(empty)':s,show=u=>o.pmode==='hex'?X(u):T(txt(new TextDecoder().decode(u)));
+  const blk=(u,i)=>u.slice(16*i,16*i+16);
+
+  // data block state per step
+  const ptC=put(blank(),0,P,'m');
+  const ksC=put(blank(),0,E.KS,'mk');
+  const ctC=put(blank(),0,C,'ct');
+  const sentC=(()=>{const c=blank();for(let i=0;i<sC.length;i++)c[i]={v:sC[i],r:sC[i]!==C[i]?'bad':'ct'};return c;})();
+  const outC=tagOK?put(blank(),0,unchecked,'m'):sentC.map(c=>c.v<0?c:{v:c.v,r:'dim'});
+  const reuseC=put(blank(),0,cx,'em');
+  const HR=[[0,P.length]];
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'Inputs',title:'Inputs: key, IV, plaintext, AAD',
+    desc:`GCM has four inputs: the AES-${bits} key; a 12-byte IV (nonce, which must be different for every message); the ${P.length}-byte plaintext, which gets encrypted; and the ${Ad.length}-byte AAD (additional authenticated data), not encrypted but protected by the tag, often used for message headers, sequence numbers and routing information. GCM is a streaming mode, so the plaintext needs no padding.`,
+    formula:`inputs:  K, IV (96 bits), P (${P.length} bytes), A (${Ad.length} bytes)\noutputs: C (${P.length} bytes), T (16 bytes)`,
+    cells:ptC,rows:[['Plaintext',show(P)],['AAD',show(Ad)],['IV',X(IV)],['Algorithm',T(`AES-${bits}-GCM`)]]});
+  add({lb:'H',title:'Hash subkey H = AES_K(0¹²⁸)',
+    desc:'Encrypt an all-zero block with the key to get the subkey H used by GHASH. H depends only on the key, is the same for all messages under that key, and must be kept secret.',
+    formula:'H = AES_K(00000000000000000000000000000000)',
+    cells:ptC,rows:[['H',X(E.H)]]});
+  add({lb:'J₀',title:'J₀ = IV ‖ 00000001',
+    desc:'Append the 4-byte counter 00000001 to the 96-bit IV to get the initial counter block J₀. J₀ itself isn\'t used to encrypt data; it is used in the final step to mask the GHASH result.',
+    formula:'J₀ = IV ‖ 0x00000001    (when the IV is 96 bits)',
+    cells:ptC,rows:[['J₀',X(E.J0)]]});
+  add({lb:'Keystream',title:`Counter mode: generate ${nb} blocks of keystream`,
+    desc:`Starting from J₀, each block adds 1 to the last 4 bytes (inc32), giving J₀+1, J₀+2 …; each is encrypted with AES, and together they form the keystream. The data block shows the keystream (truncated to the plaintext length). The blocks are independent of each other, so they can be computed fully in parallel or in advance.`,
+    formula:'CTRᵢ = inc32ⁱ(J₀)\nSᵢ = AES_K(CTRᵢ)    i = 1 … n',
+    cells:ksC,aux:{type:'list',title:'Counter block → keystream',items:E.ctrs.map((c,i)=>[`AES_K(${hex(c).slice(24)})`,E.S[i]])},
+    rows:[['Blocks',T(String(nb))],['Keystream',X(E.KS)]]});
+  add({lb:'⊕',title:'C = P ⊕ keystream',
+    desc:'XORing the plaintext with the keystream byte by byte gives the ciphertext, exactly as long as the plaintext; a final block shorter than 16 bytes is simply truncated, no padding needed. This part is CTR mode.',
+    formula:'C = P ⊕ (S₁ ‖ S₂ ‖ …)[0 .. len(P))',
+    cells:ctC,aux:{type:'list',title:'Block 1',items:[['P₁',blk(P,0)],['S₁',E.S[0].slice(0,blk(P,0).length)],['C₁ = P₁ ⊕ S₁',blk(C,0)]]},
+    rows:[['Ciphertext C',X(C)],['Length',T(`${C.length} bytes, same as the plaintext`)]]});
+  add({lb:'GHASH input',title:'GHASH input: A ‖ C ‖ lengths',
+    desc:`Authentication covers the AAD and the ciphertext. The AAD is zero-padded to a multiple of 16 (${nA} blocks), the ciphertext likewise (${nC} blocks), followed by a length block: the 64-bit AAD bit length ‖ the 64-bit ciphertext bit length. The length block stops an attacker from shifting the boundary between AAD and ciphertext.`,
+    formula:`input = pad(A) ‖ pad(C) ‖ [len(A)]₆₄ ‖ [len(C)]₆₄\n      = ${nA} + ${nC} + 1 = ${E.g.blocks.length} blocks`,
+    cells:ctC,aux:{type:'list',title:'GHASH input blocks',items:E.g.blocks.map((b,i)=>[i<nA?`A${i+1}`:i<nA+nC?`C${i-nA+1}`:'len',b])},
+    rows:[['len(A) ‖ len(C)',X(G.lenBlock(Ad.length,C.length))]]});
+  add({lb:'GHASH',title:'GHASH: Xᵢ = (Xᵢ₋₁ ⊕ blockᵢ) · H',
+    desc:`Starting from X₀ = 0, each block is XORed in and then multiplied by H in GF(2¹²⁸). This is polynomial evaluation: the result equals Σ blockᵢ · Hⁿ⁻ⁱ⁺¹. A change to any input bit changes the final result.`,
+    formula:'X₀ = 0\nXᵢ = (Xᵢ₋₁ ⊕ Bᵢ) · H    (GF(2¹²⁸) multiplication, reduction polynomial x¹²⁸ + x⁷ + x² + x + 1)\nS = Xₙ',
+    cells:ctC,aux:{type:'list',title:'GHASH block by block',items:E.g.xs.map((x,i)=>[`X${i+1}`,x])},
+    rows:[['GHASH result S',X(E.g.out)]]});
+  add({lb:'Tag',title:'T = AES_K(J₀) ⊕ S',
+    desc:'Finally the GHASH result is masked with AES_K(J₀) to give the 16-byte authentication tag T. What is sent is IV ‖ AAD ‖ C ‖ T. In PKCS#11\'s CKM_AES_GCM, the tag is output appended directly to the ciphertext.',
+    formula:'T = AES_K(J₀) ⊕ GHASH_H(A, C)',
+    cells:ctC,rows:[['AES_K(J₀)',X(E.EJ0)],['Tag T',X(Tg)],['Sent',T('IV ‖ AAD ‖ C ‖ T')]]});
+  add({lb:'Receive',title:note?'Received data (tampered with)':'Received data',phase:'dec',
+    desc:note?`The attacker has no key but modified the data in transit: ${note}.`:'The decryptor receives the IV, AAD, ciphertext and tag.',
+    formula:'Received: IV ‖ A′ ‖ C′ ‖ T′',
+    cells:sentC,dgBad:o.scn==='flip'?['c1']:o.scn==='aad'?['aad']:o.scn==='tag'?['tag']:[],
+    rows:[['AAD′',show(sA)],['C′',X(sC)],['T′',X(sT)]]});
+  add({lb:'Verify',title:tagOK?'Recomputed tag: matches':'Recomputed tag: mismatch, reject',phase:'dec',fail:!tagOK,
+    desc:tagOK?'The decryptor recomputes the tag from the received AAD and ciphertext following steps 2–8, and the result matches the received tag exactly.':
+      `The tag the decryptor recomputed doesn't match the received one, and the whole message is rejected. ${o.scn==='flip'?'Changing just one byte of the ciphertext makes the GHASH result completely different. ':''}${o.scn==='aad'?'The AAD isn\'t encrypted, but it is still protected by the tag. ':''}The comparison must be constant-time and must not return early byte by byte.`,
+    formula:'T″ = AES_K(J₀) ⊕ GHASH_H(A′, C′)\nT″ == T′ ?    (constant-time comparison)',
+    cells:sentC,dgBad:tagOK?[]:['tag','gt'],
+    aux:{type:'list',title:'Tag comparison',items:[['Received T′',sT],['Recomputed T″',V.T]]},
+    rows:[['Verdict',tagOK?OK('tags match'):BAD('tags don\'t match')]]});
+  add({lb:'Decrypt',title:tagOK?'P = C ⊕ keystream':'Output no plaintext at all',phase:'dec',fail:!tagOK,
+    desc:tagOK?'Only after the tag is verified is the same keystream XORed in to get the plaintext.':
+      `When verification fails, the decryption function outputs no plaintext and only returns an authentication failure (CKR_ENCRYPTED_DATA_INVALID in PKCS#11). For comparison, decrypting without verifying the tag would give the result below${o.scn==='flip'?': "pay 100" precisely changed into "pay 900" — exactly what happens with unauthenticated modes such as CTR / CBC.':'.'}`,
+    formula:tagOK?'P = C′ ⊕ keystream':'no output',
+    cells:outC,dgBad:tagOK?[]:['p1','p2'],
+    rows:tagOK?[['Plaintext',show(unchecked)],['Matches the original',eq(unchecked,P)?OK('Yes'):BAD('No')]]
+      :[['Result returned',BAD('Authentication failed, no plaintext at all')],['If decrypted without verifying',show(unchecked)]]});
+  add({lb:'Nonce reuse',title:'Fatal mistake: two messages encrypted with the same IV',phase:'reuse',fail:true,
+    desc:'If another message is encrypted with the same key and the same IV, the two messages have exactly the same keystream, so C ⊕ C′ = P ⊕ P′: an attacker who knows one plaintext can compute the other directly. Worse, from two (C, T) pairs the attacker can solve for H and then forge tags for any message. So a GCM IV must never repeat.',
+    formula:'C  = P  ⊕ KS\nC′ = P′ ⊕ KS    (same IV → same KS)\nC ⊕ C′ = P ⊕ P′  →  P′ = C ⊕ C′ ⊕ P',
+    cells:reuseC,dgBad:['ctr1','ctr2'],
+    aux:{type:'list',title:'A second message encrypted with the same IV',items:[['P′',P2],['C′',C2],['C ⊕ C′',cx],['= P ⊕ P′',px]]},
+    rows:[['P′ computed from known P',show(rec)],['Equals P′',eq(rec,P2)?BAD('Yes: the second message is fully recovered'):OK('No')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  def:{plain:'pay 100 to alice, ref #2026-11-30',aad:'from: bank-a, to: bank-b',pmode:'text',key:'feffe9928665731c6d6a8f9467308308'},
+  tc4:{plain:'d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39',
+    aad:'feedfacedeadbeeffeedfacedeadbeefabaddad2',pmode:'hex',key:'feffe9928665731c6d6a8f9467308308',iv:'cafebabefacedbaddecaf888'}
+};
+const ghashChain=['e-aad','m0','e-m0g','e-c1g','gx1','e-g1m','m1','e-m1g','e-c2g','gx2','e-g2m','m2','e-m2l','len','e-len','glen','e-lm','m3'];
+const tagPart=['e-ctr0e','e0','e-e0t','e-m3t','gt','e-tt','tag'];
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:{enc:'Encryptor · key K + IV',dec:'Decryptor · verify, then decrypt',reuse:'Misuse · IV reuse'},
+  names:{m:'Plaintext',mk:'Keystream',ct:'Ciphertext',bad:'Changed bytes',dim:'Not output',em:'C ⊕ C′ = P ⊕ P′'},
+  order:['m','mk','ct','bad','dim','em'],
+  labels:['Inputs','H','J₀','Keystream','⊕','GHASH in','GHASH','Tag','Receive','Verify','Decrypt','IV reuse'],
+  lanes:[['Encrypt + authenticate',0,8],['Decryptor',8,11],['Misuse',11,12]],
+  read:()=>({plain:$('plain').value,aad:$('aad').value,pmode:$('pmode').value,key:$('key').value,iv:$('iv').value,scn:$('scn').value}),
+  build,
+  watch:{change:['pmode','scn'],input:['plain','aad','key','iv']},
+  diagram:{
+    vb:'-20 0 420 630',
+    boxes:{
+      'ctr0':{x:0,y:16,w:80,h:30,t:'J₀',f:'--r-sd'},
+      'ctr1':{x:140,y:16,w:80,h:30,t:'J₀+1',f:'--r-sd'},
+      'ctr2':{x:280,y:16,w:90,h:30,t:'J₀+2 …',f:'--r-sd'},
+      'e0':{x:0,y:68,w:80,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e1':{x:140,y:68,w:80,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'e2':{x:280,y:68,w:90,h:30,rx:15,t:'AES_K',f:'--surface-2'},
+      'p1':{x:90,y:126,w:50,h:30,t:d=>d?'P₁′':'P₁',f:'--r-msg'},
+      'p2':{x:230,y:126,w:50,h:30,t:d=>d?'P₂′':'P₂',f:'--r-msg'},
+      'c1':{x:140,y:180,w:80,h:30,t:'C₁',f:'--fg',inv:1},
+      'c2':{x:280,y:180,w:90,h:30,t:'C₂ …',f:'--fg',inv:1},
+      'aad':{x:0,y:250,w:80,h:30,t:'AAD',f:'--r-lh'},
+      'h':{x:205,y:250,w:105,h:30,t:'H=AES_K(0)',f:'--r-mk'},
+      'len':{x:180,y:425,w:110,h:30,t:'len(A)‖len(C)',f:'--surface-2'},
+      'tag':{x:135,y:590,w:90,h:30,t:'Tag T',f:'--r-sep'}
+    },
+    circles:{
+      'x1':{x:180,y:141,r:10,xor:1},'x2':{x:325,y:141,r:10,xor:1},
+      'm0':{x:40,y:320,r:15,t:'·H'},'gx1':{x:180,y:320,r:10,xor:1},'m1':{x:180,y:375,r:15,t:'·H'},
+      'gx2':{x:325,y:320,r:10,xor:1},'m2':{x:325,y:375,r:15,t:'·H'},
+      'glen':{x:325,y:440,r:10,xor:1},'m3':{x:325,y:500,r:15,t:'·H'},
+      'gt':{x:180,y:555,r:10,xor:1}
+    },
+    edges:{
+      'e-inc1':{p:[[80,31],[140,31]],n0:1,n1:1},'e-inc2':{p:[[220,31],[280,31]],n0:1,n1:1},
+      'e-ctr0e':{p:[[40,46],[40,68]],n0:1,n1:1},'e-ctr1e':{p:[[180,46],[180,68]],n0:1,n1:1},'e-ctr2e':{p:[[325,46],[325,68]],n0:1,n1:1},
+      'e-e1x':{p:[[180,98],[180,131]],n0:1,n1:1},'e-e2x':{p:[[325,98],[325,131]],n0:1,n1:1},
+      'e-p1':{p:[[140,141],[170,141]],n0:1,n1:1,rev:1},'e-p2':{p:[[280,141],[315,141]],n0:1,n1:1,rev:1},
+      'e-x1c':{p:[[180,151],[180,180]],n0:1,n1:1,rev:1},'e-x2c':{p:[[325,151],[325,180]],n0:1,n1:1,rev:1},
+      'e-aad':{p:[[40,280],[40,305]],n0:1,n1:1},
+      'e-m0g':{p:[[55,320],[170,320]],n0:1,n1:1},
+      'e-c1g':{p:[[180,210],[180,310]],n0:1,n1:1},
+      'e-g1m':{p:[[180,330],[180,360]],n0:1,n1:1},
+      'e-m1g':{p:[[195,375],[255,375],[255,320],[315,320]],n0:1,n1:1},
+      'e-c2g':{p:[[325,210],[325,310]],n0:1,n1:1},
+      'e-g2m':{p:[[325,330],[325,360]],n0:1,n1:1},
+      'e-m2l':{p:[[325,390],[325,430]],n0:1,n1:1},
+      'e-len':{p:[[290,440],[315,440]],n0:1,n1:1},
+      'e-lm':{p:[[325,450],[325,485]],n0:1,n1:1},
+      'e-m3t':{p:[[325,515],[325,555],[190,555]],n0:1,n1:1},
+      'e-e0t':{p:[[40,98],[40,112],[-10,112],[-10,555],[170,555]],n0:1,n1:1},
+      'e-tt':{p:[[180,565],[180,590]],n0:1,n1:1}
+    },
+    ann:[[110,24,'middle','inc32'],[110,236,'middle','GHASH (authentication)']],
+    map:[
+      {o:['p1','p2','aad']},
+      {o:['h']},
+      {o:['ctr0']},
+      {i:['ctr0'],o:['e-inc1','ctr1','e-inc2','ctr2','e-ctr1e','e1','e-ctr2e','e2']},
+      {i:['p1','p2','e1','e2'],o:['e-e1x','e-e2x','e-p1','e-p2','x1','x2','e-x1c','e-x2c','c1','c2']},
+      {i:['aad','c1','c2'],o:['len']},
+      {i:['h','aad','c1','c2','len'],o:ghashChain},
+      {i:['ctr0','m3'],o:tagPart},
+      {o:['aad','c1','c2','tag']},
+      {i:['aad','c1','c2','h','tag'],o:[...ghashChain,'e-m3t','gt','e-ctr0e','e0','e-e0t']},
+      {i:['c1','c2','e1','e2'],o:['e-x1c','e-x2c','x1','x2','e-p1','e-p2','p1','p2']},
+      {o:['ctr1','ctr2','e1','e2','c1','c2']}
+    ],
+    caption:d=>d?'<b>Decryptor</b> · First recompute the tag the same way and compare it with the received tag; decrypt with the keystream only if they match, otherwise output nothing.'
+      :'<b>Top half</b>: counter-mode encryption, C = P ⊕ AES_K(J₀+i). <b>Bottom half</b>: GHASH authenticates the AAD and ciphertext, and the result is masked with AES_K(J₀) to give the tag.'
+  }
+});
+$('reiv').addEventListener('click',()=>{$('iv').value=hex(L.randPool(12,false));lab.rebuild();});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','aad','pmode','key'])$(k).value=p[k];
+  if(p.iv)$('iv').value=p.iv;
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

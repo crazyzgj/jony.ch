@@ -119,10 +119,8 @@ Things to try:
 - "Attacker multiplies the ciphertext by 2ᵉ": the result is 2·EM, whose header becomes 00 04 or 00 05 and is rejected in step 6. That rejection is exactly the information the attacker needs
 - "1 bit of the ciphertext changed": EM′ becomes garbage and almost always fails the header check
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/pkcs1-lab.html" title="RSA_PKCS lab" loading="lazy"></iframe>
-<p><a href="/crypto/pkcs1-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/pkcs1-lab.html" title="RSA_PKCS lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/pkcs1-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

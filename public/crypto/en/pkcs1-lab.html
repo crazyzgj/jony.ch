@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RSA_PKCS lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>RSA_PKCS lab</h1>
+    <p class="lead">PKCS#1 v1.5 encryption padding: pad the plaintext as 00 02 ‖ PS ‖ 00 ‖ M, encrypt with the public key, then recover it with the private key and check the format. The random numbers and modular exponentiations on this page are real results computed on the spot.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">Plaintext</label>
+      <input type="text" id="plain" value="hello pkcs" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="scn">Conditions at decryption</label>
+      <select id="scn">
+        <option value="ok" selected>All normal</option>
+        <option value="tamper">1 bit of the ciphertext changed</option>
+        <option value="mul">Attacker multiplies the ciphertext by 2ᵉ</option>
+      </select>
+    </div>
+    <div class="field">
+      <span class="lab">PS random bytes</span>
+      <div class="seedrow">
+        <label class="chk"><input type="checkbox" id="fixseed">Fixed</label>
+        <button type="button" class="btn" id="reseed">New</button>
+      </div>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,cat,eq,b1,X,T,OK,BAD,blank,put,fillAll}=L;
+let pool=L.randPool(1024,false);
+
+function build(o){
+  const M=TE.encode(o.plain),mLen=M.length,maxLen=K-11;
+  const cap=`${mLen} / ${maxLen} bytes`;
+  if(mLen>maxLen)return{error:`The plaintext is ${mLen} bytes, over the ${maxLen}-byte limit (k − 11). Please shorten it.`,cap};
+  const psLen=K-mLen-3,PS=new Uint8Array(psLen);
+  let skipped=0,j=0;
+  for(let i=0;i<psLen;){const v=o.pool[j++%o.pool.length];if(v===0){skipped++;continue;}PS[i++]=v;}
+  const EM=cat(b1(0),b1(2),PS,b1(0),M);
+  const c=L.rsaPublic(EM);
+  let sent=c,tam=null;
+  if(o.scn==='tamper'){tam=L.tamperLast(c);sent=tam.sent;}
+  if(o.scn==='mul')sent=L.mulCipher(c,2);
+  const crt=L.rsaPrivateCRT(L.b2n(sent)),EM2=L.n2b(crt.m,K);
+  const yOK=EM2[0]===0,tOK=EM2[1]===2,hdOK=yOK&&tOK;
+  let sep=-1;for(let i=2;i<K;i++)if(EM2[i]===0){sep=i;break;}
+  const ps2=sep<0?K-2:sep-2,sepOK=sep>=0&&ps2>=8,ok=hdOK&&sepOK,M2=ok?EM2.slice(sep+1):null;
+  const sepAt=2+psLen,txt=s=>s===''?'(empty)':s;
+
+  // data block state per step
+  const s1=put(blank(),K-mLen,M,'m');
+  const s2=put(s1,2,PS,'ps');
+  const s3=put(put(put(s2,0,b1(0),'z'),1,b1(2),'hd'),sepAt,b1(0),'sep');
+  const s4=fillAll(c,'ct');
+  const s5prev=fillAll(sent,'ct');if(tam)s5prev[K-1]={v:sent[K-1],r:'bad'};
+  const s5=fillAll(EM2,'em');
+  const s6=put(put(s5,0,b1(EM2[0]),yOK?'z':'bad'),1,b1(EM2[1]),tOK?'hd':'bad');
+  let s7;
+  if(sep<0)s7=put(s6,2,EM2.slice(2),'bad');
+  else{s7=put(s6,2,EM2.slice(2,sep),sepOK?'ps':'bad');s7=put(s7,sep,b1(0),sepOK?'sep':'bad');}
+  let s8=s7.map(c=>({v:c.v,r:'dim'}));if(ok)s8=put(s8,sep+1,M2,'m');
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1},x));
+  add({lb:'M',title:'Plaintext M',phase:'enc',
+    desc:`The data to encrypt, ${mLen} bytes once UTF-8 encoded. It goes at the very end of the 256-byte encoded block EM.`,
+    formula:`k = 256 bytes (modulus length of RSA-2048)\nM at most k − 11 = ${maxLen} bytes`,
+    cells:s1,rows:[['Text',T(txt(o.plain))],['M',X(M)],['Length',T(`${mLen} bytes, limit ${maxLen}`)]]});
+  add({lb:'PS',title:'PS: non-zero random bytes',phase:'enc',
+    desc:`The length of PS is determined by M: k − mLen − 3 = ${psLen} bytes. Every byte must be non-zero: when the random generator gives 00 it is discarded and redrawn; ${skipped?`this time ${skipped} zero bytes were discarded.`:'this time no 00 happened to come up.'} PS is at least 8 bytes and is the only source of randomness in v1.5 padding.`,
+    formula:`PS length = k − mLen − 3 = 256 − ${mLen} − 3 = ${psLen}\nPS[i] ∈ {01 … ff}`,
+    cells:s2,tg:[[2,sepAt]],
+    rows:[['PS',X(PS)],['Length',psLen>=8?OK(`${psLen} bytes ≥ 8`):BAD(`${psLen} bytes < 8`)],['Discarded 00s',T(`${skipped}`)]]});
+  add({lb:'EM',title:'EM = 00 ‖ 02 ‖ PS ‖ 00 ‖ M',phase:'enc',
+    desc:'Prepend 00 02, put a 00 separator between PS and M, and you have 256 bytes. The leading 00 guarantees EM < n; 02 is the block type for encryption padding (signature padding uses 01). On decryption, the first 00 after PS marks the start of M — which is exactly why PS must be non-zero.',
+    formula:`EM = 00 ‖ 02 ‖ PS (${psLen}) ‖ 00 ‖ M (${mLen})\n   = 2 + ${psLen} + 1 + ${mLen} = 256 bytes`,
+    cells:s3,rows:[['EM',X(EM)],['EM < n',OK(`first byte 00; n's top byte is ${hex(L.nBytes.slice(0,1))}`)]]});
+  add({lb:'RSA',title:'RSA public-key operation: c = EMᵉ mod n',phase:'enc',
+    desc:`Treat EM as a 2048-bit integer and compute c = EMᵉ mod n. ${L.RSA_DESC}`,
+    formula:'c = EM^e mod n    (e = 65537 = 0x010001)',
+    cells:s4,aux:L.rsaAux(),
+    rows:[['c',X(c)],['Ciphertext length',T('256 bytes')]]});
+  add({lb:'CRT',title:'RSA private-key operation: EM′ = cᵈ mod n',phase:'dec',
+    desc:'The receiver recovers EM′ with the private key, using CRT to split it into two 1024-bit operations mod p and mod q and then combine them. '+
+      (tam?`Here 1 bit of the ciphertext was flipped in transit (last byte ${hex(b1(tam.from))} → ${hex(b1(tam.to))}), and the recovered EM′ is a heap of meaningless bytes.`:'')+
+      (o.scn==='mul'?'Here the attacker intercepted c and, without the private key, multiplied it by 2ᵉ mod n. Because RSA is multiplicatively homomorphic, (2·EM)ᵉ = 2ᵉ·EMᵉ, so the decrypted EM′ is exactly 2·EM mod n.':''),
+    formula:L.CRT_FORMULA,
+    cells:s5,prev:s5prev,aux:L.crtAux(crt,EM2),dgBad:tam?['box-c']:[],
+    rows:[['Received ciphertext',X(sent)],...(tam?[['Changed in transit',BAD(`last byte ${hex(b1(tam.from))} → ${hex(b1(tam.to))}`)]]:[]),
+      ...(o.scn==='mul'?[['Attacker constructs',T('c′ = c · 2ᵉ mod n')]]:[]),
+      ['EM′',X(EM2)],['EM′ vs the EM at encryption',eq(EM2,EM)?OK('identical'):BAD('different')]]});
+  add({lb:'00 02',title:'Check the 00 02 header',phase:'dec',fail:!hdOK,
+    desc:`The first two bytes of EM′ must be 00 02. ${hdOK?'Passed.':'Failed: this ciphertext is not "PKCS conforming".'}`+
+      (o.scn==='mul'?` Note: the header of 2·EM became ${hex(EM2.slice(0,2)).replace(/(..)(..)/,'$1 $2')} (02 doubled is 04, plus the carry from PS's top bit). Whether the receiver `+'reports a "format error" by itself leaks which range 2·m falls in. The Bleichenbacher attack relies on thousands of such queries to narrow the range step by step until it recovers the plaintext.':''),
+    formula:'EM′[0] == 00 ?\nEM′[1] == 02 ?',
+    cells:s6,hi:[[0,2]],dgBad:[...(yOK?[]:['em-00']),...(tOK?[]:['em-02'])],
+    rows:[['First byte',yOK?OK('00'):BAD(`${hex(b1(EM2[0]))}, should be 00`)],['Block type',tOK?OK('02'):BAD(`${hex(b1(EM2[1]))}, should be 02`)]]});
+  add({lb:'00',title:'Find the 00 separator',phase:'dec',fail:!sepOK,
+    desc:'Search for the first 00 from byte 3 onwards: what comes before it is PS, which must be at least 8 bytes; what comes after it is M. '+
+      (sep<0?'There is no 00 anywhere in EM′.':(ps2<8?`The first 00 is at byte ${sep}, so PS is only ${ps2} bytes — fewer than 8.`:`The first 00 is at byte ${sep}; PS is ${ps2} bytes.`)),
+    formula:'PS = EM′[2 .. first 00)\nlen(PS) ≥ 8 ?',
+    cells:s7,hi:[[2,sep<0?K:sep+1]],dgBad:sepOK?[]:['em-ps','em-sep'],
+    rows:[['Separator position',sep<0?BAD('not found'):T(`byte ${sep}`)],['PS length',sepOK?OK(`${ps2} bytes ≥ 8`):BAD(sep<0?'—':`${ps2} bytes < 8`)]]});
+  const failed=[!yOK&&'first byte is not 00',!tOK&&'block type is not 02',!sepOK&&'separator or PS length wrong'].filter(Boolean);
+  add({lb:'M',title:ok?'Output plaintext M':'Decryption failed',phase:'dec',fail:!ok,
+    desc:ok?'The bytes after the 00 separator are M. v1.5 has no integrity check at all: as long as the format happens to conform, the receiver accepts it.':
+      'The format check failed, so the decryption function outputs no plaintext — and it must return only a uniform error and take the same time. Different error messages or timing differences become the "oracle" the Bleichenbacher attack needs.',
+    formula:ok?`M = EM′[${sep+1}..], ${M2.length} bytes`:'no output',
+    cells:s8,
+    rows:ok?[['Plaintext (UTF-8)',T(txt(new TextDecoder().decode(M2)))],['M',X(M2)],['Matches the original',eq(M2,M)?OK('Yes'):BAD('No')]]
+      :[['Result returned',BAD('Decryption failed, no plaintext at all')],['Internal reason (shown only on this page)',T(failed.join(', '))]]});
+  return{steps,cap,dgOpt:o.scn==='mul'?['atk','e-atk']:[]};
+}
+
+const EMR=['em-00','em-02','em-ps','em-sep','em-m'];
+CryptoLab.run({
+  root:document.getElementById('lab'),
+  names:{m:'Plaintext M',ps:'PS non-zero random',z:'Prefix 00',hd:'Block type 02',sep:'Separator 00',ct:'Ciphertext c',em:'Recovered bytes',bad:'Check failed',dim:'Not output'},
+  order:['m','ps','z','hd','sep','ct','em','bad','dim'],
+  labels:['M','PS','EM','RSA','CRT','00 02','00','M'],
+  lanes:[['Encrypt · public key',0,4],['Decrypt · private key',4,8]],
+  read:()=>({plain:document.getElementById('plain').value,scn:document.getElementById('scn').value,
+    pool:document.getElementById('fixseed').checked?L.randPool(1024,true):pool}),
+  build,
+  watch:{change:['scn','fixseed'],input:['plain']},
+  diagram:{
+    vb:'-20 0 420 350',
+    boxes:{
+      'rng':{x:20,y:24,w:150,h:36,t:'Random (non-zero)',f:'--surface-2'},
+      'in-m':{x:250,y:24,w:130,h:36,t:d=>d?'Output M':'Plaintext M',f:'--r-msg'},
+      'em-00':{x:20,y:130,w:30,h:36,t:'00',f:'--r-z'},
+      'em-02':{x:50,y:130,w:30,h:36,t:'02',f:'--r-lh'},
+      'em-ps':{x:80,y:130,w:170,h:36,t:'PS (≥ 8 bytes)',f:'--r-sd'},
+      'em-sep':{x:250,y:130,w:30,h:36,t:'00',f:'--r-sep'},
+      'em-m':{x:280,y:130,w:100,h:36,t:'M',f:'--r-msg'},
+      'rsa':{x:100,y:214,w:200,h:36,f:'--surface-2',rx:18,t:d=>d?'EM′ = cᵈ mod n (CRT)':'c = EMᵉ mod n'},
+      'atk':{x:318,y:214,w:80,h:36,f:'--r-bad',t:'× 2ᵉ',opt:1},
+      'box-c':{x:20,y:298,w:360,h:36,f:'--fg',inv:1,t:d=>d?'Received ciphertext c · 256 bytes':'Ciphertext c · 256 bytes'}
+    },
+    edges:{
+      'e-rng-ps':{p:[[95,60],[95,95],[165,95],[165,130]],n0:1,n1:1},
+      'e-m':{p:[[315,60],[315,95],[330,95],[330,130]],n0:1,n1:1,rev:1},
+      'e-em-rsa':{p:[[200,166],[200,214]],n0:1,n1:1,rev:1},
+      'e-rsa-c':{p:[[200,250],[200,298]],n0:1,n1:1,rev:1},
+      'e-atk':{p:[[358,250],[358,298]],n0:1,n1:1,opt:1}
+    },
+    ann:[[20,124,'start','EM (k = 256 bytes)'],[14,320,'end','c']],
+    map:[
+      {o:['in-m','e-m','em-m']},
+      {o:['rng','e-rng-ps','em-ps']},
+      {i:['em-ps','em-m'],o:['em-00','em-02','em-sep']},
+      {i:EMR,o:['e-em-rsa','rsa','e-rsa-c','box-c']},
+      {i:['box-c','atk','e-atk'],o:['e-rsa-c','rsa','e-em-rsa',...EMR]},
+      {o:['em-00','em-02']},
+      {i:['em-00','em-02'],o:['em-ps','em-sep']},
+      {i:['em-sep'],o:['em-m','e-m','in-m']}
+    ],
+    caption:d=>d?'<b>↑ Decryption</b> · Uses the private key. First check the 00 02 header, then find the first 00 after PS; the rest is M.'
+      :'<b>↓ Encryption</b> · Public key only. Randomness comes only from PS; 00 02 and the 00 separator are fixed format, with no hash check.'
+  }
+});
+document.getElementById('reseed').addEventListener('click',()=>{pool=L.randPool(1024,false);document.getElementById('fixseed').dispatchEvent(new Event('change'));});
+document.getElementById('fixseed').addEventListener('change',e=>{document.getElementById('reseed').disabled=e.target.checked;});
+})();
+</script>
+</body>
+</html>

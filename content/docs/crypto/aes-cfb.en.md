@@ -106,10 +106,8 @@ Things to try:
 - Step 8: two messages with the same IV and the same beginning have exactly the same ciphertext prefix
 - "Example → NIST F.3.13": the CFB-128 ciphertext should be `3b3fd92eb72dad20…`; "Example → NIST F.3.7": the CFB-8 ciphertext should be `3b79424c9c0dd436…`
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-cfb-lab.html" title="AES_CFB lab" loading="lazy"></iframe>
-<p><a href="/crypto/aes-cfb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/aes-cfb-lab.html" title="AES_CFB lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/aes-cfb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

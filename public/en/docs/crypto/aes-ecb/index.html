@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-US" dir="ltr">
-<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+<head>
   <!--
 Made with Book Theme
 https://github.com/alex-shpak/hugo-book
@@ -11,7 +11,7 @@ https://github.com/alex-shpak/hugo-book
 <meta name="description" content="The internal structure of the AES block cipher (state matrix, SubBytes, ShiftRows, MixColumns, AddRoundKey, key expansion) and ECB mode: each block encrypted independently, PKCS#7 padding, and how identical plaintext blocks leak. With an interactive lab.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
-<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/en/docs/crypto/aes-ecb/">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/en/docs/crypto/aes-ecb/">
 	<meta property="og:site_name" content="Jony Network Lab">
 	<meta property="og:title" content="AES_ECB">
 	<meta property="og:description" content="The internal structure of the AES block cipher (state matrix, SubBytes, ShiftRows, MixColumns, AddRoundKey, key expansion) and ECB mode: each block encrypted independently, PKCS#7 padding, and how identical plaintext blocks leak. With an interactive lab.">
@@ -26,17 +26,17 @@ https://github.com/alex-shpak/hugo-book
 	<meta itemprop="description" content="The internal structure of the AES block cipher (state matrix, SubBytes, ShiftRows, MixColumns, AddRoundKey, key expansion) and ECB mode: each block encrypted independently, PKCS#7 padding, and how identical plaintext blocks leak. With an interactive lab.">
 	<meta itemprop="datePublished" content="2026-11-30T00:00:00+00:00">
 	<meta itemprop="dateModified" content="2026-11-30T00:00:00+00:00">
-	<meta itemprop="wordCount" content="1093">
+	<meta itemprop="wordCount" content="1086">
 
 <title>AES_ECB • Jony Network Lab</title>
 <link rel="icon" href="/logo.svg" >
 <link rel="manifest" href="/manifest.json">
-<link rel="canonical" href="http://localhost:1313/en/docs/crypto/aes-ecb/">
-  <link rel="alternate" hreflang="zh" href="http://localhost:1313/docs/crypto/aes-ecb/" title="AES_ECB">
+<link rel="canonical" href="https://jony.ch/en/docs/crypto/aes-ecb/">
+  <link rel="alternate" hreflang="zh" href="https://jony.ch/docs/crypto/aes-ecb/" title="AES_ECB">
 <link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
 
 
-  <script defer type="module" src="/en.search.min.2f20a72a5e18eecd3d56c0966e5ff01380a25f1ac0a0628b4d3a4fc21306f1e3.js" integrity="sha256-LyCnKl4Y7s09VsCWbl/wE4CiXxrAoGKLTTpPwhMG8eM=" crossorigin="anonymous"></script>
+  <script defer type="module" src="/en.search.min.15d8071c8e67599afd8b40b5bf2936e7ff9fef87095907028476712eae300c44.js" integrity="sha256-FdgHHI5nWZr9i0C1vyk25/&#43;f74cJWQcChHZxLq4wDEQ=" crossorigin="anonymous"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -637,9 +637,8 @@ https://github.com/alex-shpak/hugo-book
 <li>Change the key to 48 or 64 hex characters to switch to AES-192 / AES-256; the round count becomes 12 / 14</li>
 <li>When the plaintext is exactly 64 bytes, PKCS#7 still adds a whole block of 16 × <code>10</code></li>
 </ul>
-<p>The lab&rsquo;s interface is currently in Chinese.</p>
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-ecb-lab.html" title="AES_ECB lab" loading="lazy"></iframe>
-<p><a href="/crypto/aes-ecb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/aes-ecb-lab.html" title="AES_ECB lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/aes-ecb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 <script>
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;

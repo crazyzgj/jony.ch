@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AES_CBC lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../lab-common.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>AES_CBC lab</h1>
+    <p class="lead">CBC mode: each plaintext block is first XORed with the previous ciphertext block (the IV for the first block), then encrypted with AES, chaining all blocks together. Each row of the 256-byte data block on the right is one AES block.</p>
+  </header>
+
+  <section class="params" aria-label="Parameters">
+    <div class="field wide">
+      <label for="plain">Plaintext</label>
+      <input type="text" id="plain" value="pay 100 to aliceYELLOW SUBMARINEYELLOW SUBMARINEYELLOW SUBMARINE" autocomplete="off" spellcheck="false">
+      <span class="cap" id="cap"></span>
+    </div>
+    <div class="field">
+      <label for="pmode">Plaintext format</label>
+      <select id="pmode"><option value="text" selected>Text (UTF-8)</option><option value="hex">Hex</option></select>
+    </div>
+    <div class="field wide">
+      <label for="key">Key (hex: 32 / 48 / 64 digits = AES-128 / 192 / 256)</label>
+      <input type="text" id="key" value="2b7e151628aed2a6abf7158809cf4f3c" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field wide">
+      <label for="iv">IV (32 hex digits, 16 bytes)</label>
+      <div class="seedrow">
+        <input type="text" id="iv" value="" autocomplete="off" spellcheck="false" style="flex:1">
+        <button type="button" class="btn" id="reiv">Random</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="pad">Padding</label>
+      <select id="pad"><option value="pkcs7" selected>PKCS#7 (CKM_AES_CBC_PAD)</option><option value="none">None (CKM_AES_CBC)</option></select>
+    </div>
+    <div class="field">
+      <label for="scn">Conditions at decryption</label>
+      <select id="scn">
+        <option value="ok" selected>All normal</option>
+        <option value="flip">1 bit of C₀ flipped</option>
+        <option value="iv">IV changed (1 → 9)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="preset">Example</label>
+      <select id="preset">
+        <option value="">— Choose an example —</option>
+        <option value="rep">Repeated blocks (default)</option>
+        <option value="nist">NIST SP 800-38A F.2.1 (4 blocks)</option>
+      </select>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+</div>
+
+<script src="../lab-common.js"></script>
+<script>
+(function(){
+const L=CryptoLab,{K,TE,hex,unhex,cat,eq,xor,X,T,OK,BAD,blank,put}=L,A=L.AES;
+const $=id=>document.getElementById(id);
+const FB=4;   // byte tampered with: byte 4 of the block (the "1" in "pay 100")
+const newIV=()=>hex(L.randPool(16,false));
+$('iv').value=newIV();
+
+function build(o){
+  const kh=o.key.replace(/\s+/g,'').toLowerCase(),ih=o.iv.replace(/\s+/g,'').toLowerCase();
+  if(!/^[0-9a-f]*$/.test(kh)||![32,48,64].includes(kh.length))return{error:`The key needs 32, 48 or 64 hex characters (currently ${kh.length}).`,cap:''};
+  if(!/^[0-9a-f]{32}$/.test(ih))return{error:`The IV needs exactly 32 hex characters (currently ${ih.length}).`,cap:''};
+  let P;
+  if(o.pmode==='hex'){const h=o.plain.replace(/\s+/g,'').toLowerCase();if(!/^[0-9a-f]*$/.test(h)||h.length%2)return{error:'Hex plaintext may only contain 0-9 and a-f, with an even length.',cap:''};P=unhex(h);}
+  else P=TE.encode(o.plain);
+  const key=unhex(kh),IV=unhex(ih),ks=A.expandKey(key),bits=key.length*8;
+  const padLen=o.pad==='pkcs7'?16-(P.length%16):0;
+  const cap=`${P.length} bytes${padLen?` + ${padLen} bytes padding`:''}`;
+  if(o.pad==='none'&&(P.length===0||P.length%16))return{error:`Without padding the plaintext length must be a positive multiple of 16 (currently ${P.length} bytes). CKM_AES_CBC itself does no padding; choose PKCS#7 (CKM_AES_CBC_PAD) instead.`,cap};
+  if(P.length+padLen>K)return{error:'Plaintext plus padding exceeds 256 bytes (16 blocks); please shorten the plaintext.',cap};
+  const PP=cat(P,new Uint8Array(padLen).fill(padLen)),nb=PP.length/16;
+  const Pb=[],Xb=[],Cb=[];
+  let prev=IV;
+  for(let i=0;i<nb;i++){const p=PP.slice(16*i,16*i+16),x=xor(p,prev),c=A.encryptBlock(ks,x).out;Pb.push(p);Xb.push(x);Cb.push(c);prev=c;}
+  const C=cat(...Cb);
+  // comparison: ECB
+  const Eb=Pb.map(p=>A.encryptBlock(ks,p).out);
+  const dupCount=arr=>{const m=new Map();arr.forEach(b=>{const h=hex(b);m.set(h,(m.get(h)||0)+1);});return[...m.values()].filter(v=>v>1).length;};
+  const ecbDup=dupCount(Eb),cbcDup=dupCount(Cb);
+  const ecbGroups=(()=>{const m=new Map();Eb.forEach((b,i)=>{const h=hex(b);m.set(h,(m.get(h)||[]).concat(i));});return[...m.values()].filter(g=>g.length>1);})();
+  // transmission
+  const sIV=IV.slice(),sC=Cb.map(c=>c.slice());
+  let tamperNote='';
+  if(o.scn==='flip'){sC[0][FB]^=1;tamperNote=`byte ${FB} of C₀ ${hex(Cb[0].slice(FB,FB+1))} → ${hex(sC[0].slice(FB,FB+1))}`;}
+  if(o.scn==='iv'){sIV[FB]^=0x08;tamperNote=`byte ${FB} of the IV ${hex(IV.slice(FB,FB+1))} → ${hex(sIV.slice(FB,FB+1))} (XOR 08, i.e. '1' ⊕ '9')`;}
+  // decryption
+  const Db=[],Yb=[];prev=sIV;
+  for(let i=0;i<nb;i++){const y=A.decryptBlock(ks,sC[i]);Yb.push(y);Db.push(xor(y,prev));prev=sC[i];}
+  const D=cat(...Db),dPad=D[D.length-1];
+  const padOK=o.pad!=='pkcs7'||(dPad>=1&&dPad<=16&&D.slice(D.length-dPad).every(x=>x===dPad));
+  const Pout=o.pad==='pkcs7'?(padOK?D.slice(0,D.length-dPad):D):D;
+  const diffs=Db.map((d,i)=>{let n=0;for(let j=0;j<16;j++)if(d[j]!==Pb[i][j])n++;return n;});
+  const changed=diffs.reduce((a,b)=>a+b,0);
+  const txt=s=>s===''?'(empty)':s,show=u=>o.pmode==='hex'?X(u):T(txt(new TextDecoder().decode(u)));
+
+  // data block state per step
+  const ptCells=(()=>{let c=put(blank(),0,P,'m');if(padLen)c=put(c,P.length,new Uint8Array(padLen).fill(padLen),'sep');return c;})();
+  const rowsCt=n=>{let c=ptCells;for(let i=0;i<n;i++)c=put(c,16*i,Cb[i],'ct');return c;};
+  const s3=put(ptCells,0,Xb[0],'em');
+  const s4=rowsCt(1);
+  const s5=nb>1?rowsCt(2):s4;
+  const s6=rowsCt(nb);
+  const sentCells=(()=>{let c=blank();for(let i=0;i<nb;i++)for(let j=0;j<16;j++)c[16*i+j]={v:sC[i][j],r:sC[i][j]!==Cb[i][j]?'bad':'ct'};return c;})();
+  const decRow=(c,i)=>{for(let j=0;j<16;j++){const k=16*i+j,isPad=o.pad==='pkcs7'&&k>=PP.length-padLen;c[k]={v:Db[i][j],r:Db[i][j]!==Pb[i][j]?'bad':(isPad?'sep':'m')};}return c;};
+  const s9=decRow(sentCells.slice(),0);
+  const s10=(()=>{let c=blank();for(let i=0;i<nb;i++)decRow(c,i);return c;})();
+  const L3=(a,b,c)=>[[a[0],a[1]],[b[0],b[1]],[c[0],c[1]]];
+
+  const steps=[];
+  const add=x=>steps.push(Object.assign({n:steps.length+1,phase:'enc'},x));
+  add({lb:'Split',title:`Split the plaintext into ${nb} blocks of 16 bytes`,
+    desc:`As with ECB, the plaintext is first split into 16-byte blocks${padLen?`, with PKCS#7 padding of ${padLen} bytes of value ${padLen.toString(16).padStart(2,'0')}`:''}, giving ${nb} blocks. Each row of the data block on the right is one block.`,
+    formula:`blocks = ${nb}\n${o.pad==='pkcs7'?`PKCS#7: append n = 16 − (len mod 16) = ${padLen} bytes of value n`:'No padding: length must be a multiple of 16'}`,
+    cells:ptCells,rows:[['Plaintext',show(P)],['Length',T(cap)],['Algorithm',T(`AES-${bits}-CBC`)]]});
+  add({lb:'IV',title:'IV: 16-byte initialisation vector',
+    desc:'CBC needs a 16-byte initialisation vector, the IV, which acts as "ciphertext block −1" in the XOR of the first block. The IV doesn\'t need to be secret and is usually sent with the ciphertext, but it must be unpredictable (a fresh random value for every encryption); otherwise the same plaintext beginning gives the same ciphertext beginning.',
+    formula:'IV ← 16 random bytes (not secret, must be unpredictable)\nC₋₁ = IV',
+    cells:ptCells,rows:[['IV',X(IV)]]});
+  add({lb:'⊕ IV',title:'X₀ = P₀ ⊕ IV',
+    desc:'The first plaintext block is XORed byte by byte with the IV to give X₀. This is exactly the step that makes the same plaintext become a completely different AES input under a different IV. Row 0 of the data block shows X₀.',
+    formula:'X₀ = P₀ ⊕ IV',
+    cells:s3,tg:[[0,16]],aux:{type:'list',title:'XOR of block 0',items:L3(['P₀',Pb[0]],['IV',IV],['X₀ = P₀ ⊕ IV',Xb[0]])},
+    rows:[['X₀',X(Xb[0])]]});
+  add({lb:'AES',title:'C₀ = AES_K(X₀)',
+    desc:`Encrypt X₀ with AES-${bits} to get the first ciphertext block C₀. The AES round transforms inside are exactly the same as on the AES_ECB page, so they aren't expanded here.`,
+    formula:'C₀ = AES_K(X₀)',
+    cells:s4,tg:[[0,16]],rows:[['C₀',X(Cb[0])]]});
+  add({lb:'Chain',title:nb>1?'C₁ = AES_K(P₁ ⊕ C₀): chaining':'Only 1 block',
+    desc:nb>1?'The second plaintext block is no longer XORed with the IV but with the previous ciphertext block C₀, and then encrypted. Every ciphertext block now depends on all the plaintext before it — the "chain" is formed.':'The plaintext is a single block; there are no further blocks to chain.',
+    formula:'X₁ = P₁ ⊕ C₀\nC₁ = AES_K(X₁)',
+    cells:s5,tg:nb>1?[[16,32]]:null,
+    aux:nb>1?{type:'list',title:'Block 1',items:[['P₁',Pb[1]],['C₀ (previous ciphertext block)',Cb[0]],['X₁ = P₁ ⊕ C₀',Xb[1]],['C₁ = AES_K(X₁)',Cb[1]]]}:null,
+    rows:nb>1?[['C₁',X(Cb[1])]]:[['Note',T('Only one block')]]});
+  add({lb:'Rest',title:`Continue to block ${nb-1}`,
+    desc:`The chain continues like this to the last block: Cᵢ = AES_K(Pᵢ ⊕ Cᵢ₋₁). Encryption can only proceed one block after another; it can't be parallelised.`,
+    formula:'Cᵢ = AES_K(Pᵢ ⊕ Cᵢ₋₁)    C₋₁ = IV',
+    cells:s6,aux:{type:'list',title:'Block-by-block encryption',items:Cb.map((c,i)=>[`P${i} ⊕ ${i?'C'+(i-1):'IV'} → C${i}`,hex(c)])},
+    rows:[['Ciphertext C',X(C)],['Sent',T('IV ‖ C (the IV usually goes in front of the ciphertext)')]]});
+  add({lb:'vs ECB',title:'Identical plaintext blocks no longer give identical ciphertext blocks',
+    desc:ecbDup?`The plaintext has repeated blocks. Under ECB their ciphertexts repeat too (${ecbGroups.map(g=>g.map(i=>'C'+i).join(' = ')).join('; ')}); under CBC every block mixes in the previous ciphertext block, so ${cbcDup?'there are still repeats (vanishingly unlikely)':'all ciphertext blocks are different'}. Note, though, that CBC itself is still deterministic: the same key, IV and plaintext give exactly the same ciphertext, so an IV must never be reused.`
+      :'This plaintext has no repeated blocks; switch to the "repeated blocks" example to see the difference between ECB and CBC. CBC itself is still deterministic: the same key, IV and plaintext give exactly the same ciphertext, so an IV must never be reused.',
+    formula:'ECB: Pᵢ == Pⱼ ⟹ Cᵢ == Cⱼ\nCBC: Cᵢ also depends on Cᵢ₋₁, so identical Pᵢ are no longer exposed',
+    cells:s6,aux:{type:'list',title:'The same plaintext encrypted with ECB',items:Eb.map((c,i)=>[`ECB C${i}`,hex(c)])},
+    rows:[['ECB repeated groups',ecbDup?BAD(String(ecbDup)):OK('0')],['CBC repeated groups',cbcDup?BAD(String(cbcDup)):OK('0')]]});
+  add({lb:'Receive',title:tamperNote?'Received IV and ciphertext (tampered with)':'Received IV and ciphertext',phase:'dec',
+    desc:tamperNote?`The attacker has no key but can modify data in transit: ${tamperNote}. CBC itself has no integrity check, so the decryptor can't notice.`:'The decryptor receives the IV and all the ciphertext blocks.',
+    formula:'Received: IV′ ‖ C′₀ ‖ C′₁ ‖ …',
+    cells:sentCells,dgBad:o.scn==='flip'?['c0']:o.scn==='iv'?['iv']:[],
+    rows:[['IV′',X(sIV)],['IV changed?',eq(sIV,IV)?OK('No'):BAD('Yes')],['Ciphertext changed?',sC.every((c,i)=>eq(c,Cb[i]))?OK('No'):BAD('Yes')]]});
+  add({lb:'Decrypt 0',title:'P₀ = AES⁻¹_K(C₀) ⊕ IV',phase:'dec',
+    desc:'First decrypt C₀ with AES, then XOR with the IV to get P₀. '+(o.scn==='flip'?'One bit of C₀ was changed, so the AES decryption result turns into complete garbage and the whole of P₀ is wrong.':o.scn==='iv'?`One byte of the IV was changed, and the IV only takes part in an XOR, so only the byte at the same position in P₀ changes in the same way: '1' became '9'. Without the key, the attacker rewrote the plaintext precisely.`:''),
+    formula:'P₀ = AES⁻¹_K(C₀) ⊕ IV',
+    cells:s9,hi:[[0,16]],dgBad:diffs[0]?['p0']:[],
+    aux:{type:'list',title:'Decrypting block 0',items:L3(['AES⁻¹_K(C₀)',Yb[0]],['⊕ IV′',sIV],['= P₀′',Db[0]])},
+    rows:[['P₀′',show(Db[0])],['Bytes differing from the original',diffs[0]?BAD(`${diffs[0]} / 16`):OK('0')]]});
+  add({lb:'All',title:padOK?'Decrypt everything and remove the padding':'Decrypt everything: bad padding',phase:'dec',fail:!padOK,
+    desc:'Every block is Pᵢ = AES⁻¹_K(Cᵢ) ⊕ Cᵢ₋₁. Each decrypted block depends only on two adjacent ciphertext blocks, so decryption can run in parallel. '+
+      (o.scn==='flip'?`Flipping one bit of C₀ results in: P₀ being all garbage, while in P₁ only byte ${FB} has the same bit flipped. This is the CBC "bit-flipping attack": sacrifice one block to modify the next one precisely. `:'')+
+      (o.scn==='iv'?'The IV change affects only the same byte in P₀; all other blocks are completely unaffected. ':'')+
+      (padOK?'':'The padding format of the last block is wrong. If the decryptor responds differently to "bad padding" and other errors, that creates a CBC padding oracle attack.'),
+    formula:'Pᵢ = AES⁻¹_K(Cᵢ) ⊕ Cᵢ₋₁\nremove PKCS#7 padding',
+    cells:s10,dgBad:changed?Db.map((_,i)=>diffs[i]?'p'+Math.min(i,2):null).filter(Boolean):[],
+    aux:{type:'list',title:'Block-by-block decryption',items:Db.map((d,i)=>[`P${i}′${diffs[i]?` (${diffs[i]} bytes differ)`:''}`,hex(d)])},
+    rows:[['Decryption result',show(Pout)],['Bytes changed',changed?BAD(`${changed}`):OK('0')],['Error raised?',padOK?(changed?BAD('No — CBC can\'t detect tampering'):OK('No error')):BAD('Bad padding')]]});
+  return{steps,cap};
+}
+
+const PRESET={
+  rep:{plain:'pay 100 to aliceYELLOW SUBMARINEYELLOW SUBMARINEYELLOW SUBMARINE',pmode:'text',key:'2b7e151628aed2a6abf7158809cf4f3c',pad:'pkcs7'},
+  nist:{plain:'6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710',pmode:'hex',key:'2b7e151628aed2a6abf7158809cf4f3c',iv:'000102030405060708090a0b0c0d0e0f',pad:'none'}
+};
+const col=[100,220,340],cx=i=>col[i];
+const boxes={'iv':{x:-14,y:84,w:52,h:32,t:'IV',f:'--r-sd'}},circles={},edges={};
+for(let i=0;i<3;i++){
+  const x=cx(i),sub=['₀','₁','₂'][i];
+  boxes['p'+i]={x:x-40,y:20,w:80,h:32,t:d=>`${d?'P'+sub+'′':'P'+sub}${i===2?' …':''}`,f:'--r-msg'};
+  boxes['a'+i]={x:x-40,y:140,w:80,h:34,rx:17,t:d=>d?'AES⁻¹_K':'AES_K',f:'--surface-2'};
+  boxes['c'+i]={x:x-40,y:228,w:80,h:32,t:'C'+sub+(i===2?' …':''),f:'--fg',inv:1};
+  circles['x'+i]={x,y:100,r:11,xor:1};
+  edges['e-p'+i]={p:[[x,52],[x,89]],n0:1,n1:1,rev:1};
+  edges['e-x'+i+'a']={p:[[x,111],[x,140]],n0:1,n1:1,rev:1};
+  edges['e-a'+i+'c']={p:[[x,174],[x,228]],n0:1,n1:1,rev:1};
+  if(i>0)edges['e-ch'+i]={p:[[cx(i-1)+40,244],[cx(i-1)+60,244],[cx(i-1)+60,100],[x-11,100]],n0:1,n1:1};
+}
+edges['e-iv']={p:[[38,100],[89,100]],n0:1,n1:1};
+const lab=CryptoLab.run({
+  root:$('lab'),
+  phaseLabels:['Encrypt · key K + IV','Decrypt · key K + IV'],
+  names:{m:'Plaintext',sep:'PKCS#7 padding',em:'X₀ = P₀ ⊕ IV',ct:'Ciphertext',bad:'Changed bytes'},
+  order:['m','sep','em','ct','bad'],
+  labels:['Split','IV','⊕ IV','AES','Chain','Rest','vs ECB','Receive','Decrypt 0','All'],
+  lanes:[['Encrypt',0,7],['Decrypt',7,10]],
+  read:()=>({plain:$('plain').value,pmode:$('pmode').value,key:$('key').value,iv:$('iv').value,pad:$('pad').value,scn:$('scn').value}),
+  build,
+  watch:{change:['pmode','pad','scn'],input:['plain','key','iv']},
+  diagram:{
+    vb:'-20 0 420 300',boxes,circles,edges,
+    ann:[[12,132,'middle','random'],[200,290,'middle','Cᵢ = AES_K(Pᵢ ⊕ Cᵢ₋₁)']],
+    map:[
+      {o:['p0','p1','p2']},
+      {o:['iv']},
+      {i:['p0','iv'],o:['e-p0','e-iv','x0']},
+      {i:['x0'],o:['e-x0a','a0','e-a0c','c0']},
+      {i:['p1','c0'],o:['e-p1','e-ch1','x1','e-x1a','a1','e-a1c','c1']},
+      {i:['p2','c1'],o:['e-p2','e-ch2','x2','e-x2a','a2','e-a2c','c2']},
+      {o:['c0','c1','c2']},
+      {o:['iv','c0','c1','c2']},
+      {i:['c0','iv'],o:['e-a0c','a0','e-x0a','x0','e-iv','e-p0','p0']},
+      {i:['c0','c1','c2','p0'],o:['e-a1c','a1','e-x1a','x1','e-ch1','e-p1','p1','e-a2c','a2','e-x2a','x2','e-ch2','e-p2','p2']}
+    ],
+    caption:d=>d?'<b>Decrypt</b> · Pᵢ = AES⁻¹_K(Cᵢ) ⊕ Cᵢ₋₁. Each block depends only on two adjacent ciphertext blocks, so it can run in parallel; C₋₁ = IV.'
+      :'<b>Encrypt</b> · Each plaintext block is first XORed with the previous ciphertext block (the IV for the first), then encrypted with AES. Strictly sequential.'
+  }
+});
+$('reiv').addEventListener('click',()=>{$('iv').value=newIV();lab.rebuild();});
+$('preset').addEventListener('change',e=>{
+  const p=PRESET[e.target.value];if(!p)return;
+  for(const k of['plain','pmode','key','pad'])$(k).value=p[k];
+  if(p.iv)$('iv').value=p.iv;
+  e.target.value='';lab.rebuild();
+});
+})();
+</script>
+</body>
+</html>

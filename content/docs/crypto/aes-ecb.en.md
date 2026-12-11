@@ -117,10 +117,8 @@ Things to try:
 - Change the key to 48 or 64 hex characters to switch to AES-192 / AES-256; the round count becomes 12 / 14
 - When the plaintext is exactly 64 bytes, PKCS#7 still adds a whole block of 16 × `10`
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-ecb-lab.html" title="AES_ECB lab" loading="lazy"></iframe>
-<p><a href="/crypto/aes-ecb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/aes-ecb-lab.html" title="AES_ECB lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/aes-ecb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

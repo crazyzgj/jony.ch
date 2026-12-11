@@ -2,7 +2,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 	<channel>
 		<title>Cryptography on Jony Network Lab</title>
-		<link>http://localhost:1313/en/docs/crypto/</link>
+		<link>https://jony.ch/en/docs/crypto/</link>
 		<description>Recent content in Cryptography on Jony Network Lab</description>
 		<generator>Hugo</generator>
 		<language>en-US</language>
@@ -12,96 +12,96 @@
 		
 			<lastBuildDate>Tue, 01 Dec 2026 00:00:00 +0000</lastBuildDate>
 		
-			<atom:link href="http://localhost:1313/en/docs/crypto/index.xml" rel="self" type="application/rss+xml" />
+			<atom:link href="https://jony.ch/en/docs/crypto/index.xml" rel="self" type="application/rss+xml" />
 			<item>
 				<title>RSA_X_509</title>
-				<link>http://localhost:1313/en/docs/crypto/rsa-x509/</link>
+				<link>https://jony.ch/en/docs/crypto/rsa-x509/</link>
 				<pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/rsa-x509/</guid>
+				<guid>https://jony.ch/en/docs/crypto/rsa-x509/</guid>
 				<description>&lt;h1 id=&#34;rsa_x_509-raw-rsa&#34;&gt;RSA_X_509 (raw RSA)&lt;a class=&#34;anchor&#34; href=&#34;#rsa_x_509-raw-rsa&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;RSA_X_509&lt;/strong&gt; is &amp;ldquo;raw RSA&amp;rdquo; with no padding at all, also called textbook RSA. In PKCS#11 it is the &lt;code&gt;CKM_RSA_X_509&lt;/code&gt; mechanism; in OpenSSL it is &lt;code&gt;RSA_NO_PADDING&lt;/code&gt;. It is the operation underneath &lt;a href=&#34;../rsa-pkcs/&#34;&gt;RSA_PKCS&lt;/a&gt; and &lt;a href=&#34;../rsa-oaep/&#34;&gt;RSA-PKCS-OAEP&lt;/a&gt;: both of those schemes pad first and then do the modular exponentiation described here.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;h2 id=&#34;1-the-mathematics-of-rsa&#34;&gt;1. The mathematics of RSA&lt;a class=&#34;anchor&#34; href=&#34;#1-the-mathematics-of-rsa&#34;&gt;#&lt;/a&gt;&lt;/h2&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;Key generation:&lt;/strong&gt;&lt;/p&gt;&#xA;&lt;ol&gt;&#xA;&lt;li&gt;Choose two large primes &lt;code&gt;p&lt;/code&gt; and &lt;code&gt;q&lt;/code&gt; (1024 bits each for RSA-2048)&lt;/li&gt;&#xA;&lt;li&gt;The modulus &lt;code&gt;n = p · q&lt;/code&gt; is public&lt;/li&gt;&#xA;&lt;li&gt;&lt;code&gt;φ(n) = (p − 1)(q − 1)&lt;/code&gt;&lt;/li&gt;&#xA;&lt;li&gt;Choose the public exponent &lt;code&gt;e&lt;/code&gt;, usually &lt;code&gt;e = 65537&lt;/code&gt;, with &lt;code&gt;gcd(e, φ(n)) = 1&lt;/code&gt;&lt;/li&gt;&#xA;&lt;li&gt;The private exponent &lt;code&gt;d = e⁻¹ mod φ(n)&lt;/code&gt; is kept secret&lt;/li&gt;&#xA;&lt;/ol&gt;&#xA;&lt;p&gt;The public key is &lt;code&gt;(n, e)&lt;/code&gt; and the private key is &lt;code&gt;(n, d)&lt;/code&gt;.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>RSA_PKCS</title>
-				<link>http://localhost:1313/en/docs/crypto/rsa-pkcs/</link>
+				<link>https://jony.ch/en/docs/crypto/rsa-pkcs/</link>
 				<pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/rsa-pkcs/</guid>
+				<guid>https://jony.ch/en/docs/crypto/rsa-pkcs/</guid>
 				<description>&lt;h1 id=&#34;rsa_pkcs-pkcs1-v15&#34;&gt;RSA_PKCS (PKCS#1 v1.5)&lt;a class=&#34;anchor&#34; href=&#34;#rsa_pkcs-pkcs1-v15&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;RSA_PKCS&lt;/strong&gt; means PKCS#1 v1.5 padding; its formal name is RSAES-PKCS1-v1_5 (&lt;a href=&#34;https://www.rfc-editor.org/rfc/rfc8017#section-7.2&#34;&gt;RFC 8017 §7.2&lt;/a&gt;). In PKCS#11 it is the &lt;code&gt;CKM_RSA_PKCS&lt;/code&gt; mechanism; in OpenSSL it is &lt;code&gt;RSA_PKCS1_PADDING&lt;/code&gt;. It adds randomness and a fixed format on top of &lt;a href=&#34;../rsa-x509/&#34;&gt;raw RSA&lt;/a&gt;, and was the most common way to encrypt with RSA before TLS 1.3.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;h2 id=&#34;1-why-pad-at-all&#34;&gt;1. Why pad at all&lt;a class=&#34;anchor&#34; href=&#34;#1-why-pad-at-all&#34;&gt;#&lt;/a&gt;&lt;/h2&gt;&#xD;&#xA;&lt;p&gt;&lt;a href=&#34;../rsa-x509/&#34;&gt;Raw RSA&lt;/a&gt; is deterministic: the same plaintext always gives the same ciphertext, and a short plaintext can even be recovered by taking a root. The v1.5 idea is straightforward: &lt;strong&gt;fill the space in front of the plaintext with random bytes&lt;/strong&gt;, so the input is different every time and the integer m is large (the top byte is followed immediately by non-zero random data).&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>RSA-PKCS-OAEP</title>
-				<link>http://localhost:1313/en/docs/crypto/rsa-oaep/</link>
+				<link>https://jony.ch/en/docs/crypto/rsa-oaep/</link>
 				<pubDate>Fri, 27 Nov 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/rsa-oaep/</guid>
+				<guid>https://jony.ch/en/docs/crypto/rsa-oaep/</guid>
 				<description>&lt;h1 id=&#34;rsa-pkcs-oaep&#34;&gt;RSA-PKCS-OAEP&lt;a class=&#34;anchor&#34; href=&#34;#rsa-pkcs-oaep&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;OAEP&lt;/strong&gt; (Optimal Asymmetric Encryption Padding) was proposed by Bellare and Rogaway in 1994 and later adopted in PKCS#1 v2 (the current version is &lt;a href=&#34;https://www.rfc-editor.org/rfc/rfc8017#section-7.1&#34;&gt;RFC 8017&lt;/a&gt;). In PKCS#11 it is the &lt;code&gt;CKM_RSA_PKCS_OAEP&lt;/code&gt; mechanism; in OpenSSL it is &lt;code&gt;rsa_padding_mode:oaep&lt;/code&gt;.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;h2 id=&#34;1-why-rsa-needs-padding&#34;&gt;1. Why RSA needs padding&lt;a class=&#34;anchor&#34; href=&#34;#1-why-rsa-needs-padding&#34;&gt;#&lt;/a&gt;&lt;/h2&gt;&#xD;&#xA;&lt;p&gt;&amp;ldquo;Textbook RSA&amp;rdquo;, which computes &lt;code&gt;c = mᵉ mod n&lt;/code&gt; directly, has three fatal problems:&lt;/p&gt;&#xA;&lt;ul&gt;&#xA;&lt;li&gt;&lt;strong&gt;Deterministic&lt;/strong&gt;: the same plaintext always gives the same ciphertext. An attacker can encrypt a guessed plaintext and compare it with the intercepted ciphertext.&lt;/li&gt;&#xA;&lt;li&gt;&lt;strong&gt;Malleable&lt;/strong&gt;: multiply the ciphertext by &lt;code&gt;sᵉ&lt;/code&gt; and the decryption becomes &lt;code&gt;m·s&lt;/code&gt;. An attacker can change the plaintext in a meaningful way without knowing it.&lt;/li&gt;&#xA;&lt;li&gt;&lt;strong&gt;Small plaintext&lt;/strong&gt;: if &lt;code&gt;m&lt;/code&gt; is small and &lt;code&gt;e = 3&lt;/code&gt;, &lt;code&gt;mᵉ &amp;lt; n&lt;/code&gt; can happen, and a cube root recovers the plaintext.&lt;/li&gt;&#xA;&lt;/ul&gt;&#xA;&lt;p&gt;Before encrypting, OAEP applies a &lt;strong&gt;reversible encoding that includes randomness&lt;/strong&gt;: a random seed fixes the determinism, and redundant structure (lHash, PS, 01) lets the decrypting side detect any tampering.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>SHA1_RSA_PKCS</title>
-				<link>http://localhost:1313/en/docs/crypto/rsa-pkcs-sig/</link>
+				<link>https://jony.ch/en/docs/crypto/rsa-pkcs-sig/</link>
 				<pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/rsa-pkcs-sig/</guid>
+				<guid>https://jony.ch/en/docs/crypto/rsa-pkcs-sig/</guid>
 				<description>&lt;h1 id=&#34;sha1_rsa_pkcs-pkcs1-v15-signature&#34;&gt;SHA1_RSA_PKCS (PKCS#1 v1.5 signature)&lt;a class=&#34;anchor&#34; href=&#34;#sha1_rsa_pkcs-pkcs1-v15-signature&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;SHA1_RSA_PKCS&lt;/strong&gt; is a PKCS#1 v1.5 signature with SHA-1 as the hash. The formal name is RSASSA-PKCS1-v1_5 (&lt;a href=&#34;https://www.rfc-editor.org/rfc/rfc8017#section-8.2&#34;&gt;RFC 8017 §8.2&lt;/a&gt;), and the encoding method is EMSA-PKCS1-v1_5 (&lt;a href=&#34;https://www.rfc-editor.org/rfc/rfc8017#section-9.2&#34;&gt;§9.2&lt;/a&gt;). In PKCS#11 it is the &lt;code&gt;CKM_SHA1_RSA_PKCS&lt;/code&gt; mechanism (the mechanism computes SHA-1 and wraps the DigestInfo itself); if the caller prepares the DigestInfo and passes it in, the mechanism is &lt;code&gt;CKM_RSA_PKCS&lt;/code&gt;. The &lt;code&gt;sha1WithRSAEncryption&lt;/code&gt; and &lt;code&gt;sha256WithRSAEncryption&lt;/code&gt; you see in certificates are this kind of signature.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>SHA1_RSA_PKCS_PSS</title>
-				<link>http://localhost:1313/en/docs/crypto/rsa-pss/</link>
+				<link>https://jony.ch/en/docs/crypto/rsa-pss/</link>
 				<pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/rsa-pss/</guid>
+				<guid>https://jony.ch/en/docs/crypto/rsa-pss/</guid>
 				<description>&lt;h1 id=&#34;sha1_rsa_pkcs_pss-rsa-pss-signature&#34;&gt;SHA1_RSA_PKCS_PSS (RSA-PSS signature)&lt;a class=&#34;anchor&#34; href=&#34;#sha1_rsa_pkcs_pss-rsa-pss-signature&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;SHA1_RSA_PKCS_PSS&lt;/strong&gt; is an RSA-PSS signature using the SHA-1 hash. The formal name is RSASSA-PSS (&lt;a href=&#34;https://www.rfc-editor.org/rfc/rfc8017#section-8.1&#34;&gt;RFC 8017 §8.1&lt;/a&gt;), and the encoding method is EMSA-PSS (&lt;a href=&#34;https://www.rfc-editor.org/rfc/rfc8017#section-9.1&#34;&gt;§9.1&lt;/a&gt;). In PKCS#11 it is the &lt;code&gt;CKM_SHA1_RSA_PKCS_PSS&lt;/code&gt; mechanism (the mechanism computes SHA-1 of the message itself); if the caller computes the hash and passes it in, the mechanism is &lt;code&gt;CKM_RSA_PKCS_PSS&lt;/code&gt;. In OpenSSL it corresponds to &lt;code&gt;-sigopt rsa_padding_mode:pss&lt;/code&gt;.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;p&gt;&lt;a href=&#34;../rsa-x509/&#34;&gt;RSA_X_509&lt;/a&gt;, &lt;a href=&#34;../rsa-pkcs/&#34;&gt;RSA_PKCS&lt;/a&gt; and &lt;a href=&#34;../rsa-oaep/&#34;&gt;RSA-PKCS-OAEP&lt;/a&gt; are all about &lt;strong&gt;encryption&lt;/strong&gt;. PSS, like &lt;a href=&#34;../rsa-pkcs-sig/&#34;&gt;SHA1_RSA_PKCS&lt;/a&gt;, is a &lt;strong&gt;signature&lt;/strong&gt;, and runs in exactly the opposite direction. That&amp;rsquo;s the first thing to understand about it.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>MGF1</title>
-				<link>http://localhost:1313/en/docs/crypto/mgf1/</link>
+				<link>https://jony.ch/en/docs/crypto/mgf1/</link>
 				<pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/mgf1/</guid>
+				<guid>https://jony.ch/en/docs/crypto/mgf1/</guid>
 				<description>&lt;h1 id=&#34;mgf1-mask-generation-function&#34;&gt;MGF1 (Mask Generation Function)&lt;a class=&#34;anchor&#34; href=&#34;#mgf1-mask-generation-function&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;MGF1&lt;/strong&gt; is the mask generation function defined by PKCS#1; the specification is &lt;a href=&#34;https://www.rfc-editor.org/rfc/rfc8017#appendix-B.2.1&#34;&gt;RFC 8017 Appendix B.2.1&lt;/a&gt;. It is a core building block of &lt;a href=&#34;../rsa-oaep/&#34;&gt;RSA-PKCS-OAEP&lt;/a&gt; and &lt;a href=&#34;../rsa-pss/&#34;&gt;SHA1_RSA_PKCS_PSS&lt;/a&gt;: G and H in the OAEP diagram and the MGF box in PSS are all MGF1. In PKCS#11 it is selected with constants such as &lt;code&gt;CKG_MGF1_SHA1&lt;/code&gt; and &lt;code&gt;CKG_MGF1_SHA256&lt;/code&gt;; in OpenSSL it corresponds to the &lt;code&gt;rsa_mgf1_md&lt;/code&gt; parameter.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;h2 id=&#34;1-why-mgf1-is-needed&#34;&gt;1. Why MGF1 is needed&lt;a class=&#34;anchor&#34; href=&#34;#1-why-mgf1-is-needed&#34;&gt;#&lt;/a&gt;&lt;/h2&gt;&#xD;&#xA;&lt;p&gt;A hash function&amp;rsquo;s output has a fixed length (20 bytes for SHA-1, 32 bytes for SHA-256), but padding schemes need masks of many different lengths. OAEP with RSA-2048, for example, has to cover a 235-byte DB. MGF1 solves exactly this:&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>AES_ECB</title>
-				<link>http://localhost:1313/en/docs/crypto/aes-ecb/</link>
+				<link>https://jony.ch/en/docs/crypto/aes-ecb/</link>
 				<pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/aes-ecb/</guid>
+				<guid>https://jony.ch/en/docs/crypto/aes-ecb/</guid>
 				<description>&lt;h1 id=&#34;aes_ecb&#34;&gt;AES_ECB&lt;a class=&#34;anchor&#34; href=&#34;#aes_ecb&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;AES_ECB&lt;/strong&gt; is AES used in ECB (Electronic Codebook) mode. AES is specified in &lt;a href=&#34;https://csrc.nist.gov/pubs/fips/197/final&#34;&gt;FIPS 197&lt;/a&gt;, and ECB mode in &lt;a href=&#34;https://csrc.nist.gov/pubs/sp/800/38/a/final&#34;&gt;NIST SP 800-38A&lt;/a&gt;. In PKCS#11 it is the &lt;code&gt;CKM_AES_ECB&lt;/code&gt; mechanism (no padding; the input must be a multiple of 16 bytes); in OpenSSL it is &lt;code&gt;aes-128-ecb&lt;/code&gt; and friends.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;p&gt;The RSA pages so far are all &lt;strong&gt;asymmetric&lt;/strong&gt; algorithms: the public and private keys differ. AES is a &lt;strong&gt;symmetric&lt;/strong&gt; algorithm: encryption and decryption use &lt;strong&gt;the same key&lt;/strong&gt;. It is orders of magnitude faster than RSA and does the real work of encrypting bulk data.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>AES_CBC</title>
-				<link>http://localhost:1313/en/docs/crypto/aes-cbc/</link>
+				<link>https://jony.ch/en/docs/crypto/aes-cbc/</link>
 				<pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/aes-cbc/</guid>
+				<guid>https://jony.ch/en/docs/crypto/aes-cbc/</guid>
 				<description>&lt;h1 id=&#34;aes_cbc&#34;&gt;AES_CBC&lt;a class=&#34;anchor&#34; href=&#34;#aes_cbc&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;AES_CBC&lt;/strong&gt; is AES used in CBC (Cipher Block Chaining) mode, defined in &lt;a href=&#34;https://csrc.nist.gov/pubs/sp/800/38/a/final&#34;&gt;NIST SP 800-38A §6.2&lt;/a&gt;. PKCS#11 has two mechanisms: &lt;code&gt;CKM_AES_CBC&lt;/code&gt; (no padding; the input must be a multiple of 16 bytes) and &lt;code&gt;CKM_AES_CBC_PAD&lt;/code&gt; (PKCS#7 padding applied automatically). In OpenSSL it is &lt;code&gt;aes-128-cbc&lt;/code&gt; and friends (PKCS#7 padding by default).&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;p&gt;The problem with &lt;a href=&#34;../aes-ecb/&#34;&gt;AES_ECB&lt;/a&gt; is that blocks are completely independent, so identical plaintext blocks give identical ciphertext blocks. CBC&amp;rsquo;s fix is direct: &lt;strong&gt;before encrypting each block, XOR it with the previous ciphertext block&lt;/strong&gt;, chaining all the blocks together.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>AES_CFB</title>
-				<link>http://localhost:1313/en/docs/crypto/aes-cfb/</link>
+				<link>https://jony.ch/en/docs/crypto/aes-cfb/</link>
 				<pubDate>Tue, 01 Dec 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/aes-cfb/</guid>
+				<guid>https://jony.ch/en/docs/crypto/aes-cfb/</guid>
 				<description>&lt;h1 id=&#34;aes_cfb&#34;&gt;AES_CFB&lt;a class=&#34;anchor&#34; href=&#34;#aes_cfb&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;AES_CFB&lt;/strong&gt; is AES used in CFB (Cipher Feedback) mode, defined in &lt;a href=&#34;https://csrc.nist.gov/pubs/sp/800/38/a/final&#34;&gt;NIST SP 800-38A §6.3&lt;/a&gt;. PKCS#11 has four mechanisms by segment size — &lt;code&gt;CKM_AES_CFB128&lt;/code&gt;, &lt;code&gt;CKM_AES_CFB64&lt;/code&gt;, &lt;code&gt;CKM_AES_CFB8&lt;/code&gt; and &lt;code&gt;CKM_AES_CFB1&lt;/code&gt; — all taking a 16-byte IV as the parameter; in OpenSSL they are &lt;code&gt;aes-128-cfb&lt;/code&gt; (i.e. CFB-128), &lt;code&gt;aes-128-cfb8&lt;/code&gt; and &lt;code&gt;aes-128-cfb1&lt;/code&gt;.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;p&gt;CFB sits between &lt;a href=&#34;../aes-cbc/&#34;&gt;CBC&lt;/a&gt; and &lt;a href=&#34;../aes-ctr/&#34;&gt;CTR&lt;/a&gt;: as in CTR, AES only generates the keystream and the plaintext only takes part in an XOR; as in CBC, the input of the next segment depends on the previous segment&amp;rsquo;s &lt;strong&gt;ciphertext&lt;/strong&gt;, so the blocks form a chain.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>AES_OFB</title>
-				<link>http://localhost:1313/en/docs/crypto/aes-ofb/</link>
+				<link>https://jony.ch/en/docs/crypto/aes-ofb/</link>
 				<pubDate>Tue, 01 Dec 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/aes-ofb/</guid>
+				<guid>https://jony.ch/en/docs/crypto/aes-ofb/</guid>
 				<description>&lt;h1 id=&#34;aes_ofb&#34;&gt;AES_OFB&lt;a class=&#34;anchor&#34; href=&#34;#aes_ofb&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;AES_OFB&lt;/strong&gt; is AES used in OFB (Output Feedback) mode, defined in &lt;a href=&#34;https://csrc.nist.gov/pubs/sp/800/38/a/final&#34;&gt;NIST SP 800-38A §6.4&lt;/a&gt;. In PKCS#11 it is the &lt;code&gt;CKM_AES_OFB&lt;/code&gt; mechanism, with a 16-byte IV as the parameter; in OpenSSL it is &lt;code&gt;aes-128-ofb&lt;/code&gt; and friends.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;p&gt;&lt;a href=&#34;../aes-cfb/&#34;&gt;CFB&lt;/a&gt; feeds the &lt;strong&gt;ciphertext&lt;/strong&gt; back into AES, and &lt;a href=&#34;../aes-ctr/&#34;&gt;CTR&lt;/a&gt; encrypts a &lt;strong&gt;counter&lt;/strong&gt;. OFB feeds back AES&amp;rsquo;s own &lt;strong&gt;output&lt;/strong&gt;: starting from the IV, it repeatedly encrypts the previous result to get a keystream. That keystream has nothing to do with the plaintext or the ciphertext.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>AES_CTR</title>
-				<link>http://localhost:1313/en/docs/crypto/aes-ctr/</link>
+				<link>https://jony.ch/en/docs/crypto/aes-ctr/</link>
 				<pubDate>Tue, 01 Dec 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/aes-ctr/</guid>
+				<guid>https://jony.ch/en/docs/crypto/aes-ctr/</guid>
 				<description>&lt;h1 id=&#34;aes_ctr&#34;&gt;AES_CTR&lt;a class=&#34;anchor&#34; href=&#34;#aes_ctr&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;AES_CTR&lt;/strong&gt; is AES used in CTR (Counter) mode, defined in &lt;a href=&#34;https://csrc.nist.gov/pubs/sp/800/38/a/final&#34;&gt;NIST SP 800-38A §6.5&lt;/a&gt;. In PKCS#11 it is the &lt;code&gt;CKM_AES_CTR&lt;/code&gt; mechanism, whose &lt;code&gt;CK_AES_CTR_PARAMS&lt;/code&gt; parameter holds the 16-byte initial counter block &lt;code&gt;cb&lt;/code&gt; and the number of counter bits &lt;code&gt;ulCounterBits&lt;/code&gt;; in OpenSSL it is &lt;code&gt;aes-128-ctr&lt;/code&gt; and friends.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;p&gt;&lt;a href=&#34;../aes-ecb/&#34;&gt;AES_ECB&lt;/a&gt; and &lt;a href=&#34;../aes-cbc/&#34;&gt;AES_CBC&lt;/a&gt; both feed the &lt;strong&gt;plaintext&lt;/strong&gt; into AES. CTR takes a different approach: AES never touches the plaintext. It only encrypts a sequence of increasing counters to produce a &lt;strong&gt;keystream&lt;/strong&gt;, which is then XORed with the plaintext. This turns the block cipher into a stream cipher.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>AES_GCM</title>
-				<link>http://localhost:1313/en/docs/crypto/aes-gcm/</link>
+				<link>https://jony.ch/en/docs/crypto/aes-gcm/</link>
 				<pubDate>Mon, 30 Nov 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/aes-gcm/</guid>
+				<guid>https://jony.ch/en/docs/crypto/aes-gcm/</guid>
 				<description>&lt;h1 id=&#34;aes_gcm&#34;&gt;AES_GCM&lt;a class=&#34;anchor&#34; href=&#34;#aes_gcm&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;AES_GCM&lt;/strong&gt; is AES used in GCM (Galois/Counter Mode), defined in &lt;a href=&#34;https://csrc.nist.gov/pubs/sp/800/38/d/final&#34;&gt;NIST SP 800-38D&lt;/a&gt;. In PKCS#11 it is the &lt;code&gt;CKM_AES_GCM&lt;/code&gt; mechanism, whose &lt;code&gt;CK_GCM_PARAMS&lt;/code&gt; parameter holds the IV, the AAD and the tag length; in OpenSSL it is &lt;code&gt;aes-128-gcm&lt;/code&gt; and friends. It is the workhorse algorithm of TLS 1.3, IPsec, SSH and WPA3.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;p&gt;&lt;a href=&#34;../aes-ecb/&#34;&gt;AES_ECB&lt;/a&gt; exposes identical plaintext blocks, and &lt;a href=&#34;../aes-cbc/&#34;&gt;AES_CBC&lt;/a&gt; solves that, but both &lt;strong&gt;only provide confidentiality and can&amp;rsquo;t detect tampering&lt;/strong&gt;. GCM is an &lt;strong&gt;authenticated encryption&lt;/strong&gt; mode (AEAD, Authenticated Encryption with Associated Data): one operation does both encryption and authentication.&lt;/p&gt;</description>
 			</item>
 			<item>
 				<title>DES3_ECB</title>
-				<link>http://localhost:1313/en/docs/crypto/des3-ecb/</link>
+				<link>https://jony.ch/en/docs/crypto/des3-ecb/</link>
 				<pubDate>Tue, 01 Dec 2026 00:00:00 +0000</pubDate>
-				<guid>http://localhost:1313/en/docs/crypto/des3-ecb/</guid>
+				<guid>https://jony.ch/en/docs/crypto/des3-ecb/</guid>
 				<description>&lt;h1 id=&#34;des3_ecb&#34;&gt;DES3_ECB&lt;a class=&#34;anchor&#34; href=&#34;#des3_ecb&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;&lt;strong&gt;DES3_ECB&lt;/strong&gt; is 3DES (Triple DES, standard name TDEA) used in ECB mode, defined in &lt;a href=&#34;https://csrc.nist.gov/pubs/sp/800/67/r2/final&#34;&gt;NIST SP 800-67&lt;/a&gt;; DES itself is defined in FIPS 46-3. In PKCS#11 it is the &lt;code&gt;CKM_DES3_ECB&lt;/code&gt; mechanism, with key type &lt;code&gt;CKK_DES3&lt;/code&gt; (24 bytes) or &lt;code&gt;CKK_DES2&lt;/code&gt; (16 bytes); the mechanism itself does no padding. In OpenSSL it is &lt;code&gt;des-ede3-ecb&lt;/code&gt; (three-key) and &lt;code&gt;des-ede-ecb&lt;/code&gt; (two-key).&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;p&gt;DES, the Data Encryption Standard published in 1977, dominated for over twenty years before AES arrived, and it is still widespread in payments (PIN encryption, EMV cards), older HSMs and legacy systems. Its 56-bit key has long been brute-forceable; 3DES extends its life by &amp;ldquo;doing DES three times&amp;rdquo;.&lt;/p&gt;</description>
 			</item>
 	</channel>

@@ -105,10 +105,8 @@ Things to try:
 - "IV changed": in step 9, "pay 100 to alice" becomes "pay 900 to alice", only 1 byte different
 - "Example → NIST SP 800-38A": the ciphertext should start with `7649abac8119b246…`
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/aes-cbc-lab.html" title="AES_CBC lab" loading="lazy"></iframe>
-<p><a href="/crypto/aes-cbc-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/aes-cbc-lab.html" title="AES_CBC lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/aes-cbc-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {

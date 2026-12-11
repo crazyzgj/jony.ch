@@ -87,10 +87,8 @@ Things to try:
 - "Attacker multiplies the ciphertext by 2ᵉ": the receiver decrypts exactly 2·m, with no error at all
 - "1 bit of the ciphertext changed": the output becomes 256 bytes of garbage, again with no error
 
-The lab's interface is currently in Chinese.
-
-<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/x509-lab.html" title="RSA_X_509 lab" loading="lazy"></iframe>
-<p><a href="/crypto/x509-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/x509-lab.html" title="RSA_X_509 lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/x509-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
 
 <script>
   window.addEventListener('message', function (e) {
