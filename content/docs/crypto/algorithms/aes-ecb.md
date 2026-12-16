@@ -1,5 +1,6 @@
 ---
 title: "AES_ECB"
+aliases: ["/docs/crypto/aes-ecb/"]
 weight: 10
 date: 2026-11-30
 description: "AES 分组密码的内部结构(状态矩阵、SubBytes、ShiftRows、MixColumns、AddRoundKey、密钥扩展)与 ECB 模式:每块独立加密、PKCS#7 填充,以及相同明文块暴露的问题,附交互实验台。"
@@ -132,11 +133,11 @@ ECB 是**确定性**的,而且块与块独立,所以:**相同的明文块,永远
 | 模式 | 相同明文块 → 相同密文块 | 需要 IV / nonce | 可并行加密 | 完整性保护 | PKCS#11 机制 |
 |---|---|---|---|---|---|
 | **ECB** | **是** | 否 | 是 | 否 | `CKM_AES_ECB` |
-| [CBC](../aes-cbc/) | 否 | 随机 IV | 否 | 否 | `CKM_AES_CBC`、`CKM_AES_CBC_PAD` |
-| [CFB](../aes-cfb/) | 否 | 随机 IV | 否 | 否 | `CKM_AES_CFB128`、`CKM_AES_CFB8` |
-| [OFB](../aes-ofb/) | 否 | 唯一 IV | 否 | 否 | `CKM_AES_OFB` |
-| [CTR](../aes-ctr/) | 否 | 唯一 nonce | 是 | 否 | `CKM_AES_CTR` |
-| [GCM](../aes-gcm/) | 否 | 唯一 nonce | 是 | **是** | `CKM_AES_GCM` |
+| [CBC](../../algorithms/aes-cbc/) | 否 | 随机 IV | 否 | 否 | `CKM_AES_CBC`、`CKM_AES_CBC_PAD` |
+| [CFB](../../algorithms/aes-cfb/) | 否 | 随机 IV | 否 | 否 | `CKM_AES_CFB128`、`CKM_AES_CFB8` |
+| [OFB](../../algorithms/aes-ofb/) | 否 | 唯一 IV | 否 | 否 | `CKM_AES_OFB` |
+| [CTR](../../algorithms/aes-ctr/) | 否 | 唯一 nonce | 是 | 否 | `CKM_AES_CTR` |
+| [GCM](../../algorithms/aes-gcm/) | 否 | 唯一 nonce | 是 | **是** | `CKM_AES_GCM` |
 
 新系统加密数据时,首选带认证的模式(GCM 或 ChaCha20-Poly1305)。
 

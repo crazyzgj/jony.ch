@@ -1,5 +1,6 @@
 ---
 title: "AES_CBC"
+aliases: ["/docs/crypto/aes-cbc/"]
 weight: 11
 date: 2026-11-30
 description: "AES in CBC mode: the IV and chaining of ciphertext blocks, serial encryption and parallel decryption, PKCS#7 padding (CKM_AES_CBC_PAD), and bit-flipping, IV tampering and padding oracle attacks. With an interactive lab."

@@ -1,5 +1,6 @@
 ---
 title: "AES_ECB"
+aliases: ["/docs/crypto/aes-ecb/"]
 weight: 10
 date: 2026-11-30
 description: "The internal structure of the AES block cipher (state matrix, SubBytes, ShiftRows, MixColumns, AddRoundKey, key expansion) and ECB mode: each block encrypted independently, PKCS#7 padding, and how identical plaintext blocks leak. With an interactive lab."
@@ -132,11 +133,11 @@ Things to try:
 | Mode | Same plaintext block → same ciphertext block | Needs IV / nonce | Parallel encryption | Integrity protection | PKCS#11 mechanism |
 |---|---|---|---|---|---|
 | **ECB** | **Yes** | No | Yes | No | `CKM_AES_ECB` |
-| [CBC](../aes-cbc/) | No | Random IV | No | No | `CKM_AES_CBC`, `CKM_AES_CBC_PAD` |
-| [CFB](../aes-cfb/) | No | Random IV | No | No | `CKM_AES_CFB128`, `CKM_AES_CFB8` |
-| [OFB](../aes-ofb/) | No | Unique IV | No | No | `CKM_AES_OFB` |
-| [CTR](../aes-ctr/) | No | Unique nonce | Yes | No | `CKM_AES_CTR` |
-| [GCM](../aes-gcm/) | No | Unique nonce | Yes | **Yes** | `CKM_AES_GCM` |
+| [CBC](../../algorithms/aes-cbc/) | No | Random IV | No | No | `CKM_AES_CBC`, `CKM_AES_CBC_PAD` |
+| [CFB](../../algorithms/aes-cfb/) | No | Random IV | No | No | `CKM_AES_CFB128`, `CKM_AES_CFB8` |
+| [OFB](../../algorithms/aes-ofb/) | No | Unique IV | No | No | `CKM_AES_OFB` |
+| [CTR](../../algorithms/aes-ctr/) | No | Unique nonce | Yes | No | `CKM_AES_CTR` |
+| [GCM](../../algorithms/aes-gcm/) | No | Unique nonce | Yes | **Yes** | `CKM_AES_GCM` |
 
 For encrypting data in new systems, prefer an authenticated mode (GCM or ChaCha20-Poly1305).
 

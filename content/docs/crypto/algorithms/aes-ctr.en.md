@@ -1,5 +1,6 @@
 ---
 title: "AES_CTR"
+aliases: ["/docs/crypto/aes-ctr/"]
 weight: 14
 date: 2026-12-01
 description: "AES in CTR (counter) mode: turning a block cipher into a stream cipher with no padding, parallel encryption and decryption, and random access; counter-block layouts and widths, what counter reuse and wrap-around cause, and why CTR can't detect tampering. With an interactive lab."

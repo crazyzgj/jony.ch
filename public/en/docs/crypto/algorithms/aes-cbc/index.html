@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AES in CBC mode: the IV and chaining of ciphertext blocks, serial encryption and parallel decryption, PKCS#7 padding (CKM_AES_CBC_PAD), and bit-flipping, IV tampering and padding oracle attacks. With an interactive lab.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/en/docs/crypto/algorithms/aes-cbc/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="AES_CBC">
+	<meta property="og:description" content="AES in CBC mode: the IV and chaining of ciphertext blocks, serial encryption and parallel decryption, PKCS#7 padding (CKM_AES_CBC_PAD), and bit-flipping, IV tampering and padding oracle attacks. With an interactive lab.">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-11-30T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-11-30T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="AES_CBC">
+	<meta itemprop="description" content="AES in CBC mode: the IV and chaining of ciphertext blocks, serial encryption and parallel decryption, PKCS#7 padding (CKM_AES_CBC_PAD), and bit-flipping, IV tampering and padding oracle attacks. With an interactive lab.">
+	<meta itemprop="datePublished" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="wordCount" content="977">
+
+<title>AES_CBC • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/en/docs/crypto/algorithms/aes-cbc/">
+  <link rel="alternate" hreflang="zh" href="https://jony.ch/docs/crypto/algorithms/aes-cbc/" title="AES_CBC">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.f28a5900727daf229b1f0f5ca2915f16622250648e6913fcb967abe045e2c469.js" integrity="sha256-8opZAHJ9ryKbHw9copFfFmIiUGSOaRP8uWer4EXixGk=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/en"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+  
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        English
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/docs/crypto/algorithms/aes-cbc/" class="flex flex-auto" data-lang="zh" hreflang="zh-CN">
+          中文
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/" class="">
+      Cryptography</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/" class="">
+      Fundamentals</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/math/" class="">
+      Mathematical foundations</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/" class="">
+      Algorithms</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cbc/" class="active">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>AES_CBC</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-how-it-works">1. How it works</a></li>
+    <li><a href="#2-iv-requirements">2. IV requirements</a></li>
+    <li><a href="#3-padding">3. Padding</a></li>
+    <li><a href="#4-cbcs-weakness-confidentiality-without-integrity">4. CBC&rsquo;s weakness: confidentiality without integrity</a></li>
+    <li><a href="#5-interactive-lab">5. Interactive lab</a></li>
+    <li><a href="#6-compared-with-ecb">6. Compared with ECB</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="aes_cbc">AES_CBC<a class="anchor" href="#aes_cbc">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>AES_CBC</strong> is AES used in CBC (Cipher Block Chaining) mode, defined in <a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A §6.2</a>. PKCS#11 has two mechanisms: <code>CKM_AES_CBC</code> (no padding; the input must be a multiple of 16 bytes) and <code>CKM_AES_CBC_PAD</code> (PKCS#7 padding applied automatically). In OpenSSL it is <code>aes-128-cbc</code> and friends (PKCS#7 padding by default).</p>
+</blockquote><p>The problem with <a href="../aes-ecb/">AES_ECB</a> is that blocks are completely independent, so identical plaintext blocks give identical ciphertext blocks. CBC&rsquo;s fix is direct: <strong>before encrypting each block, XOR it with the previous ciphertext block</strong>, chaining all the blocks together.</p>
+<h2 id="1-how-it-works">1. How it works<a class="anchor" href="#1-how-it-works">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:600px;height:auto" viewBox="0 0 600 220" role="img" aria-label="CBC encryption: each plaintext block is XORed with the previous ciphertext block before encryption" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="130" y="10" width="90" height="30" rx="3" fill="#b9e5c6"/><rect x="300" y="10" width="90" height="30" rx="3" fill="#b9e5c6"/><rect x="470" y="10" width="90" height="30" rx="3" fill="#b9e5c6"/>
+    <rect x="130" y="110" width="90" height="34" rx="17" fill="#e1e8ea"/><rect x="300" y="110" width="90" height="34" rx="17" fill="#e1e8ea"/><rect x="470" y="110" width="90" height="34" rx="17" fill="#e1e8ea"/>
+    <rect x="130" y="180" width="90" height="30" rx="3" fill="#10201f"/><rect x="300" y="180" width="90" height="30" rx="3" fill="#10201f"/><rect x="470" y="180" width="90" height="30" rx="3" fill="#10201f"/>
+    <rect x="20" y="55" width="60" height="30" rx="3" fill="#f5d17f"/>
+  </g>
+  <g font-size="13" text-anchor="middle">
+    <g fill="#10201f"><text x="175" y="30">P₀</text><text x="345" y="30">P₁</text><text x="515" y="30">P₂</text><text x="50" y="75">IV</text>
+    <text x="175" y="132">AES_K</text><text x="345" y="132">AES_K</text><text x="515" y="132">AES_K</text></g>
+    <g fill="#edf1f2"><text x="175" y="200">C₀</text><text x="345" y="200">C₁</text><text x="515" y="200">C₂</text></g>
+  </g>
+  <g stroke="#4a5b5c" stroke-width="1.4" fill="none">
+    <path d="M175 40V58" marker-end="url(#ca)"/><path d="M345 40V58" marker-end="url(#ca)"/><path d="M515 40V58" marker-end="url(#ca)"/>
+    <path d="M175 82V108" marker-end="url(#ca)"/><path d="M345 82V108" marker-end="url(#ca)"/><path d="M515 82V108" marker-end="url(#ca)"/>
+    <path d="M175 144V178" marker-end="url(#ca)"/><path d="M345 144V178" marker-end="url(#ca)"/><path d="M515 144V178" marker-end="url(#ca)"/>
+    <path d="M80 70H161" marker-end="url(#ca)"/>
+    <path d="M220 195H255V70H331" marker-end="url(#ca)"/><path d="M390 195H425V70H501" marker-end="url(#ca)"/>
+  </g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="175" cy="70" r="11"/><circle cx="345" cy="70" r="11"/><circle cx="515" cy="70" r="11"/></g>
+  <path d="M164 70h22M175 59v22M334 70h22M345 59v22M504 70h22M515 59v22" stroke="#b3261e"/>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">CBC encryption: each plaintext block is first XORed with the previous ciphertext block (the IV for the first block), then encrypted with AES</figcaption>
+</figure>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Encrypt: C₋₁ = IV
+</span></span><span style="display:flex;"><span>         Cᵢ = AES_K(Pᵢ ⊕ Cᵢ₋₁)
+</span></span><span style="display:flex;"><span>Decrypt: Pᵢ = AES⁻¹_K(Cᵢ) ⊕ Cᵢ₋₁
+</span></span><span style="display:flex;"><span>Send:    IV ‖ C₀ ‖ C₁ ‖ …</span></span></code></pre></div><ul>
+<li>Every ciphertext block depends on <strong>all</strong> the plaintext blocks before it, so identical plaintext blocks no longer give identical ciphertext blocks.</li>
+<li><strong>Encryption is serial only</strong> (Cᵢ has to wait for Cᵢ₋₁), while <strong>decryption can run in parallel</strong> (each block depends only on two adjacent ciphertext blocks).</li>
+<li>A single corrupted ciphertext block affects only two decrypted blocks (that block becomes garbage, and the matching bits of the next block flip); the damage doesn&rsquo;t keep propagating.</li>
+</ul>
+<h2 id="2-iv-requirements">2. IV requirements<a class="anchor" href="#2-iv-requirements">#</a></h2>
+<p>The IV (initialisation vector) is 16 bytes and acts as &ldquo;ciphertext block −1&rdquo; in the XOR of the first block.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Requirement</th>
+					<th>Why</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Doesn&rsquo;t need to be secret</td>
+					<td>Usually sent in front of the ciphertext</td>
+			</tr>
+			<tr>
+					<td><strong>Must be unpredictable</strong></td>
+					<td>Use a fresh random value for every encryption. CBC itself is deterministic: the same key, IV and plaintext give exactly the same ciphertext</td>
+			</tr>
+			<tr>
+					<td>Must not be known to the attacker in advance</td>
+					<td>The 2011 BEAST attack exploited TLS 1.0 using the last ciphertext block of the previous record as the IV of the next record, making the IV predictable</td>
+			</tr>
+	</tbody>
+</table>
+<p>If an IV is reused, two messages with the same beginning have the same beginning of ciphertext, and an attacker can see their common prefix.</p>
+<h2 id="3-padding">3. Padding<a class="anchor" href="#3-padding">#</a></h2>
+<p>Like ECB, CBC can only process multiples of 16 bytes, so it needs padding:</p>
+<ul>
+<li><code>CKM_AES_CBC</code>: no padding; the caller ensures the length;</li>
+<li><code>CKM_AES_CBC_PAD</code>: automatic <strong>PKCS#7</strong> padding, appending <code>n = 16 − (len mod 16)</code> bytes with value <code>n</code>, and a whole block when the length is already a multiple of 16.</li>
+</ul>
+<p>When removing the padding, the decryptor checks that the last <code>n</code> bytes all equal <code>n</code>. That check is what makes the <strong>padding oracle attack</strong> below possible.</p>
+<h2 id="4-cbcs-weakness-confidentiality-without-integrity">4. CBC&rsquo;s weakness: confidentiality without integrity<a class="anchor" href="#4-cbcs-weakness-confidentiality-without-integrity">#</a></h2>
+<p>CBC only stops others from <strong>reading</strong> the data, not from <strong>changing</strong> it. Without the key, an attacker can do the following:</p>
+<p><strong>IV tampering.</strong> P₀ = AES⁻¹_K(C₀) ⊕ IV, and the IV only takes part in an XOR. XOR one byte of the IV with Δ and the same byte of P₀ is XORed with Δ, with everything else unchanged. In the lab, XORing byte 4 of the IV with <code>08</code> (&lsquo;1&rsquo; ⊕ &lsquo;9&rsquo;) turns &ldquo;pay <strong>1</strong>00 to alice&rdquo; into &ldquo;pay <strong>9</strong>00 to alice&rdquo;.</p>
+<p><strong>Bit-flipping attack.</strong> Flip one bit of ciphertext block Cᵢ: Pᵢ becomes garbage, and <strong>the same bit</strong> of Pᵢ₊₁ flips exactly. By sacrificing one block, the attacker can precisely rewrite the next one.</p>
+<p><strong>Padding oracle attack (Vaudenay 2002).</strong> If the decryptor reacts differently to &ldquo;bad padding&rdquo; and &ldquo;other errors&rdquo; (different error codes or different response times), an attacker can:</p>
+<ol>
+<li>Modify the last byte of Cᵢ₋₁, submit <code>Cᵢ₋₁′ ‖ Cᵢ</code> and watch whether it reports &ldquo;bad padding&rdquo;;</li>
+<li>Within at most 256 tries, find the value that makes the decryption end in <code>01</code>, which gives away the last byte of Pᵢ;</li>
+<li>Repeat byte by byte to <strong>decrypt the whole plaintext without the key</strong>, at about 128 queries per byte on average.</li>
+</ol>
+<p>This attack has affected many systems, including ASP.NET, JavaServer Faces and TLS (POODLE 2014, Lucky 13 2013).</p>
+<p><strong>Defences:</strong></p>
+<ul>
+<li>Compute a MAC after encrypting (Encrypt-then-MAC), verify the MAC before decrypting, and reject immediately on failure, without ever decrypting or checking the padding;</li>
+<li>Better still, use an <strong>authenticated encryption mode</strong> directly, such as <a href="../aes-gcm/">AES-GCM</a> or ChaCha20-Poly1305. TLS 1.3 has removed CBC entirely.</li>
+</ul>
+<h2 id="5-interactive-lab">5. Interactive lab<a class="anchor" href="#5-interactive-lab">#</a></h2>
+<p>The lab below breaks CBC into 10 steps: the first 7 are encryption (split into blocks, IV, ⊕ IV, AES, chaining, the remaining blocks, comparison with ECB) and the last 3 are decryption. In the 256-byte data block on the right, <strong>each row is one AES block</strong>. For the AES round transforms themselves, see <a href="../aes-ecb/">AES_ECB</a>.</p>
+<p>Things to try:</p>
+<ul>
+<li>Step 7: the default plaintext has 3 identical &ldquo;YELLOW SUBMARINE&rdquo; blocks; the ECB ciphertext repeats, the CBC ciphertext blocks are all different</li>
+<li>&ldquo;Random&rdquo; IV: the same plaintext gives a completely different ciphertext</li>
+<li>&ldquo;1 bit of C₀ flipped&rdquo;: in step 10, P₀ is all garbage while only byte 4 of P₁ changes (&ldquo;YELLOW&rdquo; → &ldquo;YELLNW&rdquo;), and no error is raised</li>
+<li>&ldquo;IV changed&rdquo;: in step 9, &ldquo;pay 100 to alice&rdquo; becomes &ldquo;pay 900 to alice&rdquo;, only 1 byte different</li>
+<li>&ldquo;Example → NIST SP 800-38A&rdquo;: the ciphertext should start with <code>7649abac8119b246…</code></li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/aes-cbc-lab.html" title="AES_CBC lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/aes-cbc-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="6-compared-with-ecb">6. Compared with ECB<a class="anchor" href="#6-compared-with-ecb">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>ECB</th>
+					<th>CBC</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Same plaintext block → same ciphertext block</td>
+					<td>Yes</td>
+					<td>No</td>
+			</tr>
+			<tr>
+					<td>IV</td>
+					<td>Not needed</td>
+					<td>16 bytes, must be unpredictable</td>
+			</tr>
+			<tr>
+					<td>Parallel encryption</td>
+					<td>Yes</td>
+					<td>No</td>
+			</tr>
+			<tr>
+					<td>Parallel decryption</td>
+					<td>Yes</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>Effect of one bad ciphertext block</td>
+					<td>That block only</td>
+					<td>That block garbled + matching bits of the next block flipped</td>
+			</tr>
+			<tr>
+					<td>Integrity protection</td>
+					<td>None</td>
+					<td>None (add a MAC)</td>
+			</tr>
+			<tr>
+					<td>Typical attacks</td>
+					<td>Cut-and-splice, pattern leakage</td>
+					<td>Bit flipping, padding oracle</td>
+			</tr>
+			<tr>
+					<td>PKCS#11</td>
+					<td><code>CKM_AES_ECB</code></td>
+					<td><code>CKM_AES_CBC</code>, <code>CKM_AES_CBC_PAD</code></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="references">References<a class="anchor" href="#references">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/a/final">NIST SP 800-38A — Recommendation for Block Cipher Modes of Operation</a>, §6.2 and Appendix F.2 (CBC test vectors)</li>
+<li>S. Vaudenay. <em>Security Flaws Induced by CBC Padding</em>. EUROCRYPT 2002</li>
+<li>B. Möller, T. Duong, K. Kotowicz. <em>This POODLE Bites: Exploiting the SSL 3.0 Fallback</em> (2014)</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc5652#section-6.3">RFC 5652 §6.3 — PKCS#7 / CMS padding</a></li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/en/docs/crypto/algorithms/aes-ecb/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_ECB</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/en/docs/crypto/algorithms/aes-cfb/" class="flex align-center">
+        <span>AES_CFB</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-how-it-works">1. How it works</a></li>
+    <li><a href="#2-iv-requirements">2. IV requirements</a></li>
+    <li><a href="#3-padding">3. Padding</a></li>
+    <li><a href="#4-cbcs-weakness-confidentiality-without-integrity">4. CBC&rsquo;s weakness: confidentiality without integrity</a></li>
+    <li><a href="#5-interactive-lab">5. Interactive lab</a></li>
+    <li><a href="#6-compared-with-ecb">6. Compared with ECB</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

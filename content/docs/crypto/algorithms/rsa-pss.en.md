@@ -1,5 +1,6 @@
 ---
 title: "SHA1_RSA_PKCS_PSS"
+aliases: ["/docs/crypto/rsa-pss/"]
 weight: 5
 date: 2026-11-30
 description: "RSA-PSS probabilistic signatures: signing with the private key and verifying with the public key, EMSA-PSS encoding (mHash, salt, M′, MGF1 mask, the bc trailer byte), the verification steps and SHA-1 security notes. With an interactive lab."

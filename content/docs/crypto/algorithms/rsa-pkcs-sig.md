@@ -1,5 +1,6 @@
 ---
 title: "SHA1_RSA_PKCS"
+aliases: ["/docs/crypto/rsa-pkcs-sig/"]
 weight: 4
 date: 2026-11-30
 description: "PKCS#1 v1.5 签名:SHA-1 → DigestInfo → 00 01 FF…FF 00 填充 → 私钥签名;验证时重新编码并逐字节比较,以及宽松解析导致的签名伪造,附交互实验台。"

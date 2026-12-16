@@ -1,5 +1,6 @@
 ---
 title: "AES_CBC"
+aliases: ["/docs/crypto/aes-cbc/"]
 weight: 11
 date: 2026-11-30
 description: "AES 的 CBC 模式:IV 与密文块链接、加密串行解密并行、PKCS#7 填充(CKM_AES_CBC_PAD),以及位翻转攻击、IV 篡改和填充预言机攻击,附交互实验台。"

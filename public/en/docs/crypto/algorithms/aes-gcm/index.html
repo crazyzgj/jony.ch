@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AES-GCM authenticated encryption: counter-mode encryption &#43; GHASH authentication, AAD, the tag and verify-before-decrypt; and why reusing an IV is a fatal mistake. With an interactive lab.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/en/docs/crypto/algorithms/aes-gcm/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="AES_GCM">
+	<meta property="og:description" content="AES-GCM authenticated encryption: counter-mode encryption &#43; GHASH authentication, AAD, the tag and verify-before-decrypt; and why reusing an IV is a fatal mistake. With an interactive lab.">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-11-30T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-11-30T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="AES_GCM">
+	<meta itemprop="description" content="AES-GCM authenticated encryption: counter-mode encryption &#43; GHASH authentication, AAD, the tag and verify-before-decrypt; and why reusing an IV is a fatal mistake. With an interactive lab.">
+	<meta itemprop="datePublished" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="wordCount" content="1089">
+
+<title>AES_GCM • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/en/docs/crypto/algorithms/aes-gcm/">
+  <link rel="alternate" hreflang="zh" href="https://jony.ch/docs/crypto/algorithms/aes-gcm/" title="AES_GCM">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.f28a5900727daf229b1f0f5ca2915f16622250648e6913fcb967abe045e2c469.js" integrity="sha256-8opZAHJ9ryKbHw9copFfFmIiUGSOaRP8uWer4EXixGk=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/en"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+  
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        English
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/docs/crypto/algorithms/aes-gcm/" class="flex flex-auto" data-lang="zh" hreflang="zh-CN">
+          中文
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/" class="">
+      Cryptography</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/" class="">
+      Fundamentals</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/math/" class="">
+      Mathematical foundations</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/" class="">
+      Algorithms</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-gcm/" class="active">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>AES_GCM</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-structure-ctr-encryption--ghash-authentication">1. Structure: CTR encryption + GHASH authentication</a></li>
+    <li><a href="#2-aad-authenticated-but-not-encrypted">2. AAD: authenticated but not encrypted</a></li>
+    <li><a href="#3-decryption-verify-first-then-decrypt">3. Decryption: verify first, then decrypt</a></li>
+    <li><a href="#4-iv-requirements-never-repeat">4. IV requirements: never repeat</a></li>
+    <li><a href="#5-parameters-and-limits">5. Parameters and limits</a></li>
+    <li><a href="#6-interactive-lab">6. Interactive lab</a></li>
+    <li><a href="#7-three-modes-compared">7. Three modes compared</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="aes_gcm">AES_GCM<a class="anchor" href="#aes_gcm">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>AES_GCM</strong> is AES used in GCM (Galois/Counter Mode), defined in <a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">NIST SP 800-38D</a>. In PKCS#11 it is the <code>CKM_AES_GCM</code> mechanism, whose <code>CK_GCM_PARAMS</code> parameter holds the IV, the AAD and the tag length; in OpenSSL it is <code>aes-128-gcm</code> and friends. It is the workhorse algorithm of TLS 1.3, IPsec, SSH and WPA3.</p>
+</blockquote><p><a href="../aes-ecb/">AES_ECB</a> exposes identical plaintext blocks, and <a href="../aes-cbc/">AES_CBC</a> solves that, but both <strong>only provide confidentiality and can&rsquo;t detect tampering</strong>. GCM is an <strong>authenticated encryption</strong> mode (AEAD, Authenticated Encryption with Associated Data): one operation does both encryption and authentication.</p>
+<h2 id="1-structure-ctr-encryption--ghash-authentication">1. Structure: CTR encryption + GHASH authentication<a class="anchor" href="#1-structure-ctr-encryption--ghash-authentication">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:620px;height:auto" viewBox="0 0 620 330" role="img" aria-label="GCM structure: counter-mode encryption and GHASH authentication" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="20" y="10" width="90" height="28" rx="3" fill="#f5d17f"/><rect x="200" y="10" width="90" height="28" rx="3" fill="#f5d17f"/><rect x="380" y="10" width="90" height="28" rx="3" fill="#f5d17f"/>
+    <rect x="20" y="58" width="90" height="28" rx="14" fill="#e1e8ea"/><rect x="200" y="58" width="90" height="28" rx="14" fill="#e1e8ea"/><rect x="380" y="58" width="90" height="28" rx="14" fill="#e1e8ea"/>
+    <rect x="140" y="100" width="40" height="26" rx="3" fill="#b9e5c6"/><rect x="320" y="100" width="40" height="26" rx="3" fill="#b9e5c6"/>
+    <rect x="200" y="146" width="90" height="28" rx="3" fill="#10201f"/><rect x="380" y="146" width="90" height="28" rx="3" fill="#10201f"/>
+    <rect x="20" y="196" width="90" height="28" rx="3" fill="#b7d3f3"/>
+    <rect x="490" y="240" width="110" height="28" rx="3" fill="#e1e8ea"/>
+    <rect x="200" y="294" width="90" height="28" rx="3" fill="#f4bed3"/>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#10201f">
+    <text x="65" y="29">J₀</text><text x="245" y="29">J₀+1</text><text x="425" y="29">J₀+2</text>
+    <text x="65" y="77">AES_K</text><text x="245" y="77">AES_K</text><text x="425" y="77">AES_K</text>
+    <text x="160" y="118">P₁</text><text x="340" y="118">P₂</text>
+    <text x="65" y="215">AAD</text><text x="545" y="259">len(A)‖len(C)</text><text x="245" y="313">Tag T</text>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#edf1f2"><text x="245" y="165">C₁</text><text x="425" y="165">C₂</text></g>
+  <g stroke="#4a5b5c" stroke-width="1.3" fill="none">
+    <path d="M110 24H198" marker-end="url(#ga)"/><path d="M290 24H378" marker-end="url(#ga)"/>
+    <path d="M65 38V56" marker-end="url(#ga)"/><path d="M245 38V56" marker-end="url(#ga)"/><path d="M425 38V56" marker-end="url(#ga)"/>
+    <path d="M245 86V103" marker-end="url(#ga)"/><path d="M425 86V103" marker-end="url(#ga)"/>
+    <path d="M180 113H234" marker-end="url(#ga)"/><path d="M360 113H414" marker-end="url(#ga)"/>
+    <path d="M245 124V144" marker-end="url(#ga)"/><path d="M425 124V144" marker-end="url(#ga)"/>
+    <path d="M65 224V242H234" marker-end="url(#ga)"/>
+    <path d="M245 174V231" marker-end="url(#ga)"/><path d="M425 174V231" marker-end="url(#ga)"/>
+    <path d="M256 242H414" marker-end="url(#ga)"/><path d="M436 242H488" marker-end="url(#ga)"/>
+    <path d="M545 268V283H256" marker-end="url(#ga)"/>
+    <path d="M20 72H8V283H234" marker-end="url(#ga)"/>
+  </g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="245" cy="113" r="10"/><circle cx="425" cy="113" r="10"/><circle cx="245" cy="283" r="10"/></g>
+  <path d="M235 113h20M245 103v20M415 113h20M425 103v20M235 283h20M245 273v20" stroke="#b3261e"/>
+  <g fill="#b5e3e8" stroke="#0a7a85"><circle cx="245" cy="242" r="11"/><circle cx="425" cy="242" r="11"/></g>
+  <g font-size="9" text-anchor="middle" fill="#10201f"><text x="245" y="245">·H</text><text x="425" y="245">·H</text></g>
+  <text x="255" y="212" font-size="11" fill="#4a5b5c">GHASH: XOR each block, then multiply by H</text>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">GCM: the top half is counter-mode encryption; the bottom half, GHASH, authenticates the AAD and the ciphertext, and the result is masked with AES_K(J₀) to give the tag</figcaption>
+</figure>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>H   = AES_K(0¹²⁸)                         hash subkey
+</span></span><span style="display:flex;"><span>J₀  = IV ‖ 00000001                       when the IV is 96 bits
+</span></span><span style="display:flex;"><span>C   = P ⊕ (AES_K(J₀+1) ‖ AES_K(J₀+2) ‖ …)  counter-mode encryption, no padding
+</span></span><span style="display:flex;"><span>S   = GHASH_H(pad(A) ‖ pad(C) ‖ [len(A)]₆₄ ‖ [len(C)]₆₄)
+</span></span><span style="display:flex;"><span>T   = AES_K(J₀) ⊕ S                       16-byte authentication tag
+</span></span><span style="display:flex;"><span>Send: IV ‖ A ‖ C ‖ T</span></span></code></pre></div><p><strong>Encryption (<a href="../aes-ctr/">CTR mode</a>)</strong>: the counter blocks are encrypted with AES one by one to produce a keystream, which is XORed with the plaintext. Unlike ECB and CBC, AES is only used here to generate the keystream, so:</p>
+<ul>
+<li>No padding is needed; the ciphertext is as long as the plaintext;</li>
+<li>Both encryption and decryption are fully parallel, and the keystream can be precomputed;</li>
+<li>Decryption also uses only the <strong>encryption</strong> direction of AES; the AES inverse isn&rsquo;t needed.</li>
+</ul>
+<p><strong>Authentication (GHASH)</strong>: polynomial evaluation over GF(2¹²⁸). X₀ = 0, each block gives <code>Xᵢ = (Xᵢ₋₁ ⊕ Bᵢ) · H</code>, and the final result equals <code>Σ Bᵢ · Hⁿ⁻ⁱ⁺¹</code>. A change to any input bit changes the result, and nobody who doesn&rsquo;t know H can predict it.</p>
+<h2 id="2-aad-authenticated-but-not-encrypted">2. AAD: authenticated but not encrypted<a class="anchor" href="#2-aad-authenticated-but-not-encrypted">#</a></h2>
+<p>AAD (Additional Authenticated Data) isn&rsquo;t encrypted and is sent as is, but it is <strong>protected by the tag</strong>: change one bit and verification fails. Typical uses:</p>
+<ul>
+<li>Protocol headers, sequence numbers and version numbers (the receiver needs to read them in the clear, but they mustn&rsquo;t be tampered with);</li>
+<li>The record header in TLS 1.3, and the SPI and sequence number in IPsec ESP;</li>
+<li>&ldquo;Binding&rdquo; ciphertext to a context — for example, using the row ID as AAD in a database so that ciphertext can&rsquo;t be moved to another row.</li>
+</ul>
+<p>The length block <code>[len(A)]₆₄ ‖ [len(C)]₆₄</code> stops an attacker from shifting the boundary between AAD and ciphertext.</p>
+<h2 id="3-decryption-verify-first-then-decrypt">3. Decryption: verify first, then decrypt<a class="anchor" href="#3-decryption-verify-first-then-decrypt">#</a></h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>1. Recompute T″ = AES_K(J₀) ⊕ GHASH_H(A′, C′) from the received A′ and C′
+</span></span><span style="display:flex;"><span>2. Compare T″ with the received T′ in constant time
+</span></span><span style="display:flex;"><span>3. Mismatch → return an authentication failure and output no plaintext
+</span></span><span style="display:flex;"><span>4. Match    → P = C′ ⊕ keystream</span></span></code></pre></div><p>This is the fundamental difference between GCM and CBC. In the lab, byte 4 of the ciphertext is XORed with <code>08</code>: decrypting without verification, as CBC does, would precisely change &ldquo;pay 100&rdquo; into &ldquo;pay 900&rdquo;, whereas GCM notices the tag mismatch in step 2 and rejects the whole message. In PKCS#11 a verification failure returns <code>CKR_ENCRYPTED_DATA_INVALID</code>.</p>
+<h2 id="4-iv-requirements-never-repeat">4. IV requirements: never repeat<a class="anchor" href="#4-iv-requirements-never-repeat">#</a></h2>
+<p>GCM&rsquo;s requirement on the IV (nonce) is much stricter than CBC&rsquo;s: <strong>under the same key, an IV must never repeat</strong>. It doesn&rsquo;t have to be random, but it must be unique.</p>
+<p>Once it repeats, the two messages have exactly the same keystream:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>C  = P  ⊕ KS
+</span></span><span style="display:flex;"><span>C′ = P′ ⊕ KS        → C ⊕ C′ = P ⊕ P′</span></span></code></pre></div><ul>
+<li><strong>Confidentiality is lost</strong>: knowing one plaintext gives you the other directly (lab step 12).</li>
+<li><strong>Authentication fails completely</strong>: from two (C, T) pairs an attacker can set up polynomial equations in H and solve for H (Joux&rsquo;s &ldquo;forbidden attack&rdquo;), after which they can forge valid tags for any message.</li>
+</ul>
+<p>Practical advice:</p>
+<table>
+	<thead>
+			<tr>
+					<th>Practice</th>
+					<th>Notes</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>96-bit IV</td>
+					<td>Other lengths need an extra GHASH to derive J₀; not recommended</td>
+			</tr>
+			<tr>
+					<td>Counter IV</td>
+					<td>The sender keeps a monotonically increasing counter, which guarantees no repeats; the most reliable option</td>
+			</tr>
+			<tr>
+					<td>Random IV</td>
+					<td>A 96-bit random number; the number of messages under one key should stay far below 2³² (NIST requirement)</td>
+			</tr>
+			<tr>
+					<td>Rotate keys</td>
+					<td>Change keys regularly when the message volume is large, or use the nonce-misuse-resistant AES-GCM-SIV (RFC 8452)</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="5-parameters-and-limits">5. Parameters and limits<a class="anchor" href="#5-parameters-and-limits">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Parameter</th>
+					<th>Value</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Key</td>
+					<td>128 / 192 / 256 bits</td>
+			</tr>
+			<tr>
+					<td>IV</td>
+					<td>96 bits recommended</td>
+			</tr>
+			<tr>
+					<td>Tag</td>
+					<td>128 bits recommended; minimum 96 bits; 32 / 64 bits allowed only in special cases</td>
+			</tr>
+			<tr>
+					<td>Maximum message length</td>
+					<td>2³⁹ − 256 bits (about 64 GB), because the counter is 32 bits</td>
+			</tr>
+			<tr>
+					<td>Maximum AAD length</td>
+					<td>2⁶⁴ − 1 bits</td>
+			</tr>
+	</tbody>
+</table>
+<p>PKCS#11&rsquo;s <code>CK_GCM_PARAMS</code> contains <code>pIv / ulIvLen</code>, <code>pAAD / ulAADLen</code> and <code>ulTagBits</code>; <code>C_Encrypt</code> outputs the ciphertext followed directly by the tag.</p>
+<h2 id="6-interactive-lab">6. Interactive lab<a class="anchor" href="#6-interactive-lab">#</a></h2>
+<p>The lab below breaks GCM into 12 steps: the first 8 are the encryptor (inputs, H, J₀, keystream, XOR, GHASH input, GHASH, tag), steps 9–11 are the decryptor (receive, verify, decrypt), and step 12 shows the consequences of IV reuse. In the 256-byte data block on the right, each row is one 16-byte block.</p>
+<p>Things to try:</p>
+<ul>
+<li>&ldquo;Ciphertext changed&rdquo;: the tag doesn&rsquo;t match in step 10 and step 11 outputs no plaintext; for comparison it shows the &ldquo;pay 900 to alice&rdquo; you&rsquo;d get by decrypting without verifying</li>
+<li>&ldquo;AAD changed&rdquo;: the AAD isn&rsquo;t encrypted, but changing it still makes verification fail</li>
+<li>&ldquo;Random&rdquo; IV: the ciphertext and tag all change</li>
+<li>Step 12: encrypt a second message with the same IV; knowing the first plaintext recovers the second</li>
+<li>&ldquo;Example → GCM spec Test Case 4&rdquo;: the ciphertext should start with <code>42831ec2…</code> and the tag should be <code>5bc94fbc3221a5db94fae95ae7121a47</code></li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/aes-gcm-lab.html" title="AES_GCM lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/aes-gcm-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="7-three-modes-compared">7. Three modes compared<a class="anchor" href="#7-three-modes-compared">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th><a href="../aes-ecb/">ECB</a></th>
+					<th><a href="../aes-cbc/">CBC</a></th>
+					<th>GCM</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Same plaintext block → same ciphertext block</td>
+					<td>Yes</td>
+					<td>No</td>
+					<td>No</td>
+			</tr>
+			<tr>
+					<td>Padding</td>
+					<td>Needed</td>
+					<td>Needed</td>
+					<td>Not needed</td>
+			</tr>
+			<tr>
+					<td>IV / nonce</td>
+					<td>Not needed</td>
+					<td>Unpredictable</td>
+					<td>Unique (must never repeat)</td>
+			</tr>
+			<tr>
+					<td>Parallel encryption</td>
+					<td>Yes</td>
+					<td>No</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>Parallel decryption</td>
+					<td>Yes</td>
+					<td>Yes</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>Uses the AES inverse</td>
+					<td>Yes</td>
+					<td>Yes</td>
+					<td>No</td>
+			</tr>
+			<tr>
+					<td>Integrity protection</td>
+					<td>None</td>
+					<td>None</td>
+					<td>Yes (128-bit tag)</td>
+			</tr>
+			<tr>
+					<td>Typical attacks</td>
+					<td>Pattern leakage, cut-and-splice</td>
+					<td>Bit flipping, padding oracle</td>
+					<td>IV reuse</td>
+			</tr>
+			<tr>
+					<td>PKCS#11</td>
+					<td><code>CKM_AES_ECB</code></td>
+					<td><code>CKM_AES_CBC(_PAD)</code></td>
+					<td><code>CKM_AES_GCM</code></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="references">References<a class="anchor" href="#references">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">NIST SP 800-38D — Recommendation for Block Cipher Modes of Operation: GCM and GMAC</a></li>
+<li>D. McGrew, J. Viega. <em>The Galois/Counter Mode of Operation (GCM)</em>, including Test Cases 1–18</li>
+<li>A. Joux. <em>Authentication Failures in NIST version of GCM</em> (the forbidden attack), 2006</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc5116">RFC 5116 — An Interface and Algorithms for Authenticated Encryption</a></li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8452">RFC 8452 — AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption</a></li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/en/docs/crypto/algorithms/aes-ctr/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_CTR</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/en/docs/crypto/algorithms/des3-ecb/" class="flex align-center">
+        <span>DES3_ECB</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-structure-ctr-encryption--ghash-authentication">1. Structure: CTR encryption + GHASH authentication</a></li>
+    <li><a href="#2-aad-authenticated-but-not-encrypted">2. AAD: authenticated but not encrypted</a></li>
+    <li><a href="#3-decryption-verify-first-then-decrypt">3. Decryption: verify first, then decrypt</a></li>
+    <li><a href="#4-iv-requirements-never-repeat">4. IV requirements: never repeat</a></li>
+    <li><a href="#5-parameters-and-limits">5. Parameters and limits</a></li>
+    <li><a href="#6-interactive-lab">6. Interactive lab</a></li>
+    <li><a href="#7-three-modes-compared">7. Three modes compared</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

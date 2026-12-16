@@ -1,5 +1,6 @@
 ---
 title: "RSA_X_509"
+aliases: ["/docs/crypto/rsa-x509/"]
 weight: 1
 date: 2026-11-30
 description: "Raw RSA (textbook RSA): key generation, how c = mᵉ mod n works, and why it can't be used to encrypt directly — it is deterministic, malleable and can't detect tampering. With an interactive lab."
@@ -7,7 +8,7 @@ description: "Raw RSA (textbook RSA): key generation, how c = mᵉ mod n works, 
 
 # RSA_X_509 (raw RSA)
 
-> **RSA_X_509** is "raw RSA" with no padding at all, also called textbook RSA. In PKCS#11 it is the `CKM_RSA_X_509` mechanism; in OpenSSL it is `RSA_NO_PADDING`. It is the operation underneath [RSA_PKCS](../rsa-pkcs/) and [RSA-PKCS-OAEP](../rsa-oaep/): both of those schemes pad first and then do the modular exponentiation described here.
+> **RSA_X_509** is "raw RSA" with no padding at all, also called textbook RSA. In PKCS#11 it is the `CKM_RSA_X_509` mechanism; in OpenSSL it is `RSA_NO_PADDING`. It is the operation underneath [RSA_PKCS](../../algorithms/rsa-pkcs/) and [RSA-PKCS-OAEP](../../algorithms/rsa-oaep/): both of those schemes pad first and then do the modular exponentiation described here.
 
 ## 1. The mathematics of RSA
 
@@ -66,7 +67,7 @@ c = mᵉ mod n              k bytes
 | **Small plaintext** | If `mᵉ < n` (for example e = 3 and a short m), the modular reduction never happens and taking the e-th root gives the plaintext. | — |
 | **Broadcast attack** | If the same plaintext is sent to three people with e = 3, an attacker can combine the three ciphertexts with the Chinese Remainder Theorem and take a cube root (Håstad's attack). | — |
 
-All of these are solved by **randomised padding**: [RSA_PKCS](../rsa-pkcs/) adds a random PS and a fixed format, and [RSA-PKCS-OAEP](../rsa-oaep/) goes further with a hash check and a two-round Feistel mask.
+All of these are solved by **randomised padding**: [RSA_PKCS](../../algorithms/rsa-pkcs/) adds a random PS and a fixed format, and [RSA-PKCS-OAEP](../../algorithms/rsa-oaep/) goes further with a hash check and a two-round Feistel mask.
 
 ## 4. Legitimate uses
 

@@ -48,7 +48,7 @@
       <ul class="cat-list">
         {{- range .Sections.ByWeight }}
         {{- if ne .Path "/docs/tools" }}
-        <li><a href="{{ .RelPermalink }}">{{ .Title }}</a><span>{{ len .RegularPages }}</span></li>
+        <li><a href="{{ .RelPermalink }}">{{ .Title }}</a><span>{{ len .RegularPagesRecursive }}</span></li>
         {{- end }}
         {{- end }}
       </ul>

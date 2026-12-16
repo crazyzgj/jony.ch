@@ -1,5 +1,6 @@
 ---
 title: "DES3_ECB"
+aliases: ["/docs/crypto/des3-ecb/"]
 weight: 20
 date: 2026-12-01
 description: "3DES (TDEA) in ECB mode: DES's Feistel structure, the F function and S-boxes, subkey generation; why 3DES is encrypt-decrypt-encrypt, why there's no 2DES (meet-in-the-middle), two-key vs three-key, the Sweet32 problem with 64-bit blocks, and the retirement timeline. With an interactive lab."

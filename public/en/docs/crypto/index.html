@@ -9,8 +9,9 @@ https://github.com/alex-shpak/hugo-book
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Cryptography#Common cryptographic algorithms, taken apart one at a time: first the principle and a diagram, then an interactive lab where you work through the calculation step by step. Every intermediate value in the labs is computed live in your browser.
-Asymmetric encryption · RSA#Best read in order: first see what goes wrong with raw RSA without padding, then how the two padding schemes fix it.
-RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiation, and why it is deterministic, malleable and unable to detect tampering. RSA_PKCS: PKCS#1 v1.5 encryption padding. Checking the 00 02 ‖ PS ‖ 00 ‖ M format, and Bleichenbacher’s padding oracle attack. RSA-PKCS-OAEP: Optimal Asymmetric Encryption Padding. The two-round Feistel structure, MGF1 masks, the label check and CRT decryption. Digital signatures · RSA#Signatures run in the opposite direction to encryption: the signer uses the private key, and anyone can verify with the public key.
+The section has two parts. Read the fundamentals first, then the algorithms:
+Fundamentals#The mathematical tools that every algorithm relies on.
+Mathematical foundations: modular arithmetic, GCD and modular inverses, Euler’s theorem, fast modular exponentiation, the Chinese remainder theorem, and the finite fields GF(2⁸) and GF(2¹²⁸) used by AES and GCM. Algorithms#Typical cryptographic algorithms: RSA encryption and signatures, and the AES and 3DES block ciphers with their modes of operation.
 ">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
@@ -18,19 +19,21 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
 	<meta property="og:site_name" content="Jony Network Lab">
 	<meta property="og:title" content="Cryptography">
 	<meta property="og:description" content="Cryptography#Common cryptographic algorithms, taken apart one at a time: first the principle and a diagram, then an interactive lab where you work through the calculation step by step. Every intermediate value in the labs is computed live in your browser.
-Asymmetric encryption · RSA#Best read in order: first see what goes wrong with raw RSA without padding, then how the two padding schemes fix it.
-RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiation, and why it is deterministic, malleable and unable to detect tampering. RSA_PKCS: PKCS#1 v1.5 encryption padding. Checking the 00 02 ‖ PS ‖ 00 ‖ M format, and Bleichenbacher’s padding oracle attack. RSA-PKCS-OAEP: Optimal Asymmetric Encryption Padding. The two-round Feistel structure, MGF1 masks, the label check and CRT decryption. Digital signatures · RSA#Signatures run in the opposite direction to encryption: the signer uses the private key, and anyone can verify with the public key.">
+The section has two parts. Read the fundamentals first, then the algorithms:
+Fundamentals#The mathematical tools that every algorithm relies on.
+Mathematical foundations: modular arithmetic, GCD and modular inverses, Euler’s theorem, fast modular exponentiation, the Chinese remainder theorem, and the finite fields GF(2⁸) and GF(2¹²⁸) used by AES and GCM. Algorithms#Typical cryptographic algorithms: RSA encryption and signatures, and the AES and 3DES block ciphers with their modes of operation.">
 	<meta property="og:locale" content="en_US">
 	<meta property="og:type" content="website">
 
 
 	<meta itemprop="name" content="Cryptography">
 	<meta itemprop="description" content="Cryptography#Common cryptographic algorithms, taken apart one at a time: first the principle and a diagram, then an interactive lab where you work through the calculation step by step. Every intermediate value in the labs is computed live in your browser.
-Asymmetric encryption · RSA#Best read in order: first see what goes wrong with raw RSA without padding, then how the two padding schemes fix it.
-RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiation, and why it is deterministic, malleable and unable to detect tampering. RSA_PKCS: PKCS#1 v1.5 encryption padding. Checking the 00 02 ‖ PS ‖ 00 ‖ M format, and Bleichenbacher’s padding oracle attack. RSA-PKCS-OAEP: Optimal Asymmetric Encryption Padding. The two-round Feistel structure, MGF1 masks, the label check and CRT decryption. Digital signatures · RSA#Signatures run in the opposite direction to encryption: the signer uses the private key, and anyone can verify with the public key.">
-	<meta itemprop="datePublished" content="2026-12-01T00:00:00+00:00">
-	<meta itemprop="dateModified" content="2026-12-01T00:00:00+00:00">
-	<meta itemprop="wordCount" content="448">
+The section has two parts. Read the fundamentals first, then the algorithms:
+Fundamentals#The mathematical tools that every algorithm relies on.
+Mathematical foundations: modular arithmetic, GCD and modular inverses, Euler’s theorem, fast modular exponentiation, the Chinese remainder theorem, and the finite fields GF(2⁸) and GF(2¹²⁸) used by AES and GCM. Algorithms#Typical cryptographic algorithms: RSA encryption and signatures, and the AES and 3DES block ciphers with their modes of operation.">
+	<meta itemprop="datePublished" content="2026-12-14T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-14T00:00:00+00:00">
+	<meta itemprop="wordCount" content="150">
 
 <title>Cryptography • Jony Network Lab</title>
 <link rel="icon" href="/logo.svg" >
@@ -40,7 +43,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
 <link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
 
 
-  <script defer type="module" src="/en.search.min.15d8071c8e67599afd8b40b5bf2936e7ff9fef87095907028476712eae300c44.js" integrity="sha256-FdgHHI5nWZr9i0C1vyk25/&#43;f74cJWQcChHZxLq4wDEQ=" crossorigin="anonymous"></script>
+  <script defer type="module" src="/en.search.min.f28a5900727daf229b1f0f5ca2915f16622250648e6913fcb967abe045e2c469.js" integrity="sha256-8opZAHJ9ryKbHw9copFfFmIiUGSOaRP8uWer4EXixGk=" crossorigin="anonymous"></script>
 <link rel="alternate" type="application/rss+xml" href="https://jony.ch/en/docs/crypto/index.xml" title="Cryptography" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -197,7 +200,68 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/rsa-x509/" class="">
+    <a href="/en/docs/crypto/basics/" class="">
+      Fundamentals</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/math/" class="">
+      Mathematical foundations</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/" class="">
+      Algorithms</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-x509/" class="">
       RSA_X_509</a>
   
 
@@ -216,7 +280,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/rsa-pkcs/" class="">
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs/" class="">
       RSA_PKCS</a>
   
 
@@ -235,7 +299,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/rsa-oaep/" class="">
+    <a href="/en/docs/crypto/algorithms/rsa-oaep/" class="">
       RSA-PKCS-OAEP</a>
   
 
@@ -254,7 +318,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/rsa-pkcs-sig/" class="">
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs-sig/" class="">
       SHA1_RSA_PKCS</a>
   
 
@@ -273,7 +337,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/rsa-pss/" class="">
+    <a href="/en/docs/crypto/algorithms/rsa-pss/" class="">
       SHA1_RSA_PKCS_PSS</a>
   
 
@@ -292,7 +356,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/mgf1/" class="">
+    <a href="/en/docs/crypto/algorithms/mgf1/" class="">
       MGF1</a>
   
 
@@ -311,7 +375,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/aes-ecb/" class="">
+    <a href="/en/docs/crypto/algorithms/aes-ecb/" class="">
       AES_ECB</a>
   
 
@@ -330,7 +394,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/aes-cbc/" class="">
+    <a href="/en/docs/crypto/algorithms/aes-cbc/" class="">
       AES_CBC</a>
   
 
@@ -349,7 +413,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/aes-cfb/" class="">
+    <a href="/en/docs/crypto/algorithms/aes-cfb/" class="">
       AES_CFB</a>
   
 
@@ -368,7 +432,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/aes-ofb/" class="">
+    <a href="/en/docs/crypto/algorithms/aes-ofb/" class="">
       AES_OFB</a>
   
 
@@ -387,7 +451,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/aes-ctr/" class="">
+    <a href="/en/docs/crypto/algorithms/aes-ctr/" class="">
       AES_CTR</a>
   
 
@@ -406,7 +470,7 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/aes-gcm/" class="">
+    <a href="/en/docs/crypto/algorithms/aes-gcm/" class="">
       AES_GCM</a>
   
 
@@ -425,9 +489,15 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 
   
-    <a href="/en/docs/crypto/des3-ecb/" class="">
+    <a href="/en/docs/crypto/algorithms/des3-ecb/" class="">
       DES3_ECB</a>
   
+
+          </li>
+        
+      
+    
+  </ul>
 
           </li>
         
@@ -498,13 +568,8 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 <nav id="TableOfContents">
   <ul>
-    <li><a href="#asymmetric-encryption--rsa">Asymmetric encryption · RSA</a></li>
-    <li><a href="#digital-signatures--rsa">Digital signatures · RSA</a></li>
-    <li><a href="#building-blocks">Building blocks</a></li>
-    <li><a href="#symmetric-encryption--aes">Symmetric encryption · AES</a></li>
-    <li><a href="#symmetric-encryption--des--3des">Symmetric encryption · DES / 3DES</a></li>
-    <li><a href="#hashing-and-message-authentication">Hashing and message authentication</a></li>
-    <li><a href="#elliptic-curves">Elliptic curves</a></li>
+    <li><a href="#fundamentals">Fundamentals</a></li>
+    <li><a href="#algorithms">Algorithms</a></li>
   </ul>
 </nav>
 
@@ -519,43 +584,22 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
       
   <article class="markdown book-article"><h1 id="cryptography">Cryptography<a class="anchor" href="#cryptography">#</a></h1>
 <p>Common cryptographic algorithms, taken apart one at a time: first the principle and a diagram, then an interactive lab where you work through the calculation step by step. Every intermediate value in the labs is computed live in your browser.</p>
-<h2 id="asymmetric-encryption--rsa">Asymmetric encryption · RSA<a class="anchor" href="#asymmetric-encryption--rsa">#</a></h2>
-<p>Best read in order: first see what goes wrong with raw RSA without padding, then how the two padding schemes fix it.</p>
+<p>The section has two parts. Read the fundamentals first, then the algorithms:</p>
+<h2 id="fundamentals"><a href="basics/">Fundamentals</a><a class="anchor" href="#fundamentals">#</a></h2>
+<p>The mathematical tools that every algorithm relies on.</p>
 <ul>
-<li><a href="rsa-x509/">RSA_X_509</a>: raw RSA (&ldquo;textbook RSA&rdquo;). Key generation and modular exponentiation, and why it is deterministic, malleable and unable to detect tampering.</li>
-<li><a href="rsa-pkcs/">RSA_PKCS</a>: PKCS#1 v1.5 encryption padding. Checking the 00 02 ‖ PS ‖ 00 ‖ M format, and Bleichenbacher&rsquo;s padding oracle attack.</li>
-<li><a href="rsa-oaep/">RSA-PKCS-OAEP</a>: Optimal Asymmetric Encryption Padding. The two-round Feistel structure, MGF1 masks, the label check and CRT decryption.</li>
+<li><a href="basics/math/">Mathematical foundations</a>: modular arithmetic, GCD and modular inverses, Euler&rsquo;s theorem, fast modular exponentiation, the Chinese remainder theorem, and the finite fields GF(2⁸) and GF(2¹²⁸) used by AES and GCM.</li>
 </ul>
-<h2 id="digital-signatures--rsa">Digital signatures · RSA<a class="anchor" href="#digital-signatures--rsa">#</a></h2>
-<p>Signatures run in the opposite direction to encryption: the signer uses the <strong>private key</strong>, and anyone can verify with the <strong>public key</strong>.</p>
+<h2 id="algorithms"><a href="algorithms/">Algorithms</a><a class="anchor" href="#algorithms">#</a></h2>
+<p>Typical cryptographic algorithms: RSA encryption and signatures, and the AES and 3DES block ciphers with their modes of operation.</p>
 <ul>
-<li><a href="rsa-pkcs-sig/">SHA1_RSA_PKCS</a>: PKCS#1 v1.5 signatures. DigestInfo, the fixed 00 01 FF…FF 00 padding, re-encoding and comparing the whole block on verification, and signature forgery caused by lenient parsing.</li>
-<li><a href="rsa-pss/">SHA1_RSA_PKCS_PSS</a>: RSA-PSS probabilistic signatures. mHash, the random salt, the MGF1 mask and the bc trailer byte, and how verification recomputes and compares the hash.</li>
-</ul>
-<h2 id="building-blocks">Building blocks<a class="anchor" href="#building-blocks">#</a></h2>
-<ul>
-<li><a href="mgf1/">MGF1</a>: the mask generation function. Stretches a short seed into a mask of any length in counter mode; OAEP&rsquo;s G/H and PSS&rsquo;s MGF are both MGF1.</li>
-</ul>
-<h2 id="symmetric-encryption--aes">Symmetric encryption · AES<a class="anchor" href="#symmetric-encryption--aes">#</a></h2>
-<ul>
-<li><a href="aes-ecb/">AES_ECB</a>: the AES block cipher itself (the 4×4 state, SubBytes / ShiftRows / MixColumns / AddRoundKey, key expansion), and why the simplest mode, ECB, reveals identical plaintext blocks.</li>
-<li><a href="aes-cbc/">AES_CBC</a>: chaining blocks together with an IV and the previous ciphertext block. IV requirements, PKCS#7 padding, and bit-flipping, IV tampering and padding oracle attacks.</li>
-<li><a href="aes-cfb/">AES_CFB</a>: cipher feedback mode. The shift register and segment size (CFB-128 / CFB-8), serial encryption and parallel decryption, error propagation and CFB-8&rsquo;s self-synchronisation.</li>
-<li><a href="aes-ofb/">AES_OFB</a>: output feedback mode. Repeatedly encrypting AES&rsquo;s own output to get a keystream independent of the data; it can be precomputed but only generated serially, bit errors don&rsquo;t spread, plus IV reuse and keystream overlap.</li>
-<li><a href="aes-ctr/">AES_CTR</a>: counter mode, which turns AES into a stream cipher. No padding, parallel, random access; the counter block layout and wraparound, and the consequences of counter reuse and bit flipping.</li>
-<li><a href="aes-gcm/">AES_GCM</a>: authenticated encryption. Counter-mode encryption plus GHASH authentication, AAD and the tag, verify-then-decrypt, and why IV reuse is a fatal mistake.</li>
-</ul>
-<h2 id="symmetric-encryption--des--3des">Symmetric encryption · DES / 3DES<a class="anchor" href="#symmetric-encryption--des--3des">#</a></h2>
-<ul>
-<li><a href="des3-ecb/">DES3_ECB</a>: 3DES (TDEA). DES&rsquo;s 16-round Feistel network, the F function and S-boxes, subkeys; why 3DES is encrypt-decrypt-encrypt, the meet-in-the-middle attack, two-key versus three-key, and the Sweet32 problem with 64-bit blocks.</li>
-</ul>
-<h2 id="hashing-and-message-authentication">Hashing and message authentication<a class="anchor" href="#hashing-and-message-authentication">#</a></h2>
-<ul>
-<li>SHA-256 / HMAC (coming soon)</li>
-</ul>
-<h2 id="elliptic-curves">Elliptic curves<a class="anchor" href="#elliptic-curves">#</a></h2>
-<ul>
-<li>ECDH / ECDSA (coming soon)</li>
+<li><strong>RSA encryption</strong>: <a href="algorithms/rsa-x509/">RSA_X_509</a>, <a href="algorithms/rsa-pkcs/">RSA_PKCS</a>, <a href="algorithms/rsa-oaep/">RSA-PKCS-OAEP</a></li>
+<li><strong>RSA signatures</strong>: <a href="algorithms/rsa-pkcs-sig/">SHA1_RSA_PKCS</a>, <a href="algorithms/rsa-pss/">SHA1_RSA_PKCS_PSS</a></li>
+<li><strong>Building blocks</strong>: <a href="algorithms/mgf1/">MGF1</a></li>
+<li><strong>AES</strong>: <a href="algorithms/aes-ecb/">AES_ECB</a>, <a href="algorithms/aes-cbc/">AES_CBC</a>, <a href="algorithms/aes-cfb/">AES_CFB</a>, <a href="algorithms/aes-ofb/">AES_OFB</a>, <a href="algorithms/aes-ctr/">AES_CTR</a>, <a href="algorithms/aes-gcm/">AES_GCM</a></li>
+<li><strong>DES / 3DES</strong>: <a href="algorithms/des3-ecb/">DES3_ECB</a></li>
+<li>Hashing and message authentication: SHA-256 / HMAC (coming soon)</li>
+<li>Elliptic curves: ECDH / ECDSA (coming soon)</li>
 </ul>
 </article>
  
@@ -586,8 +630,8 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
     </span>
     <span>
     
-      <a href="/en/docs/crypto/rsa-x509/" class="flex align-center">
-        <span>RSA_X_509</span>
+      <a href="/en/docs/crypto/basics/" class="flex align-center">
+        <span>Fundamentals</span>
         <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
       </a>
     
@@ -624,13 +668,8 @@ RSA_X_509: raw RSA (“textbook RSA”). Key generation and modular exponentiati
   
 <nav id="TableOfContents">
   <ul>
-    <li><a href="#asymmetric-encryption--rsa">Asymmetric encryption · RSA</a></li>
-    <li><a href="#digital-signatures--rsa">Digital signatures · RSA</a></li>
-    <li><a href="#building-blocks">Building blocks</a></li>
-    <li><a href="#symmetric-encryption--aes">Symmetric encryption · AES</a></li>
-    <li><a href="#symmetric-encryption--des--3des">Symmetric encryption · DES / 3DES</a></li>
-    <li><a href="#hashing-and-message-authentication">Hashing and message authentication</a></li>
-    <li><a href="#elliptic-curves">Elliptic curves</a></li>
+    <li><a href="#fundamentals">Fundamentals</a></li>
+    <li><a href="#algorithms">Algorithms</a></li>
   </ul>
 </nav>
 

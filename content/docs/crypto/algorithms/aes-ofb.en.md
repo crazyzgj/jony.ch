@@ -1,5 +1,6 @@
 ---
 title: "AES_OFB"
+aliases: ["/docs/crypto/aes-ofb/"]
 weight: 13
 date: 2026-12-01
 description: "AES in OFB (output feedback) mode: repeatedly encrypting AES's own output to get a data-independent keystream; precomputable, no padding, no error propagation, but serial-only generation and no random access; what IV reuse and keystream overlap cause. With an interactive lab."

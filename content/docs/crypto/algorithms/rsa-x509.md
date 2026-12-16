@@ -1,5 +1,6 @@
 ---
 title: "RSA_X_509"
+aliases: ["/docs/crypto/rsa-x509/"]
 weight: 1
 date: 2026-11-30
 description: "原始 RSA(教科书 RSA):密钥生成、c = mᵉ mod n 的原理,以及它为什么不能直接用来加密——确定性、可延展、无法发现篡改,附交互实验台。"
@@ -7,7 +8,7 @@ description: "原始 RSA(教科书 RSA):密钥生成、c = mᵉ mod n 的原理,
 
 # RSA_X_509(原始 RSA)
 
-> **RSA_X_509** 指不加任何填充的"原始 RSA",也叫教科书 RSA(textbook RSA)。在 PKCS#11 里它对应机制 `CKM_RSA_X_509`,在 OpenSSL 里对应 `RSA_NO_PADDING`。它是 [RSA_PKCS](../rsa-pkcs/) 和 [RSA-PKCS-OAEP](../rsa-oaep/) 的底层运算:那两种方案都是先填充,再做这里的模幂。
+> **RSA_X_509** 指不加任何填充的"原始 RSA",也叫教科书 RSA(textbook RSA)。在 PKCS#11 里它对应机制 `CKM_RSA_X_509`,在 OpenSSL 里对应 `RSA_NO_PADDING`。它是 [RSA_PKCS](../../algorithms/rsa-pkcs/) 和 [RSA-PKCS-OAEP](../../algorithms/rsa-oaep/) 的底层运算:那两种方案都是先填充,再做这里的模幂。
 
 ## 1. RSA 的数学原理
 
@@ -66,7 +67,7 @@ c = mᵉ mod n              共 k 字节
 | **小明文** | 如果 `mᵉ < n`(例如 e = 3、m 很短),模运算不起作用,直接开 e 次方根就能得到明文。 | — |
 | **广播攻击** | 同一明文用 e = 3 发给三个人,攻击者可用中国剩余定理合并三个密文,再开立方根(Håstad 攻击)。 | — |
 
-所有这些问题,都要靠**随机化的填充**来解决:[RSA_PKCS](../rsa-pkcs/) 加入随机 PS 和固定格式,[RSA-PKCS-OAEP](../rsa-oaep/) 进一步加入哈希校验和两轮 Feistel 掩码。
+所有这些问题,都要靠**随机化的填充**来解决:[RSA_PKCS](../../algorithms/rsa-pkcs/) 加入随机 PS 和固定格式,[RSA-PKCS-OAEP](../../algorithms/rsa-oaep/) 进一步加入哈希校验和两轮 Feistel 掩码。
 
 ## 4. 正当用途
 

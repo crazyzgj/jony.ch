@@ -1,5 +1,6 @@
 ---
 title: "MGF1"
+aliases: ["/docs/crypto/mgf1/"]
 weight: 6
 date: 2026-11-30
 description: "掩码生成函数 MGF1:用计数器模式把短 seed 扩展成任意长度掩码。定义、逐块计算示例、在 OAEP 与 PSS 中的用法、雪崩效应与常见的参数陷阱,附交互实验台。"

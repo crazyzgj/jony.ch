@@ -1,5 +1,6 @@
 ---
 title: "RSA-PKCS-OAEP"
+aliases: ["/docs/crypto/rsa-oaep/"]
 weight: 3
 date: 2026-11-27
 description: "OAEP 最优非对称加密填充:两轮 Feistel 原理图、RFC 8017 编码与解码步骤,以及可逐步演示的交互实验台。"

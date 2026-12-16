@@ -1,5 +1,6 @@
 ---
 title: "MGF1"
+aliases: ["/docs/crypto/mgf1/"]
 weight: 6
 date: 2026-11-30
 description: "The MGF1 mask generation function: stretching a short seed into a mask of any length in counter mode. Definition, a block-by-block worked example, how OAEP and PSS use it, the avalanche effect and common parameter pitfalls. With an interactive lab."

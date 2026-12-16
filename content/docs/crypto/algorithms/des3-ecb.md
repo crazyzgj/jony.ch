@@ -1,5 +1,6 @@
 ---
 title: "DES3_ECB"
+aliases: ["/docs/crypto/des3-ecb/"]
 weight: 20
 date: 2026-12-01
 description: "3DES(TDEA)的 ECB 模式:DES 的 Feistel 结构、F 函数与 S 盒、子密钥生成;3DES 为什么是加密-解密-加密、为什么不是 2DES(中间相遇攻击),双密钥与三密钥的区别,64 位分组带来的 Sweet32 问题与退役时间表,附交互实验台。"

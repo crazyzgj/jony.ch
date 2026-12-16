@@ -1,5 +1,6 @@
 ---
 title: "RSA_PKCS"
+aliases: ["/docs/crypto/rsa-pkcs/"]
 weight: 2
 date: 2026-11-30
 description: "PKCS#1 v1.5 encryption padding: encoding and checking 00 02 ‖ PS ‖ 00 ‖ M, the encryption and signature block types, and Bleichenbacher's padding oracle attack. With an interactive lab."

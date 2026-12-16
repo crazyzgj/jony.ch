@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="The maths needed for RSA, AES and GCM: modular arithmetic, GCD and modular inverses, Euler&#39;s theorem, fast modular exponentiation, the Chinese remainder theorem, and the finite fields GF(2⁸) and GF(2¹²⁸).">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/en/docs/crypto/basics/math/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="Mathematical foundations">
+	<meta property="og:description" content="The maths needed for RSA, AES and GCM: modular arithmetic, GCD and modular inverses, Euler&#39;s theorem, fast modular exponentiation, the Chinese remainder theorem, and the finite fields GF(2⁸) and GF(2¹²⁸).">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-12-14T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-12-14T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="Mathematical foundations">
+	<meta itemprop="description" content="The maths needed for RSA, AES and GCM: modular arithmetic, GCD and modular inverses, Euler&#39;s theorem, fast modular exponentiation, the Chinese remainder theorem, and the finite fields GF(2⁸) and GF(2¹²⁸).">
+	<meta itemprop="datePublished" content="2026-12-14T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-14T00:00:00+00:00">
+	<meta itemprop="wordCount" content="1308">
+
+<title>Mathematical foundations • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/en/docs/crypto/basics/math/">
+  <link rel="alternate" hreflang="zh" href="https://jony.ch/docs/crypto/basics/math/" title="数学基础">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.f28a5900727daf229b1f0f5ca2915f16622250648e6913fcb967abe045e2c469.js" integrity="sha256-8opZAHJ9ryKbHw9copFfFmIiUGSOaRP8uWer4EXixGk=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/en"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+  
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        English
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/docs/crypto/basics/math/" class="flex flex-auto" data-lang="zh" hreflang="zh-CN">
+          中文
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/" class="">
+      Cryptography</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/" class="">
+      Fundamentals</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/math/" class="active">
+      Mathematical foundations</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/" class="">
+      Algorithms</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>Mathematical foundations</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-modular-arithmetic">1. Modular arithmetic</a></li>
+    <li><a href="#2-gcd-and-modular-inverses">2. GCD and modular inverses</a></li>
+    <li><a href="#3-eulers-totient-and-eulers-theorem">3. Euler&rsquo;s totient and Euler&rsquo;s theorem</a></li>
+    <li><a href="#4-fast-modular-exponentiation-square-and-multiply">4. Fast modular exponentiation (square-and-multiply)</a></li>
+    <li><a href="#5-chinese-remainder-theorem-crt">5. Chinese remainder theorem (CRT)</a></li>
+    <li><a href="#6-primes-and-primality-testing">6. Primes and primality testing</a></li>
+    <li><a href="#7-the-finite-field-gf2-byte-arithmetic-in-aes">7. The finite field GF(2⁸): byte arithmetic in AES</a></li>
+    <li><a href="#8-the-finite-field-gf2-authentication-in-gcm">8. The finite field GF(2¹²⁸): authentication in GCM</a></li>
+    <li><a href="#9-which-articles-use-which-maths">9. Which articles use which maths</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="mathematical-foundations">Mathematical foundations<a class="anchor" href="#mathematical-foundations">#</a></h1>
+<blockquote class='book-hint '>
+<p>This page covers only the maths the later articles actually use, with a small example you can work by hand for each idea. The RSA parts reuse the parameters from <a href="../../algorithms/rsa-x509/">RSA_X_509</a>: <code>p = 61, q = 53, e = 17</code>.</p>
+</blockquote><h2 id="1-modular-arithmetic">1. Modular arithmetic<a class="anchor" href="#1-modular-arithmetic">#</a></h2>
+<p><code>a mod n</code> is the remainder of <code>a</code> divided by <code>n</code>, a value in <code>0 … n−1</code>. If <code>a</code> and <code>b</code> leave the same remainder modulo <code>n</code>, we write <code>a ≡ b (mod n)</code> (they are congruent).</p>
+<p>Addition, subtraction and multiplication can all reduce first and compute afterwards:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>(a + b) mod n = ((a mod n) + (b mod n)) mod n
+</span></span><span style="display:flex;"><span>(a · b) mod n = ((a mod n) · (b mod n)) mod n</span></span></code></pre></div><p>This keeps every intermediate result below <code>n²</code>, so even huge exponents can be computed on a real machine.</p>
+<p><strong>XOR is addition modulo 2.</strong> For a single bit, <code>a ⊕ b = (a + b) mod 2</code>. So the XOR that appears everywhere in symmetric cryptography is a kind of modular arithmetic too: it satisfies <code>x ⊕ k ⊕ k = x</code>, which is why stream ciphers and the modes of operation can recover the plaintext.</p>
+<h2 id="2-gcd-and-modular-inverses">2. GCD and modular inverses<a class="anchor" href="#2-gcd-and-modular-inverses">#</a></h2>
+<p><strong>Modular inverse</strong>: if <code>a · x ≡ 1 (mod n)</code>, then <code>x</code> is the inverse of <code>a</code> modulo <code>n</code>, written <code>a⁻¹ mod n</code>. It exists exactly when <code>gcd(a, n) = 1</code> (the two are coprime).</p>
+<p>RSA&rsquo;s private exponent <code>d = e⁻¹ mod φ(n)</code> is a modular inverse, found with the <strong>extended Euclidean algorithm</strong>. For <code>e = 17, φ(n) = 3120</code>:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Divide repeatedly:                Substitute back:
+</span></span><span style="display:flex;"><span>3120 = 17 × 183 + 9               1 = 9 − 8
+</span></span><span style="display:flex;"><span>  17 =  9 ×   1 + 8                 = 9 − (17 − 9)      = 2·9 − 17
+</span></span><span style="display:flex;"><span>   9 =  8 ×   1 + 1                 = 2·(3120 − 183·17) − 17
+</span></span><span style="display:flex;"><span>   8 =  1 ×   8 + 0                 = 2·3120 − 367·17</span></span></code></pre></div><p>So <code>17 × (−367) ≡ 1 (mod 3120)</code>, and <code>d = −367 + 3120 = 2753</code>.</p>
+<h2 id="3-eulers-totient-and-eulers-theorem">3. Euler&rsquo;s totient and Euler&rsquo;s theorem<a class="anchor" href="#3-eulers-totient-and-eulers-theorem">#</a></h2>
+<p><strong>Euler&rsquo;s totient</strong> <code>φ(n)</code> counts the numbers in <code>1 … n</code> that are coprime to <code>n</code>. For a prime <code>p</code>, <code>φ(p) = p − 1</code>; for a product of two distinct primes, <code>φ(p·q) = (p − 1)(q − 1)</code>. For example <code>φ(3233) = 60 × 52 = 3120</code>.</p>
+<p><strong>Euler&rsquo;s theorem</strong>: if <code>gcd(a, n) = 1</code>, then</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>a^φ(n) ≡ 1 (mod n)</span></span></code></pre></div><p>When <code>n</code> is prime this is <strong>Fermat&rsquo;s little theorem</strong>, <code>a^(p−1) ≡ 1 (mod p)</code>.</p>
+<p><strong>Why RSA decryption works</strong>: <code>e·d ≡ 1 (mod φ(n))</code>, that is <code>e·d = 1 + k·φ(n)</code>, so</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>(mᵉ)ᵈ = m^(1 + k·φ(n)) = m · (m^φ(n))ᵏ ≡ m · 1ᵏ = m (mod n)</span></span></code></pre></div><p>(When <code>m</code> is not coprime to <code>n</code>, checking modulo <code>p</code> and modulo <code>q</code> separately with the Chinese remainder theorem gives the same result.)</p>
+<p>Knowing <code>n</code> is easy, but without factoring it into <code>p</code> and <code>q</code> you cannot compute <code>φ(n)</code>, and so cannot find <code>d</code>. RSA&rsquo;s security rests on the <strong>difficulty of factoring large integers</strong>.</p>
+<h2 id="4-fast-modular-exponentiation-square-and-multiply">4. Fast modular exponentiation (square-and-multiply)<a class="anchor" href="#4-fast-modular-exponentiation-square-and-multiply">#</a></h2>
+<p>You can&rsquo;t compute <code>m^e</code> first and reduce afterwards: a 2048-bit number raised to the 65537th power is astronomically large. Instead, walk the exponent&rsquo;s binary digits, <strong>squaring repeatedly and reducing at every step</strong>.</p>
+<p>For <code>65¹⁷ mod 3233</code>, with <code>17 = 10001₂ = 16 + 1</code>:</p>
+<table>
+	<thead>
+			<tr>
+					<th>Step</th>
+					<th>Computation</th>
+					<th>Result</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>65¹</td>
+					<td></td>
+					<td>65</td>
+			</tr>
+			<tr>
+					<td>65²</td>
+					<td>65² mod 3233</td>
+					<td>992</td>
+			</tr>
+			<tr>
+					<td>65⁴</td>
+					<td>992² mod 3233</td>
+					<td>1232</td>
+			</tr>
+			<tr>
+					<td>65⁸</td>
+					<td>1232² mod 3233</td>
+					<td>1547</td>
+			</tr>
+			<tr>
+					<td>65¹⁶</td>
+					<td>1547² mod 3233</td>
+					<td>789</td>
+			</tr>
+			<tr>
+					<td>65¹⁷ = 65¹⁶ · 65¹</td>
+					<td>789 × 65 mod 3233</td>
+					<td><strong>2790</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p>A <code>k</code>-bit exponent needs at most <code>k</code> squarings and <code>k</code> multiplications. That is why <code>e = 65537 = 10000000000000001₂</code> is popular: it has only two 1 bits, so encryption takes 16 squarings and a single multiplication.</p>
+<h2 id="5-chinese-remainder-theorem-crt">5. Chinese remainder theorem (CRT)<a class="anchor" href="#5-chinese-remainder-theorem-crt">#</a></h2>
+<p>If <code>p</code> and <code>q</code> are coprime, a number modulo <code>n = p·q</code> is uniquely determined by its remainders modulo <code>p</code> and modulo <code>q</code>. RSA&rsquo;s private-key operation uses this to replace one large computation modulo <code>n</code> with two smaller ones modulo <code>p</code> and <code>q</code>, about 4 times faster. That is what the <code>dP</code>, <code>dQ</code> and <code>qInv</code> fields of a PKCS#1 private key are for:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>dP = d mod (p−1)     dQ = d mod (q−1)     qInv = q⁻¹ mod p
+</span></span><span style="display:flex;"><span>m₁ = c^dP mod p      m₂ = c^dQ mod q
+</span></span><span style="display:flex;"><span>h  = qInv · (m₁ − m₂) mod p
+</span></span><span style="display:flex;"><span>m  = m₂ + h · q</span></span></code></pre></div><p>Checking with <code>c = 2790</code>:</p>
+<table>
+	<thead>
+			<tr>
+					<th>Quantity</th>
+					<th>Value</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>dP = 2753 mod 60</td>
+					<td>53</td>
+			</tr>
+			<tr>
+					<td>dQ = 2753 mod 52</td>
+					<td>49</td>
+			</tr>
+			<tr>
+					<td>qInv = 53⁻¹ mod 61</td>
+					<td>38 (53 × 38 = 2014 = 33 × 61 + 1)</td>
+			</tr>
+			<tr>
+					<td>m₁ = 2790⁵³ mod 61</td>
+					<td>4</td>
+			</tr>
+			<tr>
+					<td>m₂ = 2790⁴⁹ mod 53</td>
+					<td>12</td>
+			</tr>
+			<tr>
+					<td>h = 38 × (4 − 12) mod 61</td>
+					<td>1</td>
+			</tr>
+			<tr>
+					<td>m = 12 + 1 × 53</td>
+					<td><strong>65</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="6-primes-and-primality-testing">6. Primes and primality testing<a class="anchor" href="#6-primes-and-primality-testing">#</a></h2>
+<p>RSA needs two random primes of 1024 bits or more. Primes are common enough (roughly one in every <code>ln N</code> numbers) that the method is simple: pick a random odd number, test whether it is prime, and move on to the next candidate if not.</p>
+<p>The test is the probabilistic <strong>Miller–Rabin</strong> algorithm, based on Fermat&rsquo;s little theorem and a stronger form of it. A composite number passes one round with probability at most 1/4, so after a few dozen rounds the chance of error is negligible. Factoring <code>n</code>, on the other hand, has no known efficient algorithm. That asymmetry is exactly what RSA relies on.</p>
+<h2 id="7-the-finite-field-gf2-byte-arithmetic-in-aes">7. The finite field GF(2⁸): byte arithmetic in AES<a class="anchor" href="#7-the-finite-field-gf2-byte-arithmetic-in-aes">#</a></h2>
+<p>AES treats each byte as a polynomial whose coefficients are 0 or 1. For example <code>0x57 = 01010111₂</code> is <code>x⁶ + x⁴ + x² + x + 1</code>.</p>
+<ul>
+<li><strong>Addition</strong>: add coefficients modulo 2, which is <strong>bitwise XOR</strong>. <code>0x57 + 0x83 = 0xD4</code>.</li>
+<li><strong>Multiplication</strong>: multiply the polynomials, then reduce modulo the irreducible polynomial <code>x⁸ + x⁴ + x³ + x + 1</code> (<code>0x11B</code>). The result is again one byte.</li>
+</ul>
+<p>Multiplication is built on <strong>xtime</strong> (multiply by <code>x</code>, i.e. by <code>0x02</code>): shift left one bit, and if a bit falls off the top, XOR with <code>0x1B</code>. Any product can be assembled from xtime and XOR:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>0x57 · 0x02 = 0xAE
+</span></span><span style="display:flex;"><span>0x57 · 0x13 = 0x57 · (0x10 ⊕ 0x02 ⊕ 0x01) = 0xFE
+</span></span><span style="display:flex;"><span>0x57 · 0x83 = 0xC1            (the example from FIPS 197)</span></span></code></pre></div><p>Every non-zero byte has a multiplicative inverse in this field, for example <code>0x53⁻¹ = 0xCA</code>. Where AES uses it:</p>
+<table>
+	<thead>
+			<tr>
+					<th>AES step</th>
+					<th>Finite-field operation</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>SubBytes</td>
+					<td>S-box = inverse in GF(2⁸) + an affine transformation</td>
+			</tr>
+			<tr>
+					<td>MixColumns</td>
+					<td>each column multiplied by a matrix of <code>0x01</code>, <code>0x02</code>, <code>0x03</code></td>
+			</tr>
+			<tr>
+					<td>AddRoundKey</td>
+					<td>addition in GF(2⁸), i.e. XOR</td>
+			</tr>
+			<tr>
+					<td>Key expansion</td>
+					<td>the round constants <code>Rcon</code> are successive powers of <code>0x02</code></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="8-the-finite-field-gf2-authentication-in-gcm">8. The finite field GF(2¹²⁸): authentication in GCM<a class="anchor" href="#8-the-finite-field-gf2-authentication-in-gcm">#</a></h2>
+<p>GHASH in <a href="../../algorithms/aes-gcm/">AES_GCM</a> treats each 16-byte block as an element of GF(2¹²⁸), reduced modulo <code>x¹²⁸ + x⁷ + x² + x + 1</code>. The authentication tag comes from evaluating a polynomial in the ciphertext blocks at the hash subkey <code>H</code>:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>GHASH = ((X₁ · H ⊕ X₂) · H ⊕ … ⊕ Xₘ) · H</span></span></code></pre></div><p>Addition is again XOR, and multiplication is polynomial multiplication with reduction. Note that GCM uses a <strong>bit-reflected</strong> convention: the first bit of a block is the coefficient of <code>x⁰</code>, which is why implementations write the reduction constant as starting with <code>0xE1</code>.</p>
+<h2 id="9-which-articles-use-which-maths">9. Which articles use which maths<a class="anchor" href="#9-which-articles-use-which-maths">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Concept</th>
+					<th>Used in</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Modular arithmetic, fast modular exponentiation</td>
+					<td><a href="../../algorithms/rsa-x509/">RSA_X_509</a> and every RSA padding and signature scheme</td>
+			</tr>
+			<tr>
+					<td>Modular inverses, Euler&rsquo;s theorem</td>
+					<td>RSA key generation and why decryption is correct</td>
+			</tr>
+			<tr>
+					<td>Chinese remainder theorem</td>
+					<td>CRT decryption in <a href="../../algorithms/rsa-oaep/">RSA-PKCS-OAEP</a></td>
+			</tr>
+			<tr>
+					<td>XOR (addition in GF(2))</td>
+					<td>every mode of operation, and the <a href="../../algorithms/mgf1/">MGF1</a> mask</td>
+			</tr>
+			<tr>
+					<td>GF(2⁸)</td>
+					<td>the S-box and MixColumns in <a href="../../algorithms/aes-ecb/">AES_ECB</a></td>
+			</tr>
+			<tr>
+					<td>GF(2¹²⁸)</td>
+					<td>GHASH in <a href="../../algorithms/aes-gcm/">AES_GCM</a></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="references">References<a class="anchor" href="#references">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/fips/197/final">FIPS 197</a>: the AES standard; section 4 covers GF(2⁸) arithmetic</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8017">RFC 8017</a>: PKCS#1 v2.2, RSA and the CRT private-key representation</li>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">NIST SP 800-38D</a>: GCM and GHASH</li>
+<li><a href="https://csrc.nist.gov/pubs/fips/186-5/final">FIPS 186-5</a> Appendix B: prime generation and Miller–Rabin testing</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/en/docs/crypto/basics/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>Fundamentals</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/en/docs/crypto/algorithms/" class="flex align-center">
+        <span>Algorithms</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-modular-arithmetic">1. Modular arithmetic</a></li>
+    <li><a href="#2-gcd-and-modular-inverses">2. GCD and modular inverses</a></li>
+    <li><a href="#3-eulers-totient-and-eulers-theorem">3. Euler&rsquo;s totient and Euler&rsquo;s theorem</a></li>
+    <li><a href="#4-fast-modular-exponentiation-square-and-multiply">4. Fast modular exponentiation (square-and-multiply)</a></li>
+    <li><a href="#5-chinese-remainder-theorem-crt">5. Chinese remainder theorem (CRT)</a></li>
+    <li><a href="#6-primes-and-primality-testing">6. Primes and primality testing</a></li>
+    <li><a href="#7-the-finite-field-gf2-byte-arithmetic-in-aes">7. The finite field GF(2⁸): byte arithmetic in AES</a></li>
+    <li><a href="#8-the-finite-field-gf2-authentication-in-gcm">8. The finite field GF(2¹²⁸): authentication in GCM</a></li>
+    <li><a href="#9-which-articles-use-which-maths">9. Which articles use which maths</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

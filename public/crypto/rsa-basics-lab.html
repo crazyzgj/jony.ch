@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RSA 基础实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+<style>
+.bl-fig svg{display:block;width:100%;height:auto;max-width:480px;margin:0 auto;font-family:var(--f-mono)}
+.bl-fig text{font-size:11px;fill:var(--fg)}
+.bl-fig text.sm{font-size:9px;fill:var(--fg-2)}
+.bl-fig text.lb{font:12px var(--f-sans);fill:var(--fg-2)}
+.bl-fig text.big{font:600 13px var(--f-sans);fill:var(--fg)}
+.bl-fig text.acc{fill:var(--accent);font-weight:600}
+.lgd{display:inline-flex;gap:5px;align-items:center;margin-right:12px;white-space:nowrap}
+.lgd i{display:inline-block;width:11px;height:11px;border-radius:2px;border:1px solid var(--line)}
+.tbl{border-collapse:collapse;font:12px/1.4 var(--f-mono)}
+.tbl td,.tbl th{border:1px solid var(--line);padding:2px 7px;text-align:right}
+.tbl th{font:500 11px var(--f-sans);color:var(--fg-2);background:var(--surface-2)}
+.tbl tr.hl td{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>RSA 基础实验台</h1>
+    <p class="lead">用两位数以内的小素数把 RSA 从头算一遍:选素数、求 φ(n)、求私钥 d、平方-乘加密、解密,再看它为什么成立。每一步都配一张图。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field">
+      <label for="p">素数 p</label>
+      <select id="p"></select>
+    </div>
+    <div class="field">
+      <label for="q">素数 q</label>
+      <select id="q"></select>
+    </div>
+    <div class="field">
+      <label for="e">公钥指数 e</label>
+      <select id="e"></select>
+    </div>
+    <div class="field">
+      <label for="m">明文 m(0 ≤ m &lt; n)</label>
+      <input type="text" id="m" value="7" inputmode="numeric" autocomplete="off">
+      <span class="cap" id="cap"></span>
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+
+  <footer>为了能看清每个数字,这里的素数都非常小,n 最多 221,几毫秒就能被分解。真实的 RSA 使用 1024 位以上的素数,原理完全相同。</footer>
+</div>
+
+<script src="basics-lab.js"></script>
+<script>
+(function(){
+const B=BasicsLab,{mod,gcd,egcd,inv,powSteps,powmod,sup,esc}=B;
+const PRIMES=[3,5,7,11,13,17];
+const $=id=>document.getElementById(id);
+for(const id of['p','q'])$(id).innerHTML=PRIMES.map(x=>`<option value="${x}">${x}</option>`).join('');
+$('p').value='5';$('q').value='11';
+let eSig='';
+
+/* ---------- SVG 小工具 ---------- */
+const W=460;
+const svg=(h,body)=>`<svg viewBox="0 0 ${W} ${h}" role="img">${body}</svg>`;
+const rect=(x,y,w,h,f,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" style="fill:var(${f});stroke:var(--line)" ${extra}/>`;
+const txt=(x,y,s,cls='',anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" dominant-baseline="central" class="${cls}">${s}</text>`;
+const lgd=items=>items.map(([f,s])=>`<span class="lgd"><i style="background:var(${f})"></i>${s}</span>`).join('');
+
+/* 数字方格:cells = [{v, f(颜色变量), hl(加粗外框), t(文字)}] */
+function grid(cells,cols,opt={}){
+  const gap=2,cw=Math.min(opt.max||34,(W-2*gap-(cols-1)*gap)/cols),rows=Math.ceil(cells.length/cols);
+  const h=rows*(cw+gap)+(opt.top||0)+6;
+  let s='';
+  cells.forEach((c,i)=>{
+    const x=(W-(cols*(cw+gap)-gap))/2+(i%cols)*(cw+gap),y=(opt.top||0)+Math.floor(i/cols)*(cw+gap)+2;
+    s+=`<rect x="${x}" y="${y}" width="${cw}" height="${cw}" rx="3" style="fill:var(${c.f||'--surface'});stroke:${c.hl?'var(--accent)':'var(--line)'};stroke-width:${c.hl?2.4:1}"/>`;
+    s+=txt(x+cw/2,y+cw/2,c.t!=null?c.t:c.v,cw<20?'sm':'');
+  });
+  return{h,s};
+}
+
+/* 模 n 的"时钟":n 个刻度点排成一圈 */
+function clock(n,opt={}){
+  const cx=W/2,cy=200,r=160,h=400;
+  const pt=v=>{const a=-Math.PI/2+2*Math.PI*v/n;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+  let s=`<circle cx="${cx}" cy="${cy}" r="${r}" style="fill:none;stroke:var(--line)"/>`;
+  const step=n<=60?1:n<=120?2:5;
+  for(let v=0;v<n;v++){
+    const[x,y]=pt(v);s+=`<circle cx="${x}" cy="${y}" r="${n>120?1.6:2.4}" style="fill:var(--fg-2)"/>`;
+    if(v%(step*5)===0&&!(opt.marks||{})[v]){const[lx,ly]=[cx+(r+16)*Math.cos(-Math.PI/2+2*Math.PI*v/n),cy+(r+16)*Math.sin(-Math.PI/2+2*Math.PI*v/n)];s+=txt(lx,ly,v,'sm');}
+  }
+  // 路径(带箭头的弦)
+  s+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+      <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--err)"/></marker></defs>`;
+  for(const[path,color,mk]of opt.paths||[]){
+    for(let i=0;i+1<path.length;i++){
+      if(path[i]===path[i+1])continue;
+      const[x1,y1]=pt(path[i]),[x2,y2]=pt(path[i+1]);
+      const mx=(x1+x2)/2,my=(y1+y2)/2,qx=mx+(cx-mx)*0.35,qy=my+(cy-my)*0.35;
+      s+=`<path d="M${x1} ${y1}Q${qx} ${qy} ${x2} ${y2}" style="fill:none;stroke:var(${color});stroke-width:1.8;opacity:.85" marker-end="url(#${mk})"/>`;
+    }
+  }
+  for(const[v,label,f]of Object.entries(opt.marks||{}).map(([k,x])=>[+k,...x])){
+    const[x,y]=pt(v);const a=-Math.PI/2+2*Math.PI*v/n;
+    s+=`<circle cx="${x}" cy="${y}" r="6.5" style="fill:var(${f});stroke:var(--fg);stroke-width:1.2"/>`;
+    if(label)s+=txt(cx+(r+26)*Math.cos(a),cy+(r+24)*Math.sin(a),esc(label),'big');
+  }
+  s+=txt(cx,cy-8,`模 ${n}`,'lb')+txt(cx,cy+10,`0 … ${n-1}`,'sm');
+  return svg(h,s);
+}
+
+/* m → c 散点图 */
+function scatter(n,e,m){
+  const L=46,T=14,S=380,h=S+T+44;
+  const X=v=>L+v/(n-1)*S,Y=v=>T+S-v/(n-1)*S;
+  let s=`<rect x="${L}" y="${T}" width="${S}" height="${S}" style="fill:var(--surface);stroke:var(--line)"/>`;
+  s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(n-1)}" y2="${Y(n-1)}" style="stroke:var(--line);stroke-dasharray:4 4"/>`;
+  for(let v=0;v<n;v++){const c=powmod(v,e,n);s+=`<circle cx="${X(v)}" cy="${Y(c)}" r="${n>120?2:2.8}" style="fill:var(${c===v?'--fg-2':'--accent'});opacity:${c===v?.6:.8}"/>`;}
+  const c=powmod(m,e,n);
+  s+=`<line x1="${X(m)}" y1="${Y(0)}" x2="${X(m)}" y2="${Y(c)}" style="stroke:var(--err);stroke-dasharray:3 3"/><line x1="${X(0)}" y1="${Y(c)}" x2="${X(m)}" y2="${Y(c)}" style="stroke:var(--err);stroke-dasharray:3 3"/>`;
+  s+=`<circle cx="${X(m)}" cy="${Y(c)}" r="6" style="fill:var(--err)"/>`;
+  s+=txt(X(m),T+S+12,m,'acc')+txt(L-6,Y(c),c,'acc','end');
+  s+=txt(L+S/2,T+S+30,'明文 m →','lb')+`<text x="14" y="${T+S/2}" transform="rotate(-90 14 ${T+S/2})" text-anchor="middle" class="lb">密文 c = mᵉ mod n →</text>`;
+  return svg(h,s);
+}
+
+/* m^k mod n 的柱状图 */
+function bars(n,m,K,marks){
+  const L=36,T=16,Wd=W-L-10,H=230,h=H+T+44,bw=Wd/K;
+  let s=`<line x1="${L}" y1="${T+H}" x2="${L+Wd}" y2="${T+H}" style="stroke:var(--line)"/>`;
+  s+=`<line x1="${L}" y1="${T+H-m/(n-1)*H}" x2="${L+Wd}" y2="${T+H-m/(n-1)*H}" style="stroke:var(--err);stroke-dasharray:4 3;opacity:.6"/>`;
+  s+=txt(L-4,T+H-m/(n-1)*H,m,'acc','end')+txt(L-4,T+H,0,'sm','end')+txt(L-4,T,n-1,'sm','end');
+  for(let k=1;k<=K;k++){
+    const v=powmod(m,k,n),hh=Math.max(1,v/(n-1)*H),hit=marks[k];
+    s+=`<rect x="${L+(k-1)*bw+bw*.1}" y="${T+H-hh}" width="${Math.max(.8,bw*.8)}" height="${hh}" style="fill:var(${hit?'--err':v===m?'--accent':'--r-lh'})"/>`;
+    if(hit)s+=txt(L+(k-.5)*bw,T+H+12,hit,'acc');
+  }
+  s+=txt(L+Wd/2,T+H+32,'指数 k = 1, 2, 3, …(柱高 = mᵏ mod n)','lb');
+  return svg(h,s);
+}
+
+const fmtPow=(b,e,n,v)=>`${b}${sup(e)} mod ${n} = ${v}`;
+
+function read(){
+  const p=+$('p').value,q=+$('q').value;
+  if(p===q)throw Error('p 和 q 必须是两个不同的素数(p = q 时 φ(n) 的公式不成立,而且 n 开平方就能分解)。');
+  const n=p*q,phi=(p-1)*(q-1);
+  const all=[];for(let e=3;e<phi;e++)if(gcd(e,phi)===1)all.push(e);
+  let es=all.filter(e=>inv(e,phi)!==e);if(!es.length)es=all;  // φ(n) 很小时所有 e 都满足 d = e,只好保留
+  const sig=p+','+q;
+  if(sig!==eSig){
+    const old=+$('e').value;eSig=sig;
+    $('e').innerHTML=es.map(x=>`<option value="${x}">${x}</option>`).join('');
+    $('e').value=String(es.includes(old)?old:es.includes(7)?7:es[0]);
+  }
+  const e=+$('e').value;
+  const mt=$('m').value.trim();
+  if(!/^\d+$/.test(mt))throw Error('明文 m 需要是一个非负整数。');
+  const m=+mt;
+  $('cap').textContent=`n = ${n},可取 0 … ${n-1}`;$('cap').classList.toggle('over',m>=n);
+  if(m>=n)throw Error(`明文 m 必须小于 n = ${n}:模 n 运算的结果只能落在 0 … ${n-1},更大的 m 解密后会变成 m mod n。`);
+  return{p,q,n,phi,e,m,es};
+}
+
+function build({p,q,n,phi,e,m,es}){
+  const d=inv(e,phi),eg=egcd(phi,e),enc=powSteps(m,e,n),c=enc.v,dec=powSteps(c,d,n);
+  const steps=[];
+
+  /* 1 选素数 */
+  {const MAX=40,cells=[];for(let v=2;v<=MAX;v++)cells.push({v,f:B.isPrime(v)?'--r-msg':'--surface',hl:v===p||v===q});
+   const g=grid(cells,10,{max:40});
+   steps.push({lane:'密钥生成',lb:'选素数',title:'1. 选两个不同的素数 p、q',
+     svg:svg(g.h,g.s),cap:lgd([['--r-msg','素数'],['--surface','合数']])+` 加粗框:选中的 p = ${p}、q = ${q}`,
+     desc:`RSA 的一切都从两个<b>保密</b>的素数开始。素数只能被 1 和自身整除,上图中绿色的格子就是 40 以内的素数。`,
+     note:'真实的 RSA-2048 中,p 和 q 各约 1024 位(300 多位十进制数),由随机数 + Miller–Rabin 素性检测生成。',
+     formula:`p = ${p}\nq = ${q}\n\n两者都要保密;生成密钥后可以丢弃(或只保存在私钥里用于 CRT 加速)。`,
+     rows:[['p',p],['q',q]]});}
+
+  /* 2 n = pq */
+  {let s='';const cw=Math.min(34,(W-60)/q),top=20;
+   for(let r=0;r<p;r++)for(let k=0;k<q;k++){const x=(W-q*cw)/2+k*cw+cw/2,y=top+r*cw+cw/2;s+=`<circle cx="${x}" cy="${y}" r="${cw*.3}" style="fill:var(--r-lh);stroke:var(--fg-2);stroke-width:.6"/>`;}
+   const gh=top+p*cw;
+   s+=txt(W/2,8,`q = ${q} 列`,'lb')+`<text x="${(W-q*cw)/2-10}" y="${top+p*cw/2}" text-anchor="end" dominant-baseline="central" class="lb">p = ${p} 行</text>`;
+   s+=txt(W/2,gh+20,`${p} × ${q} = ${n} 个点`,'big');
+   steps.push({lane:'密钥生成',lb:'n = p·q',title:'2. 模数 n = p · q',
+     svg:svg(gh+36,s),cap:`把 n 个点排成 p 行 q 列的长方形:相乘很容易,但只给你 ${n} 个点,要还原出长方形的边长就得"分解"。`,
+     desc:`n 是公钥的一部分,公开给所有人。乘法很快;反过来,已知 n 求 p、q(<b>整数分解</b>)在数字很大时没有已知的快速算法,这就是 RSA 的安全基础。`,
+     formula:`n = p × q = ${p} × ${q} = ${n}\n\nn 的二进制长度 = ${n.toString(2).length} 位(这就是"RSA-${n.toString(2).length}")`,
+     rows:[['n',n],['n 的二进制',n.toString(2)]]});}
+
+  /* 3 φ(n) */
+  {const cells=[];for(let v=1;v<=n;v++){const a=v%p===0,b=v%q===0;cells.push({v,f:a&&b?'--r-bad':a?'--r-sep':b?'--r-sd':'--r-msg'});}
+   const g=grid(cells,q,{max:34});
+   steps.push({lane:'密钥生成',lb:'φ(n)',title:'3. 欧拉函数 φ(n) = (p − 1)(q − 1)',
+     svg:svg(g.h,g.s),cap:lgd([['--r-msg','与 n 互素'],['--r-sep',`${p} 的倍数`],['--r-sd',`${q} 的倍数`],['--r-bad','n 本身']]),
+     desc:`φ(n) 是 1 … n 中与 n <b>互素</b>(没有公因数)的数的个数。把 1 … ${n} 按每行 ${q} 个排开:${q} 的倍数正好是最后一列,共 ${p} 个;${p} 的倍数有 ${q} 个;n 本身被数了两次。剩下的绿色格子就是 φ(n)。`,
+     note:'只有知道 p、q 才能这样数出 φ(n)。攻击者只有 n,不分解就算不出 φ(n)。',
+     formula:`φ(n) = n − (${p} 的倍数) − (${q} 的倍数) + 1\n     = ${n} − ${q} − ${p} + 1\n     = (p − 1)(q − 1) = ${p-1} × ${q-1} = ${phi}`,
+     rows:[['φ(n)',phi],['绿色格子数',cells.filter(c=>c.f==='--r-msg').length]]});}
+
+  /* 4 选 e */
+  {const cells=[];for(let v=1;v<phi;v++)cells.push({v,f:v>1&&gcd(v,phi)===1?'--r-msg':'--surface',hl:v===e});
+   const g=grid(cells,Math.min(16,Math.max(8,Math.ceil(Math.sqrt(phi*1.6)))),{max:34});
+   const fs=[];let t=phi;for(let k=2;k<=t;k++)if(t%k===0){fs.push(k);while(t%k===0)t/=k;}
+   steps.push({lane:'密钥生成',lb:'选 e',title:'4. 选公钥指数 e',
+     svg:svg(g.h,g.s),cap:lgd([['--r-msg','与 φ(n) 互素,可以当 e'],['--surface','不行']])+` 加粗框:e = ${e}`,
+     desc:`e 要满足 1 &lt; e &lt; φ(n) 且 <b>gcd(e, φ(n)) = 1</b>,否则不存在私钥 d。φ(n) = ${phi} 的素因子是 ${fs.join('、')},所以它们的倍数都不能选。`,
+     note:'实际中几乎总是选 e = 65537 = 2¹⁶ + 1:它是素数,二进制只有两个 1,加密很快。参数栏里列出的是本例可用的 e(尽量去掉了 d = e 的情况,否则公钥和私钥一样,不便演示)。',
+     formula:`gcd(${e}, ${phi}) = ${gcd(e,phi)}   ✓\n\n可选的 e 共 ${es.length} 个:${es.slice(0,24).join(', ')}${es.length>24?' …':''}`,
+     rows:[['e',e],['gcd(e, φ(n))',gcd(e,phi)],['φ(n) 的素因子',fs.join(', ')]]});}
+
+  /* 5 求 d */
+  {const hops=[];for(let k=0;k<=d;k++)hops.push(k*e%phi);
+   const marks={0:['','--surface'],[e%phi]:[`e = ${e}`,'--r-lh'],1:[`1(第 ${d} 跳)`,'--r-msg']};
+   const tbl=eg.rows.map(r=>`${String(r.a).padStart(4)} = ${String(r.b).padStart(3)} × ${String(r.q).padStart(2)} + ${r.r}`).join('\n');
+   steps.push({lane:'密钥生成',lb:'求 d',title:'5. 私钥 d = e⁻¹ mod φ(n)',
+     svg:clock(phi,{paths:[[hops,'--accent','ar']],marks}),
+     cap:`在模 ${phi} 的圆上从 0 出发,每次往前跳 e = ${e} 格:跳到第 <b>${d}</b> 次时正好落在 1 上,所以 d = ${d}。`,
+     desc:`d 是 e 在模 φ(n) 下的<b>逆元</b>:e · d ≡ 1 (mod φ(n))。图上的跳格是最直观的理解;实际用<b>扩展欧几里得算法</b>求,几十步就能算出 2048 位的 d。`,
+     formula:`扩展欧几里得(辗转相除):\n${tbl}\n\n回代得 ${phi}·(${eg.x}) + ${e}·(${eg.y}) = 1\nd = ${eg.y} mod ${phi} = ${d}\n\n验证:e · d = ${e} × ${d} = ${e*d} = ${Math.floor(e*d/phi)} × ${phi} + 1  ✓`,
+     rows:[['d',d],['e · d',e*d],['e · d mod φ(n)',e*d%phi],['公钥',`(n, e) = (${n}, ${e})`],['私钥',`(n, d) = (${n}, ${d})`]]});}
+
+  /* 6 明文 */
+  steps.push({lane:'加密与解密',lb:'明文 m',title:'6. 明文是模 n 圆上的一个点',
+    svg:clock(n,{marks:{[m]:[`m = ${m}`,'--r-msg']}}),
+    cap:`模 ${n} 的世界里只有 0 … ${n-1} 这 ${n} 个数,排成一圈:${n-1} 再加 1 就回到 0。`,
+    desc:`RSA 加密的对象是一个整数 m,必须满足 0 ≤ m &lt; n。真实应用中,消息先经过填充(<a href="/docs/crypto/algorithms/rsa-pkcs/" target="_top">PKCS#1</a>、<a href="/docs/crypto/algorithms/rsa-oaep/" target="_top">OAEP</a>)变成一个与 n 一样长的大整数。`,
+    formula:`m = ${m}\n0 ≤ m < n = ${n}  ✓`,
+    rows:[['m',m],['m 的二进制',m.toString(2)]]});
+
+  /* 7 加密 */
+  {const path=[1,...enc.rows.flatMap(r=>r.bit==='1'?[r.sq,r.v]:[r.sq])];
+   const tbl=enc.rows.map((r,i)=>`${r.bit}   ${String(r.prev).padStart(3)}² = ${String(r.sq).padStart(3)}${r.bit==='1'?`   × ${m} → ${r.v}`:''}`).join('\n');
+   steps.push({lane:'加密与解密',lb:'加密',title:'7. 加密:c = mᵉ mod n(平方-乘)',
+     svg:clock(n,{paths:[[path,'--accent','ar']],marks:{[m]:[`m = ${m}`,'--r-msg'],[c]:[`c = ${c}`,'--r-sd']}}),
+     cap:`箭头是平方-乘过程中经过的每个中间值:从 1 出发,在圆上"乱跳"几次,最后落在 c = ${c}。`,
+     desc:`按 e 的二进制位从高到低:每一位先<b>平方</b>,如果这一位是 1 再<b>乘以 m</b>,每一步都对 n 取模。e = ${e} = ${enc.bits}₂,共 ${enc.bits.length} 次平方、${[...enc.bits].filter(x=>x==='1').length} 次乘法。`,
+     formula:`e = ${e} = ${enc.bits}₂\n\n位  平方          乘 m\n${tbl}\n\nc = ${fmtPow(m,e,n,c)}`,
+     rows:[['c',c],['用到的公钥',`(n, e) = (${n}, ${e})`]]});}
+
+  /* 8 解密 */
+  {const path=[1,...dec.rows.flatMap(r=>r.bit==='1'?[r.sq,r.v]:[r.sq])];
+   const tbl=dec.rows.map(r=>`${r.bit}   ${String(r.prev).padStart(3)}² = ${String(r.sq).padStart(3)}${r.bit==='1'?`   × ${c} → ${r.v}`:''}`).join('\n');
+   steps.push({lane:'加密与解密',lb:'解密',title:'8. 解密:m = cᵈ mod n',
+     svg:clock(n,{paths:[[path,'--err','ar2']],marks:{[c]:[`c = ${c}`,'--r-sd'],[dec.v]:[`m = ${dec.v}`,'--r-msg']}}),
+     cap:`用私钥 d = ${d} 做同样的平方-乘,又跳回了 m = ${dec.v}。`,
+     desc:`解密和加密是同一种运算,只是把 e 换成 d。只有知道 d 的人能做这一步;而求 d 需要 φ(n),求 φ(n) 需要分解 n。`,
+     formula:`d = ${d} = ${dec.bits}₂\n\n位  平方          乘 c\n${tbl}\n\nm = ${fmtPow(c,d,n,dec.v)}   ${dec.v===m?'✓ 与原文相同':'✗'}`,
+     rows:[['解密结果',`${dec.v} ${dec.v===m?'<span class="ok">✓ 等于 m</span>':'<span class="bad">✗</span>'}`],['用到的私钥',`(n, d) = (${n}, ${d})`]]});}
+
+  /* 9 置换 */
+  {let fixed=[];for(let v=0;v<n;v++)if(powmod(v,e,n)===v)fixed.push(v);
+   steps.push({lane:'加密与解密',lb:'一一对应',title:'9. 加密是 0 … n−1 的一次"洗牌"',
+     svg:scatter(n,e,m),cap:`每个点是一对 (m, c)。每一行、每一列都恰好只有一个点:不同的明文一定得到不同的密文,所以能解密回去。灰点是 c = m 的"不动点"。`,
+     desc:`x ↦ xᵉ mod n 把 0 … n−1 一一映射回自身,是一个<b>置换</b>;x ↦ xᵈ mod n 是它的逆置换。点看起来杂乱无章,但这个洗牌完全确定:同一个 m 永远得到同一个 c,这正是<a href="/docs/crypto/algorithms/rsa-x509/" target="_top">原始 RSA</a> 不能直接用的原因之一。`,
+     note:`本例的不动点有 ${fixed.length} 个:${fixed.slice(0,12).join(', ')}${fixed.length>12?' …':''}。0、1、n−1 永远是不动点,这也是要先填充的原因。`,
+     formula:`对所有 m ∈ [0, ${n}):  c = m^${e} mod ${n}\n不同的 c 的个数 = ${new Set(Array.from({length:n},(_,v)=>powmod(v,e,n))).size} = n  ✓`,
+     rows:[['你的 (m, c)',`(${m}, ${c})`],['不动点个数',fixed.length]]});}
+
+  /* 10 为什么成立 */
+  {const ed=e*d,t=(ed-1)/phi,K=phi+1;let per=0;
+   if(gcd(m,n)===1){for(let k=1;k<=phi;k++)if(powmod(m,k,n)===1){per=k;break;}}
+   const marks={1:'1',[K]:`φ+1`};
+   steps.push({lane:'为什么成立',lb:'幂的循环',title:'10. 为什么 (mᵉ)ᵈ 会回到 m',
+     svg:bars(n,m,K,marks),
+     cap:`把 m¹, m², …, m<sup>φ(n)+1</sup> 依次取模画成柱子:它们会<b>周期性重复</b>。红色柱子是 k = 1 和 k = φ(n) + 1 = ${K},高度都等于 m。`,
+     desc:`欧拉定理:当 gcd(m, n) = 1 时,m<sup>φ(n)</sup> ≡ 1 (mod n),所以 mᵏ 每隔 φ(n) 步就回到原处。而 e·d = 1 + t·φ(n),指数 e·d 相当于从 k = 1 出发绕了 t = ${t} 整圈,于是 m<sup>e·d</sup> ≡ m。`,
+     note:gcd(m,n)===1?`本例 m = ${m} 的最小周期是 ${per}(第一次出现 mᵏ = 1),它整除 φ(n) = ${phi}。`:`本例 m = ${m} 与 n 不互素,欧拉定理不能直接用,但分别在模 ${p}、模 ${q} 下验证仍然成立,所以解密依然正确。`,
+     formula:`e · d = ${e} × ${d} = ${ed} = 1 + ${t} × ${phi}\n\nm^(e·d) = m^(1 + ${t}·φ(n))\n        = m · (m^φ(n))^${t}\n        ≡ m · 1 = m   (mod ${n})\n\n${m}^${ed} mod ${n} = ${powmod(m,ed,n)}`,
+     rows:[['e · d',ed],['m 的周期',per||'—(m 与 n 不互素)'],['φ(n)',phi]]});}
+
+  /* 11 签名 */
+  {const s=powmod(m,d,n),v=powmod(s,e,n);
+   steps.push({lane:'为什么成立',lb:'签名',title:'11. 反过来用:私钥签名,公钥验证',
+     svg:clock(n,{paths:[[[m,s],'--err','ar2'],[[s,v],'--accent','ar']],marks:{[m]:[`m = ${m}`,'--r-msg'],[s]:[`s = ${s}`,'--r-sep']}}),
+     cap:`红箭头:持有私钥的人算 s = mᵈ;绿箭头:任何人用公钥算 sᵉ,回到 m 就说明签名有效。`,
+     desc:`因为 e 和 d 在公式里是对称的,(mᵈ)ᵉ 同样等于 m。这就是 RSA 签名:只有私钥持有者能产生 s,所有人都能验证。真实的签名要先对消息做哈希和填充,见 <a href="/docs/crypto/algorithms/rsa-pkcs-sig/" target="_top">SHA1_RSA_PKCS</a> 和 <a href="/docs/crypto/algorithms/rsa-pss/" target="_top">PSS</a>。`,
+     formula:`签名:s = m^d mod n = ${m}^${d} mod ${n} = ${s}\n验证:s^e mod n = ${s}^${e} mod ${n} = ${v}   ${v===m?'✓ 等于 m':'✗'}`,
+     rows:[['签名 s',s],['验证结果',v===m?'<span class="ok">✓ 有效</span>':'<span class="bad">✗</span>']]});}
+
+  /* 12 破解 */
+  {const tries=[];let f=0;for(let k=2;k*k<=n;k++){tries.push(k);if(n%k===0){f=k;break;}}
+   const cells=tries.map(k=>({v:k,f:n%k===0?'--r-bad':'--surface',t:k}));
+   const g=grid(cells,Math.min(12,cells.length),{max:40,top:24});
+   const s=g.s+txt(W/2,10,`试除 n = ${n}:2, 3, 4, … 直到 √n ≈ ${Math.sqrt(n).toFixed(1)}`,'lb');
+   steps.push({lane:'为什么成立',lb:'分解 n',title:'12. 攻击者的路:分解 n',
+     svg:svg(g.h+4,s),cap:`试到 ${f} 时整除,n = ${f} × ${n/f}。小数字一眼就能分解,但对 2048 位的 n,目前最好的算法也需要远超宇宙年龄的时间。`,
+     desc:`攻击者只有公钥 (n, e)。一旦分解出 p、q,就能像第 3、5 步那样算出 φ(n) 和 d,私钥就暴露了。所以 RSA 的安全性 = 分解大整数的难度。`,
+     note:'量子计算机上的 Shor 算法能高效分解大整数,这是后量子密码研究的出发点。',
+     formula:`n = ${n}\n${n} ÷ ${f} = ${n/f}  → p, q = ${f}, ${n/f}\nφ(n) = ${f-1} × ${n/f-1} = ${phi}\nd = ${e}⁻¹ mod ${phi} = ${d}   私钥被恢复`,
+     rows:[['试除次数',tries.length],['RSA-2048 的 √n','约 2¹⁰²⁴,无法逐个试']]});}
+
+  return steps;
+}
+
+BasicsLab.run({read,build});
+})();
+</script>
+</body>
+</html>

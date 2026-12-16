@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="椭圆曲线密码的基础:曲线方程、点加法的几何意义与公式、无穷远点、有限域上的曲线、点乘与倍点-加法、离散对数难题,以及 ECDH 密钥交换。用 y² = x³ &#43; 2x &#43; 2 (mod 17) 手算每一步,附图形化交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/basics/ecc/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="椭圆曲线基础">
+	<meta property="og:description" content="椭圆曲线密码的基础:曲线方程、点加法的几何意义与公式、无穷远点、有限域上的曲线、点乘与倍点-加法、离散对数难题,以及 ECDH 密钥交换。用 y² = x³ &#43; 2x &#43; 2 (mod 17) 手算每一步,附图形化交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-12-14T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-12-14T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="椭圆曲线基础">
+	<meta itemprop="description" content="椭圆曲线密码的基础:曲线方程、点加法的几何意义与公式、无穷远点、有限域上的曲线、点乘与倍点-加法、离散对数难题,以及 ECDH 密钥交换。用 y² = x³ &#43; 2x &#43; 2 (mod 17) 手算每一步,附图形化交互实验台。">
+	<meta itemprop="datePublished" content="2026-12-14T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-14T00:00:00+00:00">
+	<meta itemprop="wordCount" content="677">
+
+<title>椭圆曲线基础 • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/docs/crypto/basics/ecc/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.705f9a3fd526168ccc2655dd67f96acd449c671362a2ac1c71b9d94a29850b35.js" integrity="sha256-cF&#43;aP9UmFozMJlXdZ/lqzUScZxNioqwccbnZSimFCzU=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/" class="">
+      密码学基础</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/math/" class="">
+      数学基础</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/rsa/" class="">
+      RSA 基础</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/ecc/" class="active">
+      椭圆曲线基础</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/" class="">
+      算法</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>椭圆曲线基础</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-为什么要用椭圆曲线">1. 为什么要用椭圆曲线</a></li>
+    <li><a href="#2-曲线方程">2. 曲线方程</a></li>
+    <li><a href="#3-点加法">3. 点加法</a></li>
+    <li><a href="#4-搬到有限域上">4. 搬到有限域上</a></li>
+    <li><a href="#5-点乘与循环群">5. 点乘与循环群</a></li>
+    <li><a href="#6-离散对数难题">6. 离散对数难题</a></li>
+    <li><a href="#7-ecdh-密钥交换">7. ECDH 密钥交换</a></li>
+    <li><a href="#8-常用曲线">8. 常用曲线</a></li>
+    <li><a href="#9-交互实验台">9. 交互实验台</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="椭圆曲线基础">椭圆曲线基础<a class="anchor" href="#%e6%a4%ad%e5%9c%86%e6%9b%b2%e7%ba%bf%e5%9f%ba%e7%a1%80">#</a></h1>
+<blockquote class='book-hint '>
+<p>椭圆曲线密码(ECC)由 Koblitz 和 Miller 于 1985 年分别提出。它和 RSA 一样是公钥密码,但安全性来自另一个难题:椭圆曲线上的离散对数。TLS 1.3 的密钥交换、比特币的签名、SSH 和 Signal 都在用它。用到的数学见<a href="../math/">数学基础</a>。</p>
+</blockquote><h2 id="1-为什么要用椭圆曲线">1. 为什么要用椭圆曲线<a class="anchor" href="#1-%e4%b8%ba%e4%bb%80%e4%b9%88%e8%a6%81%e7%94%a8%e6%a4%ad%e5%9c%86%e6%9b%b2%e7%ba%bf">#</a></h2>
+<p>同样的安全强度,椭圆曲线的密钥短得多:</p>
+<table>
+	<thead>
+			<tr>
+					<th>对称密钥强度</th>
+					<th>RSA 模数</th>
+					<th>椭圆曲线密钥</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>112 位</td>
+					<td>2048 位</td>
+					<td>224 位</td>
+			</tr>
+			<tr>
+					<td>128 位</td>
+					<td>3072 位</td>
+					<td>256 位</td>
+			</tr>
+			<tr>
+					<td>192 位</td>
+					<td>7680 位</td>
+					<td>384 位</td>
+			</tr>
+			<tr>
+					<td>256 位</td>
+					<td>15360 位</td>
+					<td>512 位</td>
+			</tr>
+	</tbody>
+</table>
+<p>密钥短,意味着签名短、握手数据少、计算快,对手机和嵌入式设备尤其友好。</p>
+<h2 id="2-曲线方程">2. 曲线方程<a class="anchor" href="#2-%e6%9b%b2%e7%ba%bf%e6%96%b9%e7%a8%8b">#</a></h2>
+<p>密码学常用的椭圆曲线是<strong>短 Weierstrass 形式</strong>:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>y² = x³ + ax + b,  且 4a³ + 27b² ≠ 0</span></span></code></pre></div><p>它和&quot;椭圆&quot;没有关系,名字来自椭圆弧长的积分。曲线关于 x 轴对称:(x, y) 在曲线上,(x, −y) 也在。判别式不为 0 保证曲线没有尖点和自交点。</p>
+<p>本页的例子用 a = 2,b = 2,即 y² = x³ + 2x + 2。</p>
+<h2 id="3-点加法">3. 点加法<a class="anchor" href="#3-%e7%82%b9%e5%8a%a0%e6%b3%95">#</a></h2>
+<p>椭圆曲线密码的核心是在曲线的点上定义一种&quot;加法&quot;:</p>
+<ol>
+<li><strong>P + Q(P ≠ Q)</strong>:过 P、Q 作直线,它与曲线恰好还有第三个交点 −R,把 −R 沿 x 轴翻转得到 R = P + Q。</li>
+<li><strong>P + P(倍点)</strong>:直线换成 P 点的切线,其余相同。</li>
+<li><strong>P + (−P)</strong>:连线是竖直的,没有第三个交点。规定它交于&quot;无穷远点&quot; O,即 P + (−P) = O。</li>
+</ol>
+<p>O 是这种加法的零元:P + O = P。可以验证这样定义的加法满足交换律和结合律,所以曲线上的点(加上 O)构成一个<strong>阿贝尔群</strong>。</p>
+<p>把几何转成公式(x₁ ≠ x₂ 时为点加法,P = Q 时为倍点):</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>点加法:λ = (y₂ − y₁) / (x₂ − x₁)
+</span></span><span style="display:flex;"><span>倍点:  λ = (3x₁² + a) / (2y₁)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>x₃ = λ² − x₁ − x₂
+</span></span><span style="display:flex;"><span>y₃ = λ(x₁ − x₃) − y₁</span></span></code></pre></div><h2 id="4-搬到有限域上">4. 搬到有限域上<a class="anchor" href="#4-%e6%90%ac%e5%88%b0%e6%9c%89%e9%99%90%e5%9f%9f%e4%b8%8a">#</a></h2>
+<p>实数有精度误差,而且无穷多,不适合做密码。实际使用时,x、y 都取 0 … p−1 的整数,所有运算对素数 p 取模:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>y² ≡ x³ + 2x + 2  (mod 17)</span></span></code></pre></div><p>曲线变成了一堆离散的格点。逐个检查 x、y ∈ [0, 17),共有 18 个点,加上 O 一共 19 个。公式和实数版完全一样,只是<strong>除法换成乘以模逆元</strong>。</p>
+<p>以 G = (5, 1) 为例,计算 2G:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>λ = (3·5² + 2) · (2·1)⁻¹ mod 17 = 77 · 2⁻¹ = 9 · 9 = 81 ≡ 13    (2⁻¹ ≡ 9,因为 2·9 = 18 ≡ 1)
+</span></span><span style="display:flex;"><span>x₃ = 13² − 5 − 5 = 159 ≡ 6
+</span></span><span style="display:flex;"><span>y₃ = 13·(5 − 6) − 1 = −14 ≡ 3
+</span></span><span style="display:flex;"><span>2G = (6, 3)</span></span></code></pre></div><p>再算 3G = 2G + G:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>λ = (1 − 3) · (5 − 6)⁻¹ = (−2) · (−1)⁻¹ = 2
+</span></span><span style="display:flex;"><span>x₃ = 2² − 6 − 5 = −7 ≡ 10
+</span></span><span style="display:flex;"><span>y₃ = 2·(6 − 10) − 3 = −11 ≡ 6
+</span></span><span style="display:flex;"><span>3G = (10, 6)</span></span></code></pre></div><p><strong>Hasse 定理</strong>:点的个数 #E 满足 |#E − (p + 1)| ≤ 2√p。本例 #E = 19,p + 1 = 18。</p>
+<h2 id="5-点乘与循环群">5. 点乘与循环群<a class="anchor" href="#5-%e7%82%b9%e4%b9%98%e4%b8%8e%e5%be%aa%e7%8e%af%e7%be%a4">#</a></h2>
+<p><strong>点乘</strong> k·G 就是把 G 自己加 k 次。从 G = (5, 1) 出发:</p>
+<table>
+	<thead>
+			<tr>
+					<th>k</th>
+					<th>k·G</th>
+					<th>k</th>
+					<th>k·G</th>
+					<th>k</th>
+					<th>k·G</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1</td>
+					<td>(5, 1)</td>
+					<td>8</td>
+					<td>(13, 7)</td>
+					<td>15</td>
+					<td>(3, 16)</td>
+			</tr>
+			<tr>
+					<td>2</td>
+					<td>(6, 3)</td>
+					<td>9</td>
+					<td>(7, 6)</td>
+					<td>16</td>
+					<td>(10, 11)</td>
+			</tr>
+			<tr>
+					<td>3</td>
+					<td>(10, 6)</td>
+					<td>10</td>
+					<td>(7, 11)</td>
+					<td>17</td>
+					<td>(6, 14)</td>
+			</tr>
+			<tr>
+					<td>4</td>
+					<td>(3, 1)</td>
+					<td>11</td>
+					<td>(13, 10)</td>
+					<td>18</td>
+					<td>(5, 16)</td>
+			</tr>
+			<tr>
+					<td>5</td>
+					<td>(9, 16)</td>
+					<td>12</td>
+					<td>(0, 11)</td>
+					<td>19</td>
+					<td>O</td>
+			</tr>
+			<tr>
+					<td>6</td>
+					<td>(16, 13)</td>
+					<td>13</td>
+					<td>(16, 4)</td>
+					<td>20</td>
+					<td>(5, 1) = G</td>
+			</tr>
+			<tr>
+					<td>7</td>
+					<td>(0, 6)</td>
+					<td>14</td>
+					<td>(9, 1)</td>
+					<td></td>
+					<td></td>
+			</tr>
+	</tbody>
+</table>
+<p>第 19 次回到 O,之后循环。19 叫做 G 的<strong>阶 n</strong>。本例 G 生成了全部 19 个点。实际的曲线都选阶 n 为大素数的基点。</p>
+<p>k 很大时(256 位)不能逐个相加,而是用<strong>倍点-加法</strong>(double-and-add):按 k 的二进制位从高到低,每位先倍点,是 1 再加 G。和 RSA 的平方-乘是同一个思路,256 位的 k 只需约 256 次倍点和 128 次加法。</p>
+<h2 id="6-离散对数难题">6. 离散对数难题<a class="anchor" href="#6-%e7%a6%bb%e6%95%a3%e5%af%b9%e6%95%b0%e9%9a%be%e9%a2%98">#</a></h2>
+<p>正向:已知 k 和 G,算 Q = k·G 很快。</p>
+<p>反向:已知 G 和 Q,求 k,这就是<strong>椭圆曲线离散对数问题</strong>(ECDLP)。点在格子里毫无规律地跳,看不出 Q 是第几步到达的。已知最好的通用算法(Pollard ρ)需要约 √n 步。对 256 位的曲线是 2¹²⁸ 步,远超任何计算能力。</p>
+<p>RSA 的难题(分解)有&quot;亚指数&quot;算法,所以 RSA 的密钥要很长;ECDLP 在一般曲线上只有平方根级别的算法,这就是 ECC 密钥可以短很多的原因。</p>
+<h2 id="7-ecdh-密钥交换">7. ECDH 密钥交换<a class="anchor" href="#7-ecdh-%e5%af%86%e9%92%a5%e4%ba%a4%e6%8d%a2">#</a></h2>
+<p>双方事先约定公开的曲线参数 (p, a, b, G, n):</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>Alice</th>
+					<th>Bob</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>私钥</td>
+					<td>d_A = 3</td>
+					<td>d_B = 10</td>
+			</tr>
+			<tr>
+					<td>公钥</td>
+					<td>Q_A = 3·G = (10, 6)</td>
+					<td>Q_B = 10·G = (7, 11)</td>
+			</tr>
+			<tr>
+					<td>收到对方公钥后计算</td>
+					<td>d_A · Q_B = 3·(7, 11) = (13, 10)</td>
+					<td>d_B · Q_A = 10·(10, 6) = (13, 10)</td>
+			</tr>
+	</tbody>
+</table>
+<p>两人得到同一个点 S = (13, 10),因为 d_A·(d_B·G) = d_B·(d_A·G) = (d_A·d_B)·G = 30·G = 11·G。窃听者只看到 G、Q_A、Q_B,要算 S 就得先解出某一方的私钥。</p>
+<p>实际协议里,S 的 x 坐标再经过 KDF(如 HKDF)派生出 AES 等对称算法的密钥。TLS 1.3 中的 ECDHE 每次连接都生成新的临时密钥对,提供前向保密。</p>
+<p><strong>ECDSA</strong> 签名也建立在同样的群运算上:私钥 d,公钥 Q = d·G,签名时用一个随机数 k 计算 k·G 的 x 坐标,再和消息哈希、私钥组合成 (r, s)。</p>
+<h2 id="8-常用曲线">8. 常用曲线<a class="anchor" href="#8-%e5%b8%b8%e7%94%a8%e6%9b%b2%e7%ba%bf">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>曲线</th>
+					<th>方程形式</th>
+					<th>用途</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>P-256(secp256r1)</td>
+					<td>y² = x³ − 3x + b</td>
+					<td>NIST 标准,TLS、证书、智能卡</td>
+			</tr>
+			<tr>
+					<td>P-384(secp384r1)</td>
+					<td>y² = x³ − 3x + b</td>
+					<td>更高安全等级</td>
+			</tr>
+			<tr>
+					<td>secp256k1</td>
+					<td>y² = x³ + 7</td>
+					<td>比特币、以太坊</td>
+			</tr>
+			<tr>
+					<td>Curve25519(X25519)</td>
+					<td>Montgomery 形式</td>
+					<td>TLS 1.3、SSH、Signal 的密钥交换</td>
+			</tr>
+			<tr>
+					<td>Ed25519</td>
+					<td>扭曲 Edwards 形式</td>
+					<td>SSH、软件签名</td>
+			</tr>
+	</tbody>
+</table>
+<p>后两种用了不同的曲线方程形式,计算更快、更容易写出常数时间实现,但背后的群和离散对数原理相同。</p>
+<h2 id="9-交互实验台">9. 交互实验台<a class="anchor" href="#9-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台分四部分:实数平面上的几何、有限域上的格点、点乘、ECDH。左侧是图形,右侧和下方是每一步的数字与计算过程。</p>
+<p>可以试试:</p>
+<ul>
+<li>第 2、3 步:改变 P、Q 的 x,看连线和第三个交点怎么移动</li>
+<li>把 a、b 改成 −3、1(P、Q 的 x 改成 −1.5 和 2):曲线分成&quot;一个圈 + 一条&quot;两部分</li>
+<li>第 6、7 步:黄色方块是模 p 下的&quot;直线&quot;,它在格子里折返,但仍然穿过三个点</li>
+<li>第 8 步:k·G 的轨迹在格子里跳来跳去,毫无规律</li>
+<li>第 12 步:Alice 和 Bob 的两条箭头指向同一个点</li>
+<li>换更大的 p(如 97),看点的个数和群的阶怎么变化</li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1400px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/ecc-basics-lab.html" title="椭圆曲线基础实验台" loading="lazy"></iframe>
+<p><a href="/crypto/ecc-basics-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li>N. Koblitz, <em>Elliptic Curve Cryptosystems</em>, 1987;V. Miller, <em>Use of Elliptic Curves in Cryptography</em>, 1985</li>
+<li><a href="https://www.secg.org/sec1-v2.pdf">SEC 1 v2</a>:Elliptic Curve Cryptography(ECDH、ECDSA 规范)</li>
+<li><a href="https://www.secg.org/sec2-v2.pdf">SEC 2 v2</a>:推荐的曲线参数(secp256k1、secp256r1 等)</li>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/186/final">NIST SP 800-186</a>:NIST 推荐的椭圆曲线</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc7748">RFC 7748</a>:X25519 与 X448</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/basics/rsa/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>RSA 基础</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/crypto/algorithms/" class="flex align-center">
+        <span>算法</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-为什么要用椭圆曲线">1. 为什么要用椭圆曲线</a></li>
+    <li><a href="#2-曲线方程">2. 曲线方程</a></li>
+    <li><a href="#3-点加法">3. 点加法</a></li>
+    <li><a href="#4-搬到有限域上">4. 搬到有限域上</a></li>
+    <li><a href="#5-点乘与循环群">5. 点乘与循环群</a></li>
+    <li><a href="#6-离散对数难题">6. 离散对数难题</a></li>
+    <li><a href="#7-ecdh-密钥交换">7. ECDH 密钥交换</a></li>
+    <li><a href="#8-常用曲线">8. 常用曲线</a></li>
+    <li><a href="#9-交互实验台">9. 交互实验台</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

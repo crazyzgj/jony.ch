@@ -1,5 +1,6 @@
 ---
 title: "AES_CTR"
+aliases: ["/docs/crypto/aes-ctr/"]
 weight: 14
 date: 2026-12-01
 description: "AES 的 CTR 计数器模式:把分组密码变成流密码,不需要填充、加解密并行、可随机访问;计数器块的布局与位数、计数器重用与回绕的后果,以及为什么 CTR 无法发现篡改,附交互实验台。"

@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="3DES (TDEA) in ECB mode: DES&#39;s Feistel structure, the F function and S-boxes, subkey generation; why 3DES is encrypt-decrypt-encrypt, why there&#39;s no 2DES (meet-in-the-middle), two-key vs three-key, the Sweet32 problem with 64-bit blocks, and the retirement timeline. With an interactive lab.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/en/docs/crypto/algorithms/des3-ecb/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="DES3_ECB">
+	<meta property="og:description" content="3DES (TDEA) in ECB mode: DES&#39;s Feistel structure, the F function and S-boxes, subkey generation; why 3DES is encrypt-decrypt-encrypt, why there&#39;s no 2DES (meet-in-the-middle), two-key vs three-key, the Sweet32 problem with 64-bit blocks, and the retirement timeline. With an interactive lab.">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-12-01T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-12-01T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="DES3_ECB">
+	<meta itemprop="description" content="3DES (TDEA) in ECB mode: DES&#39;s Feistel structure, the F function and S-boxes, subkey generation; why 3DES is encrypt-decrypt-encrypt, why there&#39;s no 2DES (meet-in-the-middle), two-key vs three-key, the Sweet32 problem with 64-bit blocks, and the retirement timeline. With an interactive lab.">
+	<meta itemprop="datePublished" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-01T00:00:00+00:00">
+	<meta itemprop="wordCount" content="1315">
+
+<title>DES3_ECB • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/en/docs/crypto/algorithms/des3-ecb/">
+  <link rel="alternate" hreflang="zh" href="https://jony.ch/docs/crypto/algorithms/des3-ecb/" title="DES3_ECB">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.f28a5900727daf229b1f0f5ca2915f16622250648e6913fcb967abe045e2c469.js" integrity="sha256-8opZAHJ9ryKbHw9copFfFmIiUGSOaRP8uWer4EXixGk=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/en"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+  
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        English
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/docs/crypto/algorithms/des3-ecb/" class="flex flex-auto" data-lang="zh" hreflang="zh-CN">
+          中文
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/" class="">
+      Cryptography</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/" class="">
+      Fundamentals</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/math/" class="">
+      Mathematical foundations</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/" class="">
+      Algorithms</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/des3-ecb/" class="active">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>DES3_ECB</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-des-16-feistel-rounds">1. DES: 16 Feistel rounds</a></li>
+    <li><a href="#2-3des-why-encrypt-decrypt-encrypt">2. 3DES: why &ldquo;encrypt-decrypt-encrypt&rdquo;</a></li>
+    <li><a href="#3-ecb-mode">3. ECB mode</a></li>
+    <li><a href="#4-the-problem-with-64-bit-blocks-and-retirement">4. The problem with 64-bit blocks, and retirement</a></li>
+    <li><a href="#5-interactive-lab">5. Interactive lab</a></li>
+    <li><a href="#6-compared-with-aes">6. Compared with AES</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="des3_ecb">DES3_ECB<a class="anchor" href="#des3_ecb">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>DES3_ECB</strong> is 3DES (Triple DES, standard name TDEA) used in ECB mode, defined in <a href="https://csrc.nist.gov/pubs/sp/800/67/r2/final">NIST SP 800-67</a>; DES itself is defined in FIPS 46-3. In PKCS#11 it is the <code>CKM_DES3_ECB</code> mechanism, with key type <code>CKK_DES3</code> (24 bytes) or <code>CKK_DES2</code> (16 bytes); the mechanism itself does no padding. In OpenSSL it is <code>des-ede3-ecb</code> (three-key) and <code>des-ede-ecb</code> (two-key).</p>
+</blockquote><p>DES, the Data Encryption Standard published in 1977, dominated for over twenty years before AES arrived, and it is still widespread in payments (PIN encryption, EMV cards), older HSMs and legacy systems. Its 56-bit key has long been brute-forceable; 3DES extends its life by &ldquo;doing DES three times&rdquo;.</p>
+<h2 id="1-des-16-feistel-rounds">1. DES: 16 Feistel rounds<a class="anchor" href="#1-des-16-feistel-rounds">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:620px;height:auto" viewBox="0 0 620 300" role="img" aria-label="One Feistel round of DES, and 3DES as encrypt-decrypt-encrypt" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <defs><marker id="da" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5b5c"/></marker></defs>
+  <g stroke="#c3cfd1">
+    <rect x="20" y="10" width="260" height="28" rx="3" fill="#e1e8ea"/>
+    <rect x="20" y="60" width="100" height="28" rx="3" fill="#ffffff"/><rect x="180" y="60" width="100" height="28" rx="3" fill="#ffffff"/>
+    <rect x="180" y="110" width="100" height="28" rx="3" fill="#b7d3f3"/>
+    <rect x="20" y="190" width="100" height="28" rx="3" fill="#ffffff"/><rect x="180" y="190" width="100" height="28" rx="3" fill="#ffffff"/>
+    <rect x="20" y="258" width="260" height="28" rx="3" fill="#e1e8ea"/>
+    <rect x="430" y="10" width="140" height="28" rx="3" fill="#b9e5c6"/>
+    <rect x="430" y="64" width="140" height="28" rx="14" fill="#e1e8ea"/><rect x="430" y="118" width="140" height="28" rx="14" fill="#e1e8ea"/><rect x="430" y="172" width="140" height="28" rx="14" fill="#e1e8ea"/>
+    <rect x="430" y="226" width="140" height="28" rx="3" fill="#10201f"/>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#10201f">
+    <text x="150" y="28">IP initial permutation</text>
+    <text x="70" y="78">Lᵢ₋₁</text><text x="230" y="78">Rᵢ₋₁</text><text x="230" y="128">F(R, kᵢ)</text>
+    <text x="70" y="208">Lᵢ</text><text x="230" y="208">Rᵢ</text><text x="150" y="276">swap + IP⁻¹</text>
+    <text x="500" y="28">Plaintext (8 B)</text>
+    <text x="500" y="82">E_K1 encrypt</text><text x="500" y="136">D_K2 decrypt</text><text x="500" y="190">E_K3 encrypt</text>
+  </g>
+  <text x="500" y="244" font-size="12" text-anchor="middle" fill="#edf1f2">Ciphertext</text>
+  <g font-size="11" fill="#4a5b5c"><text x="150" y="245" text-anchor="middle">× 16 rounds</text><text x="500" y="290" text-anchor="middle">3DES: each box is a full DES</text></g>
+  <g stroke="#4a5b5c" stroke-width="1.3" fill="none">
+    <path d="M70 38V58" marker-end="url(#da)"/><path d="M230 38V58" marker-end="url(#da)"/>
+    <path d="M215 88V108" marker-end="url(#da)"/>
+    <path d="M70 88V113" marker-end="url(#da)"/><path d="M180 124H82" marker-end="url(#da)"/>
+    <path d="M70 136V150L230 172V188" marker-end="url(#da)"/>
+    <path d="M260 88V96H292V156L70 172V188" marker-end="url(#da)"/>
+    <path d="M70 218V256" marker-end="url(#da)"/><path d="M230 218V256" marker-end="url(#da)"/>
+    <path d="M500 38V62" marker-end="url(#da)"/><path d="M500 92V116" marker-end="url(#da)"/><path d="M500 146V170" marker-end="url(#da)"/><path d="M500 200V224" marker-end="url(#da)"/>
+  </g>
+  <g fill="#f2b5b0" stroke="#b3261e"><circle cx="70" cy="124" r="11"/></g>
+  <path d="M59 124h22M70 113v22" stroke="#b3261e"/>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">Left: one DES Feistel round, Lᵢ = Rᵢ₋₁, Rᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, kᵢ). Right: 3DES runs the whole of DES three times</figcaption>
+</figure>
+<p>DES has a <strong>64-bit (8-byte)</strong> block and a 64-bit key, of which the lowest bit of each byte is an odd parity bit, so only <strong>56 bits</strong> are actually used.</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L₀‖R₀ = IP(P)
+</span></span><span style="display:flex;"><span>Round i: Lᵢ = Rᵢ₋₁, Rᵢ = Lᵢ₋₁ ⊕ F(Rᵢ₋₁, kᵢ) (i = 1 … 16)
+</span></span><span style="display:flex;"><span>C = IP⁻¹(R₁₆ ‖ L₁₆)</span></span></code></pre></div><p>The <strong>F function</strong> mixes the 32-bit R with a 48-bit subkey and outputs 32 bits:</p>
+<ol>
+<li><strong>E expansion</strong>: 32 → 48 bits. Each group of 4 bits borrows 1 bit from each neighbouring group to become 6 bits.</li>
+<li><strong>XOR with the subkey</strong>: 48 bits.</li>
+<li><strong>S-boxes</strong>: split into 8 groups of 6 bits, each looked up in S₁…S₈. Bits 1 and 6 of each group select the row (0–3), the middle 4 bits select the column (0–15), and each outputs 4 bits, 32 bits in total. The S-boxes are the only non-linear part of DES, and were designed to resist differential cryptanalysis (something the public academic world only discovered in 1990).</li>
+<li><strong>P permutation</strong>: shuffles the 32 bit positions so that each S-box&rsquo;s output feeds different S-boxes in the next round.</li>
+</ol>
+<p><strong>Subkeys</strong>: PC-1 selects 56 bits from the 64-bit key (dropping the parity bits) and splits them into two 28-bit halves, C and D. Each round rotates both left by 1 or 2 bits (28 bits over 16 rounds, exactly one full turn), and PC-2 then selects 48 bits as the subkey kᵢ.</p>
+<p><strong>Why the Feistel structure helps</strong>: the F function doesn&rsquo;t have to be invertible. Decryption uses exactly the same structure with the subkeys applied in reverse, k₁₆ down to k₁, undoing one round at a time. So DES encryption and decryption are the same circuit, unlike AES, which needs separate inverse operations (InvSubBytes, InvMixColumns).</p>
+<h2 id="2-3des-why-encrypt-decrypt-encrypt">2. 3DES: why &ldquo;encrypt-decrypt-encrypt&rdquo;<a class="anchor" href="#2-3des-why-encrypt-decrypt-encrypt">#</a></h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Encrypt: C = E_K3( D_K2( E_K1(P) ) )
+</span></span><span style="display:flex;"><span>Decrypt: P = D_K1( E_K2( D_K3(C) ) )</span></span></code></pre></div><p><strong>Why is the middle step a decryption?</strong> For backward compatibility. With K1 = K2 = K3 the first two steps cancel out and 3DES falls back to single DES, so devices supporting 3DES can interoperate with older devices that only support DES. In the lab&rsquo;s &ldquo;K1 = K2 = K3&rdquo; example, the 3DES output is exactly the same as single DES.</p>
+<p><strong>Why not just do it twice (2DES)?</strong> Because of the <strong>meet-in-the-middle attack</strong>. For <code>C = E_K2(E_K1(P))</code>, once an attacker has one plaintext-ciphertext pair:</p>
+<ol>
+<li>Compute E_K1(P) for all 2⁵⁶ values of K1 and store them in a table;</li>
+<li>Compute D_K2(C) for all 2⁵⁶ values of K2 and look each up in the table;</li>
+<li>Every match (K1, K2) is a candidate key.</li>
+</ol>
+<p>That&rsquo;s about 2⁵⁷ operations in total, only one bit more than single DES. The same attack against triple DES needs at least 2¹¹² operations, which is why the effective strength of three-key 3DES is <strong>112 bits</strong>, not 168.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Keying option</th>
+					<th>Key length</th>
+					<th>Nominal length</th>
+					<th>Security strength per NIST</th>
+					<th>PKCS#11</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Three-key (K1, K2, K3 all different)</td>
+					<td>24 bytes</td>
+					<td>168 bits</td>
+					<td>112 bits</td>
+					<td><code>CKK_DES3</code></td>
+			</tr>
+			<tr>
+					<td>Two-key (K3 = K1)</td>
+					<td>16 bytes</td>
+					<td>112 bits</td>
+					<td>80 bits (no longer allowed)</td>
+					<td><code>CKK_DES2</code></td>
+			</tr>
+			<tr>
+					<td>One-key (K1 = K2 = K3)</td>
+					<td>8 bytes</td>
+					<td>56 bits</td>
+					<td>Same as single DES</td>
+					<td><code>CKK_DES</code></td>
+			</tr>
+	</tbody>
+</table>
+<p>DES also has 4 <strong>weak keys</strong> (such as <code>0101010101010101</code>), with which encrypting twice gives back the plaintext, and 6 pairs of semi-weak keys. Proper key generation excludes them.</p>
+<h2 id="3-ecb-mode">3. ECB mode<a class="anchor" href="#3-ecb-mode">#</a></h2>
+<p><code>CKM_DES3_ECB</code> encrypts each 8-byte block independently with the same 3DES key, and has exactly the same problem as <a href="../aes-ecb/">AES_ECB</a>: <strong>identical plaintext blocks give identical ciphertext blocks</strong>. And since a DES block is only 8 bytes, repeats are even more likely: an 8-byte field, a run of spaces or all-zero data are exposed directly.</p>
+<p>In the DES era, ECB&rsquo;s main legitimate use was encrypting single blocks of random data, for example:</p>
+<ul>
+<li>Wrapping another DES key with a key-encryption key (KEK);</li>
+<li>A PIN block in the financial industry (ISO 9564) is itself one 8-byte block;</li>
+<li>Computing a key check value (KCV): ECB-encrypt an 8-byte all-zero block with the key and take the first 3 bytes.</li>
+</ul>
+<p>To encrypt multiple blocks of data, use another mode such as CBC, or switch to AES.</p>
+<h2 id="4-the-problem-with-64-bit-blocks-and-retirement">4. The problem with 64-bit blocks, and retirement<a class="anchor" href="#4-the-problem-with-64-bit-blocks-and-retirement">#</a></h2>
+<p>Even if three-key 3DES has a long enough key, <strong>the 64-bit block</strong> itself is no longer enough. By the birthday paradox, after about 2³² blocks (32 GB) under the same key, two identical ciphertext blocks are likely to appear; in CBC mode that leaks the XOR of the corresponding two plaintext blocks. The 2016 <strong>Sweet32</strong> attack used this to recover cookies from long-running HTTPS (3DES-CBC) connections.</p>
+<p>NIST&rsquo;s timeline:</p>
+<ul>
+<li>SP 800-67 Rev.2 (2017): a single 3DES key may encrypt at most <strong>2²⁰ blocks</strong> (8 MB);</li>
+<li>Two-key 3DES has not been allowed for encryption since 2015;</li>
+<li>SP 800-131A Rev.2: <strong>after the end of 2023, 3DES is no longer allowed for encryption</strong>, only for decrypting legacy data.</li>
+</ul>
+<p>New systems should use <a href="../aes-ecb/">AES</a>.</p>
+<h2 id="5-interactive-lab">5. Interactive lab<a class="anchor" href="#5-interactive-lab">#</a></h2>
+<p>The lab below breaks DES3_ECB into 12 steps: the first 8 are DES encrypting one block (split into blocks, key, subkeys, IP, F function, Feistel, 16 rounds, IP⁻¹), i.e. the first 3DES stage E_K1; step 9 runs DES three times; steps 10–11 are ECB mode; and step 12 is decryption. Each row of the 256-byte data block on the right is 2 DES blocks.</p>
+<p>Things to try:</p>
+<ul>
+<li>Step 5: see every intermediate value inside the F function — E expansion, XOR, the 8 S-box lookups and the P permutation</li>
+<li>Step 11: &ldquo;ATTACK!!&rdquo; appears 3 times in the default plaintext, and the ciphertext has C₀ = C₂ = C₃</li>
+<li>&ldquo;Example → NIST SP 800-67&rdquo;: plaintext &ldquo;The qufck brown fox jump&rdquo;, ciphertext should be <code>a826fd8ce53b855f cce21c8112256fe6 68d5c05dd9b6b900</code></li>
+<li>&ldquo;Example → K1 = K2 = K3&rdquo;: uses the classic DES teaching example (key <code>133457799bbcdff1</code>, plaintext <code>0123456789abcdef</code>); the E_K1 result in step 8 is <code>85e813540f0ab405</code>, and the 3DES result in step 9 is exactly the same</li>
+<li>&ldquo;Example → two-key&rdquo;: a 16-byte key, with K3 automatically equal to K1</li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/des3-ecb-lab.html" title="DES3_ECB lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/des3-ecb-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="6-compared-with-aes">6. Compared with AES<a class="anchor" href="#6-compared-with-aes">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>DES</th>
+					<th>3DES</th>
+					<th>AES</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Block size</td>
+					<td>64 bits</td>
+					<td>64 bits</td>
+					<td>128 bits</td>
+			</tr>
+			<tr>
+					<td>Key length</td>
+					<td>56 bits</td>
+					<td>112 / 168 bits</td>
+					<td>128 / 192 / 256 bits</td>
+			</tr>
+			<tr>
+					<td>Effective security strength</td>
+					<td>56 bits (brute-forceable)</td>
+					<td>80 / 112 bits</td>
+					<td>128 bits or more</td>
+			</tr>
+			<tr>
+					<td>Structure</td>
+					<td>16-round Feistel</td>
+					<td>3 × 16-round Feistel</td>
+					<td>10–14-round SPN</td>
+			</tr>
+			<tr>
+					<td>Decryption</td>
+					<td>Same structure, subkeys reversed</td>
+					<td>Same</td>
+					<td>Needs inverse operations</td>
+			</tr>
+			<tr>
+					<td>Relative speed</td>
+					<td>Slow</td>
+					<td>Very slow (3× DES)</td>
+					<td>Fast (AES-NI hardware instructions)</td>
+			</tr>
+			<tr>
+					<td>Status</td>
+					<td>Broken</td>
+					<td>Banned for encryption after 2023</td>
+					<td>Recommended</td>
+			</tr>
+			<tr>
+					<td>PKCS#11 ECB mechanism</td>
+					<td><code>CKM_DES_ECB</code></td>
+					<td><code>CKM_DES3_ECB</code></td>
+					<td><code>CKM_AES_ECB</code></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="references">References<a class="anchor" href="#references">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/67/r2/final">NIST SP 800-67 Rev.2 — Recommendation for the Triple Data Encryption Algorithm (TDEA) Block Cipher</a> (includes a three-key example)</li>
+<li>FIPS 46-3 — Data Encryption Standard (DES) (withdrawn)</li>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/131/a/r2/final">NIST SP 800-131A Rev.2 — Transitioning the Use of Cryptographic Algorithms and Key Lengths</a></li>
+<li>K. Bhargavan, G. Leurent. <em>On the Practical (In-)Security of 64-bit Block Ciphers</em> (Sweet32), ACM CCS 2016</li>
+<li>W. Diffie, M. Hellman. <em>Exhaustive Cryptanalysis of the NBS Data Encryption Standard</em>, 1977</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/en/docs/crypto/algorithms/aes-gcm/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>AES_GCM</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/en/docs/tools/" class="flex align-center">
+        <span>Network Tools</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-des-16-feistel-rounds">1. DES: 16 Feistel rounds</a></li>
+    <li><a href="#2-3des-why-encrypt-decrypt-encrypt">2. 3DES: why &ldquo;encrypt-decrypt-encrypt&rdquo;</a></li>
+    <li><a href="#3-ecb-mode">3. ECB mode</a></li>
+    <li><a href="#4-the-problem-with-64-bit-blocks-and-retirement">4. The problem with 64-bit blocks, and retirement</a></li>
+    <li><a href="#5-interactive-lab">5. Interactive lab</a></li>
+    <li><a href="#6-compared-with-aes">6. Compared with AES</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

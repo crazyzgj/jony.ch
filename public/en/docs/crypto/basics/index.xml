@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+	<channel>
+		<title>Fundamentals on Jony Network Lab</title>
+		<link>https://jony.ch/en/docs/crypto/basics/</link>
+		<description>Recent content in Fundamentals on Jony Network Lab</description>
+		<generator>Hugo</generator>
+		<language>en-US</language>
+		
+		
+		
+		
+			<lastBuildDate>Mon, 14 Dec 2026 00:00:00 +0000</lastBuildDate>
+		
+			<atom:link href="https://jony.ch/en/docs/crypto/basics/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>Mathematical foundations</title>
+				<link>https://jony.ch/en/docs/crypto/basics/math/</link>
+				<pubDate>Mon, 14 Dec 2026 00:00:00 +0000</pubDate>
+				<guid>https://jony.ch/en/docs/crypto/basics/math/</guid>
+				<description>&lt;h1 id=&#34;mathematical-foundations&#34;&gt;Mathematical foundations&lt;a class=&#34;anchor&#34; href=&#34;#mathematical-foundations&#34;&gt;#&lt;/a&gt;&lt;/h1&gt;&#xD;&#xA;&lt;blockquote class=&#39;book-hint &#39;&gt;&#xD;&#xA;&lt;p&gt;This page covers only the maths the later articles actually use, with a small example you can work by hand for each idea. The RSA parts reuse the parameters from &lt;a href=&#34;../../algorithms/rsa-x509/&#34;&gt;RSA_X_509&lt;/a&gt;: &lt;code&gt;p = 61, q = 53, e = 17&lt;/code&gt;.&lt;/p&gt;&#xA;&lt;/blockquote&gt;&lt;h2 id=&#34;1-modular-arithmetic&#34;&gt;1. Modular arithmetic&lt;a class=&#34;anchor&#34; href=&#34;#1-modular-arithmetic&#34;&gt;#&lt;/a&gt;&lt;/h2&gt;&#xD;&#xA;&lt;p&gt;&lt;code&gt;a mod n&lt;/code&gt; is the remainder of &lt;code&gt;a&lt;/code&gt; divided by &lt;code&gt;n&lt;/code&gt;, a value in &lt;code&gt;0 … n−1&lt;/code&gt;. If &lt;code&gt;a&lt;/code&gt; and &lt;code&gt;b&lt;/code&gt; leave the same remainder modulo &lt;code&gt;n&lt;/code&gt;, we write &lt;code&gt;a ≡ b (mod n)&lt;/code&gt; (they are congruent).&lt;/p&gt;</description>
+			</item>
+	</channel>
+</rss>

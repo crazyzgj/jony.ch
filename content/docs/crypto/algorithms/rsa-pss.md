@@ -1,5 +1,6 @@
 ---
 title: "SHA1_RSA_PKCS_PSS"
+aliases: ["/docs/crypto/rsa-pss/"]
 weight: 5
 date: 2026-11-30
 description: "RSA-PSS 概率签名:私钥签名、公钥验证的方向,EMSA-PSS 编码(mHash、salt、M′、MGF1 掩码、bc 尾字节)与验证步骤,以及 SHA-1 的安全提示,附交互实验台。"

@@ -1,5 +1,6 @@
 ---
 title: "AES_CFB"
+aliases: ["/docs/crypto/aes-cfb/"]
 weight: 12
 date: 2026-12-01
 description: "AES in CFB (cipher feedback) mode: the shift register, segment size s (CFB-128 / CFB-8 / CFB-1), serial encryption and parallel decryption, no padding; error propagation, CFB-8 self-synchronisation, and what IV reuse costs. With an interactive lab."

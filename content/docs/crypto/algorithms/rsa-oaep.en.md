@@ -1,5 +1,6 @@
 ---
 title: "RSA-PKCS-OAEP"
+aliases: ["/docs/crypto/rsa-oaep/"]
 weight: 3
 date: 2026-11-27
 description: "OAEP, Optimal Asymmetric Encryption Padding: the two-round Feistel diagram, the RFC 8017 encoding and decoding steps, and a step-by-step interactive lab."

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>椭圆曲线基础实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+<style>
+.bl-fig svg{display:block;width:100%;height:auto;max-width:480px;margin:0 auto;font-family:var(--f-mono)}
+.bl-fig text{font-size:11px;fill:var(--fg)}
+.bl-fig text.sm{font-size:9px;fill:var(--fg-2)}
+.bl-fig text.lb{font:12px var(--f-sans);fill:var(--fg-2)}
+.bl-fig text.big{font:600 12.5px var(--f-sans);fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.lgd{display:inline-flex;gap:5px;align-items:center;margin-right:12px;white-space:nowrap}
+.lgd i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>椭圆曲线基础实验台</h1>
+    <p class="lead">先在实数平面上看点加法的几何意义,再把同一条曲线搬到模 p 的有限域里:点变成散落的格点,点乘 k·G 在格子里来回跳,最后用它完成一次 ECDH 密钥交换。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field">
+      <label for="a">曲线参数 a</label>
+      <input type="text" id="a" value="2" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="b">曲线参数 b</label>
+      <input type="text" id="b" value="2" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="px">实数例子:P 的 x</label>
+      <input type="text" id="px" value="-0.5" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="qx">实数例子:Q 的 x</label>
+      <input type="text" id="qx" value="1" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="p">有限域:模数 p</label>
+      <select id="p"></select>
+    </div>
+    <div class="field">
+      <label for="g">基点 G</label>
+      <select id="g"></select>
+    </div>
+    <div class="field">
+      <label for="k">点乘的 k</label>
+      <input type="text" id="k" value="13" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="da">Alice 私钥 d<sub>A</sub></label>
+      <input type="text" id="da" value="3" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="db">Bob 私钥 d<sub>B</sub></label>
+      <input type="text" id="db" value="10" inputmode="numeric" autocomplete="off">
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+
+  <footer>为了看清每个点,这里的 p 最大只有 97,曲线上最多一百多个点。真实的曲线(P-256、secp256k1、Curve25519)的 p 约为 2²⁵⁶,点的个数也约为 2²⁵⁶,运算规则完全相同。</footer>
+</div>
+
+<script src="basics-lab.js"></script>
+<script>
+(function(){
+const B=BasicsLab,{mod,inv,esc}=B;
+const $=id=>document.getElementById(id);
+const PS=[17,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97];
+$('p').innerHTML=PS.map(x=>`<option value="${x}">${x}</option>`).join('');
+$('p').value='17';
+let gSig='',lastG='';
+
+/* ---------- 有限域上的曲线运算(O 用 null 表示) ---------- */
+function mkCurve(p,a,b){
+  const on=(x,y)=>mod(y*y-(x*x*x+a*x+b),p)===0;
+  const pts=[];for(let x=0;x<p;x++)for(let y=0;y<p;y++)if(on(x,y))pts.push([x,y]);
+  const neg=P=>P&&[P[0],mod(-P[1],p)];
+  const eq=(P,Q)=>P===Q||(P&&Q&&P[0]===Q[0]&&P[1]===Q[1]);
+  /* 返回 {R, lam, kind, num, den, di}:便于把计算过程写出来 */
+  function addX(P,Q){
+    if(!P)return{R:Q,kind:'O'};if(!Q)return{R:P,kind:'O'};
+    if(P[0]===Q[0]&&mod(P[1]+Q[1],p)===0)return{R:null,kind:'inv'};
+    let num,den,kind;
+    if(eq(P,Q)){num=mod(3*P[0]*P[0]+a,p);den=mod(2*P[1],p);kind='dbl';}
+    else{num=mod(Q[1]-P[1],p);den=mod(Q[0]-P[0],p);kind='add';}
+    const di=inv(den,p),lam=mod(num*di,p);
+    const x3=mod(lam*lam-P[0]-Q[0],p),y3=mod(lam*(P[0]-x3)-P[1],p);
+    return{R:[x3,y3],lam,kind,num,den,di};
+  }
+  const add=(P,Q)=>addX(P,Q).R;
+  function mul(k,P){let R=null;for(let i=0;i<k;i++)R=add(R,P);return R;}
+  function order(P){let R=P,n=1;while(R){R=add(R,P);n++;}return n;}
+  return{p,a,b,pts,on,neg,eq,addX,add,mul,order};
+}
+const ps=P=>P?`(${P[0]}, ${P[1]})`:'O';
+
+/* ---------- 实数曲线 ---------- */
+const W=460,H=400;
+function realPlot(a,b,pts,draw){
+  const f=x=>x*x*x+a*x+b;
+  // 最左边的实根
+  let lo=-50,hi=50;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(f(m)<0)lo=m;else hi=m;}
+  const xr=hi;
+  const xs=[xr,...pts.map(q=>q[0])],ys=pts.map(q=>Math.abs(q[1]));
+  let x0=Math.min(...xs)-1,x1=Math.max(...xs)+1.2;
+  if(x1-x0<5){const c=(x0+x1)/2;x0=c-2.5;x1=c+2.5;}
+  const ym=Math.max(3,...ys)*1.2;
+  const L=34,T=12,PW=W-L-12,PH=H-T-28;
+  const X=x=>L+(x-x0)/(x1-x0)*PW,Y=y=>T+PH/2-y/ym*(PH/2);
+  let s=`<defs><clipPath id="cp"><rect x="${L}" y="${T}" width="${PW}" height="${PH}"/></clipPath>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--fg-2)"/></marker></defs>`;
+  s+=`<rect x="${L}" y="${T}" width="${PW}" height="${PH}" style="fill:var(--surface);stroke:var(--line)"/>`;
+  // 坐标轴与刻度
+  s+=`<line x1="${L}" y1="${Y(0)}" x2="${L+PW}" y2="${Y(0)}" style="stroke:var(--line)"/>`;
+  if(x0<0&&x1>0)s+=`<line x1="${X(0)}" y1="${T}" x2="${X(0)}" y2="${T+PH}" style="stroke:var(--line)"/>`;
+  for(let t=Math.ceil(x0);t<=x1;t++)s+=`<text x="${X(t)}" y="${T+PH+12}" text-anchor="middle" class="sm">${t}</text>`;
+  const ys2=Math.max(1,Math.round(ym/4));
+  for(let t=-Math.floor(ym/ys2)*ys2;t<=ym;t+=ys2)s+=`<text x="${L-4}" y="${Y(t)}" text-anchor="end" dominant-baseline="central" class="sm">${t}</text>`;
+  // 曲线:在 f ≥ 0 的每一段上,先沿下半支往左,再沿上半支往右
+  const N=500,dx=(x1-x0)/N;let segs=[],cur=null;
+  for(let i=0;i<=N;i++){const x=x0+i*dx;if(f(x)>=0){if(!cur){cur=[x];if(i>0){let l=x-dx,h=x;for(let j=0;j<40;j++){const m=(l+h)/2;if(f(m)>=0)h=m;else l=m;}cur=[h];}}cur.push(x);}
+    else if(cur){let l=x-dx,h=x;for(let j=0;j<40;j++){const m=(l+h)/2;if(f(m)>=0)l=m;else h=m;}cur.push(l);segs.push(cur);cur=null;}}
+  if(cur)segs.push(cur);
+  let d='';
+  for(const g of segs){const r=g.slice().reverse();d+='M'+r.map(x=>`${X(x)} ${Y(-Math.sqrt(Math.max(0,f(x))))}`).join('L')+'L'+g.map(x=>`${X(x)} ${Y(Math.sqrt(Math.max(0,f(x))))}`).join('L');}
+  s+=`<path d="${d}" clip-path="url(#cp)" style="fill:none;stroke:var(--fg);stroke-width:2"/>`;
+  const api={X,Y,x0,x1,ym,
+    line(xa,ya,slope,style){const yl=x=>ya+slope*(x-xa);return`<line x1="${X(x0)}" y1="${Y(yl(x0))}" x2="${X(x1)}" y2="${Y(yl(x1))}" clip-path="url(#cp)" style="${style}"/>`;},
+    vline(x,style){return`<line x1="${X(x)}" y1="${T}" x2="${X(x)}" y2="${T+PH}" style="${style}"/>`;},
+    seg(xa,ya,xb,yb,style,arrow){return`<line x1="${X(xa)}" y1="${Y(ya)}" x2="${X(xb)}" y2="${Y(yb)}" style="${style}" ${arrow?'marker-end="url(#ar)"':''}/>`;},
+    dot(x,y,f,label,dxl=8,dyl=-10){return`<circle cx="${X(x)}" cy="${Y(y)}" r="5.5" style="fill:var(${f});stroke:var(--fg);stroke-width:1.2"/>`+(label?`<text x="${X(x)+dxl}" y="${Y(y)+dyl}" class="big">${label}</text>`:'');}};
+  s+=draw(api);
+  return`<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
+}
+const fx=v=>(Math.round(v*1000)/1000).toString();
+
+/* ---------- 有限域格点图 ---------- */
+function fieldPlot(C,opt={}){
+  const p=C.p,L=30,T=10,S=W-L-14,cs=S/p,h=T+S+30;
+  const X=x=>L+(x+.5)*cs,Y=y=>T+S-(y+.5)*cs;
+  let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--err)"/></marker></defs>`;
+  s+=`<rect x="${L}" y="${T}" width="${S}" height="${S}" style="fill:var(--surface);stroke:var(--line)"/>`;
+  if(p<=31)for(let i=1;i<p;i++)s+=`<line x1="${L+i*cs}" y1="${T}" x2="${L+i*cs}" y2="${T+S}" style="stroke:var(--surface-2)"/><line x1="${L}" y1="${T+i*cs}" x2="${L+S}" y2="${T+i*cs}" style="stroke:var(--surface-2)"/>`;
+  s+=`<line x1="${L}" y1="${T+S/2}" x2="${L+S}" y2="${T+S/2}" style="stroke:var(--r-sep);stroke-dasharray:5 4"/>`;
+  const tick=p<=31?1:p<=61?5:10;
+  for(let i=0;i<p;i+=tick)s+=`<text x="${X(i)}" y="${T+S+11}" text-anchor="middle" class="sm">${i}</text><text x="${L-4}" y="${Y(i)}" text-anchor="end" dominant-baseline="central" class="sm">${i}</text>`;
+  s+=`<text x="${L+S/2}" y="${T+S+25}" text-anchor="middle" class="lb">x(模 ${p})</text>`;
+  if(opt.line)for(const[x,y]of opt.line)s+=`<rect x="${X(x)-cs*.3}" y="${Y(y)-cs*.3}" width="${cs*.6}" height="${cs*.6}" style="fill:var(--r-sd);opacity:.9"/>`;
+  const r=Math.max(2,Math.min(6,cs*.32));
+  for(const[x,y]of C.pts)s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${r}" style="fill:var(--r-lh);stroke:var(--fg-2);stroke-width:.6"/>`;
+  for(const[P,Q,style]of opt.arrows||[]){if(!P||!Q||C.eq(P,Q))continue;const x1=X(P[0]),y1=Y(P[1]),x2=X(Q[0]),y2=Y(Q[1]),L2=Math.hypot(x2-x1,y2-y1),cut=Math.min(L2/2,r+4);
+    s+=`<line x1="${x1}" y1="${y1}" x2="${x2-(x2-x1)/L2*cut}" y2="${y2-(y2-y1)/L2*cut}" style="stroke:var(${style||'--accent'});stroke-width:1.5;opacity:.8" marker-end="url(#ar${style==='--err'?'2':''})"/>`;}
+  for(const[P,label,f]of opt.marks||[]){if(!P)continue;
+    s+=`<circle cx="${X(P[0])}" cy="${Y(P[1])}" r="${r+2.5}" style="fill:var(${f});stroke:var(--fg);stroke-width:1.3"/>`;
+    if(label){const right=P[0]<p*.7;s+=`<text x="${X(P[0])+(right?r+5:-r-5)}" y="${Y(P[1])-r-3}" text-anchor="${right?'start':'end'}" class="big">${esc(label)}</text>`;}}
+  return`<svg viewBox="0 0 ${W} ${h}" role="img">${s}</svg>`;
+}
+const lgd=items=>items.map(([f,s])=>`<span class="lgd"><i style="background:var(${f})"></i>${s}</span>`).join('');
+
+/* 一次加法/倍点的计算过程文字 */
+function addText(C,P,Q,r){
+  const p=C.p;
+  if(r.kind==='inv')return`${ps(P)} + ${ps(Q)}:x 相同、y 互为相反数 → O`;
+  const head=r.kind==='dbl'
+    ?`λ = (3x² + a) · (2y)⁻¹ mod ${p}\n  = (3·${P[0]}² + ${C.a}) · (2·${P[1]})⁻¹\n  = ${r.num} · ${r.den}⁻¹ = ${r.num} · ${r.di} mod ${p} = ${r.lam}`
+    :`λ = (y₂ − y₁) · (x₂ − x₁)⁻¹ mod ${p}\n  = (${Q[1]} − ${P[1]}) · (${Q[0]} − ${P[0]})⁻¹\n  = ${r.num} · ${r.den}⁻¹ = ${r.num} · ${r.di} mod ${p} = ${r.lam}`;
+  return`${head}\n   (${r.den} · ${r.di} = ${r.den*r.di} ≡ 1 mod ${p})\nx₃ = λ² − x₁ − x₂ = ${r.lam}² − ${P[0]} − ${Q[0]} ≡ ${r.R[0]}\ny₃ = λ(x₁ − x₃) − y₁ = ${r.lam}·(${P[0]} − ${r.R[0]}) − ${P[1]} ≡ ${r.R[1]}`;
+}
+/* λ 直线在模 p 下的格点(穿过 P,斜率 λ) */
+const lineMod=(C,P,lam)=>Array.from({length:C.p},(_,x)=>[x,mod(P[1]+lam*(x-P[0]),C.p)]);
+
+function readInt(id,name){const t=$(id).value.trim();if(!/^-?\d+$/.test(t))throw Error(`${name} 需要是整数。`);return+t;}
+function read(){
+  const a=readInt('a','a'),b=readInt('b','b');
+  if(Math.abs(a)>20||Math.abs(b)>20)throw Error('为了让图看得清楚,a、b 请取 −20 … 20 之间的整数。');
+  if(4*a**3+27*b**2===0)throw Error(`4a³ + 27b² = 0:曲线有尖点或自交点(奇异曲线),不能用来做密码。换一组 a、b。`);
+  const px=Number($('px').value),qx=Number($('qx').value);
+  if(!isFinite(px)||!isFinite(qx))throw Error('P、Q 的 x 需要是数字。');
+  const f=x=>x*x*x+a*x+b;
+  if(f(px)<0)throw Error(`x = ${px} 时 x³ + ax + b = ${fx(f(px))} < 0,这个 x 上没有曲线上的点。换一个 P 的 x。`);
+  if(f(qx)<0)throw Error(`x = ${qx} 时 x³ + ax + b = ${fx(f(qx))} < 0,这个 x 上没有曲线上的点。换一个 Q 的 x。`);
+  if(Math.abs(px-qx)<1e-9)throw Error('P 和 Q 的 x 要不同(相同的情况见"倍点"一步)。');
+  if(Math.abs(f(px))<1e-9)throw Error('P 在 x 轴上(y = 0),它的切线是竖直的,倍点结果是 O。换一个 P 的 x 以便演示。');
+  const p=+$('p').value;
+  if(mod(4*a**3+27*b**2,p)===0)throw Error(`在模 ${p} 下 4a³ + 27b² ≡ 0,曲线是奇异的。换一个 p 或 a、b。`);
+  const C=mkCurve(p,mod(a,p),mod(b,p));C.ra=a;C.rb=b;
+  const sig=[p,a,b].join(',');
+  if(sig!==gSig){
+    gSig=sig;const old=$('g').value;
+    const ords=C.pts.map(P=>[P,C.order(P)]).filter(([,n])=>n>=5);
+    if(!ords.length)throw Error('这条曲线上没有阶 ≥ 5 的点,演示不出点乘。换一个 p 或 a、b。');
+    $('g').innerHTML=ords.map(([P,n])=>`<option value="${P[0]},${P[1]}">${ps(P)} · 阶 ${n}</option>`).join('');
+    const best=ords.reduce((m,x)=>x[1]>m[1]?x:m,ords[0]);
+    $('g').value=ords.some(([P])=>P.join(',')===old)?old:(sig==='17,2,2'?'5,1':best[0].join(','));
+  }
+  const G=$('g').value.split(',').map(Number),n=C.order(G);
+  const gKey=sig+'|'+G;
+  if(gKey!==lastG){  // 换了曲线或基点:把超出范围的 k、d_A、d_B 自动调到 1 … n−1 内
+    if(lastG)for(const[id,dv]of[['k',Math.min(13,n-1)],['da',Math.min(3,n-1)],['db',Math.min(10,n-2)]]){const v=Number($(id).value);if(!(v>=1&&v<n))$(id).value=String(dv);}
+    lastG=gKey;
+  }
+  const k=readInt('k','k'),dA=readInt('da','dA'),dB=readInt('db','dB');
+  for(const[v,nm]of[[k,'k'],[dA,'d_A'],[dB,'d_B']])if(v<1||v>=n)throw Error(`${nm} 要在 1 … n−1 之间,这里 G 的阶 n = ${n}。`);
+  return{a,b,px,qx,C,G,n,k,dA,dB};
+}
+
+function build({a,b,px,qx,C,G,n,k,dA,dB}){
+  const steps=[],p=C.p,f=x=>x*x*x+a*x+b;
+  const P=[px,Math.sqrt(f(px))],Q=[qx,Math.sqrt(f(qx))];
+  const lam=(Q[1]-P[1])/(Q[0]-P[0]),x3=lam*lam-P[0]-Q[0],y3=lam*(P[0]-x3)-P[1];
+  const lam2=(3*P[0]**2+a)/(2*P[1]),x4=lam2*lam2-2*P[0],y4=lam2*(P[0]-x4)-P[1];
+  const disc=4*a**3+27*b**2;
+  const eqs=`y² = x³ ${a<0?'−':'+'} ${Math.abs(a)}x ${b<0?'−':'+'} ${Math.abs(b)}`;
+
+  /* 1 曲线形状 */
+  steps.push({lane:'实数平面',lb:'曲线',title:'1. 椭圆曲线 y² = x³ + ax + b',
+    svg:realPlot(a,b,[[0,0]],()=>''),
+    cap:`当前曲线:<b>${eqs}</b>。它关于 x 轴上下对称:(x, y) 在曲线上,(x, −y) 也在。`,
+    desc:`椭圆曲线(和椭圆没有关系)就是满足这个方程的所有点 (x, y)。改变参数 a、b,曲线可能是一整条,也可能分成"一个圈 + 一条"两部分(试试 a = −3、b = 1,并把 P、Q 的 x 改成 −1.5 和 2)。`,
+    note:'要求 4a³ + 27b² ≠ 0:否则曲线有尖点或自交点,下面定义的加法会出问题。',
+    formula:`${eqs}\n\n判别式:4a³ + 27b² = 4·(${a})³ + 27·(${b})² = ${disc} ≠ 0  ✓`,
+    rows:[['a',a],['b',b],['4a³ + 27b²',disc]]});
+
+  /* 2 点加法 */
+  steps.push({lane:'实数平面',lb:'P + Q',title:'2. 点加法:连线、找第三个交点、翻转',
+    svg:realPlot(a,b,[P,Q,[x3,y3],[x3,-y3]],g=>g.line(P[0],P[1],lam,'stroke:var(--accent);stroke-width:1.5')+g.seg(x3,-y3,x3,y3,'stroke:var(--err);stroke-dasharray:4 3;stroke-width:1.5',true)
+      +g.dot(P[0],P[1],'--r-msg','P')+g.dot(Q[0],Q[1],'--r-msg','Q')+g.dot(x3,-y3,'--surface','−R')+g.dot(x3,y3,'--r-sd','R = P + Q')),
+    cap:`过 P、Q 画直线(青色),它和曲线正好还有<b>第三个交点</b> −R;把它沿 x 轴翻转(红色虚线)得到 R,定义 <b>P + Q = R</b>。`,
+    desc:'为什么要翻转?这样定义出的"加法"满足交换律、结合律,有零元和逆元,构成一个<b>群</b>。整个椭圆曲线密码学都建立在这个群上。',
+    formula:`λ = (y_Q − y_P) / (x_Q − x_P)\n  = (${fx(Q[1])} − ${fx(P[1])}) / (${fx(Q[0])} − ${fx(P[0])}) = ${fx(lam)}\nx_R = λ² − x_P − x_Q = ${fx(x3)}\ny_R = λ(x_P − x_R) − y_P = ${fx(y3)}`,
+    rows:[['P',`(${fx(P[0])}, ${fx(P[1])})`],['Q',`(${fx(Q[0])}, ${fx(Q[1])})`],['斜率 λ',fx(lam)],['R = P + Q',`(${fx(x3)}, ${fx(y3)})`]]});
+
+  /* 3 倍点 */
+  steps.push({lane:'实数平面',lb:'2P',title:'3. 倍点:P + P 用切线',
+    svg:realPlot(a,b,[P,[x4,y4],[x4,-y4]],g=>g.line(P[0],P[1],lam2,'stroke:var(--accent);stroke-width:1.5')+g.seg(x4,-y4,x4,y4,'stroke:var(--err);stroke-dasharray:4 3;stroke-width:1.5',true)
+      +g.dot(P[0],P[1],'--r-msg','P')+g.dot(x4,-y4,'--surface','−2P')+g.dot(x4,y4,'--r-sd','2P')),
+    cap:'P 和自己相加时,"过两点的直线"变成 P 点的<b>切线</b>。切线与曲线的另一个交点翻转后就是 2P。',
+    desc:'切线斜率来自对方程求导:2y·dy = (3x² + a)·dx。倍点是后面"点乘"最常用的运算。',
+    formula:`λ = (3x_P² + a) / (2y_P)\n  = (3·${fx(P[0])}² + ${a}) / (2·${fx(P[1])}) = ${fx(lam2)}\nx = λ² − 2x_P = ${fx(x4)}\ny = λ(x_P − x) − y_P = ${fx(y4)}`,
+    rows:[['P',`(${fx(P[0])}, ${fx(P[1])})`],['切线斜率 λ',fx(lam2)],['2P',`(${fx(x4)}, ${fx(y4)})`]]});
+
+  /* 4 无穷远点 */
+  steps.push({lane:'实数平面',lb:'O',title:'4. 无穷远点 O:P + (−P) = O',
+    svg:realPlot(a,b,[P,[P[0],-P[1]]],g=>g.vline(P[0],'stroke:var(--accent);stroke-width:1.5')
+      +g.dot(P[0],P[1],'--r-msg','P')+g.dot(P[0],-P[1],'--r-sep','−P')+`<text x="${g.X(P[0])+6}" y="20" class="big">↑ 到 O</text>`),
+    cap:'P 与它的翻转 −P 的连线是竖直的,和曲线没有第三个交点。我们规定它"交于无穷远处",这个点记作 <b>O</b>。',
+    desc:'O 是这个群的<b>零元</b>:P + O = P,P + (−P) = O。−P 就是 P 的"相反数",只需把 y 变号。',
+    formula:`P  = (${fx(P[0])}, ${fx(P[1])})\n−P = (${fx(P[0])}, ${fx(-P[1])})\nP + (−P) = O\nP + O = P`,
+    rows:[['P',`(${fx(P[0])}, ${fx(P[1])})`],['−P',`(${fx(P[0])}, ${fx(-P[1])})`]]});
+
+  /* 5 有限域上的点 */
+  const N=C.pts.length+1;
+  steps.push({lane:'有限域 𝔽ₚ',lb:'格点',title:`5. 搬到模 ${p}:曲线变成一堆格点`,
+    svg:fieldPlot(C,{marks:[[G,'G','--r-msg']]}),
+    cap:lgd([['--r-lh','曲线上的点'],['--r-msg','基点 G']])+` 粉色虚线是 y = ${p}/2:点关于它上下对称(y 和 ${p} − y 互为相反数)。`,
+    desc:`密码学里不用实数(有误差、无限多),而是让 x、y 都取 0 … ${p-1} 的整数,方程两边都对 ${p} 取模。图像不再是光滑曲线,但同样的加法公式依然构成一个群。`,
+    note:`Hasse 定理:点的个数(含 O)约为 p + 1,误差不超过 2√p。本例 ${N} 个,p + 1 = ${p+1}。`,
+    formula:`y² ≡ x³ + ${C.a}x + ${C.b}  (mod ${p})\n\n逐个检查 x = 0 … ${p-1},y = 0 … ${p-1}:\n共 ${C.pts.length} 个点 + 无穷远点 O = ${N}\n\n例:G = ${ps(G)}\n  ${G[1]}² = ${G[1]**2} ≡ ${mod(G[1]**2,p)}\n  ${G[0]}³ + ${C.a}·${G[0]} + ${C.b} = ${G[0]**3+C.a*G[0]+C.b} ≡ ${mod(G[0]**3+C.a*G[0]+C.b,p)}  ✓`,
+    rows:[['曲线',`y² = x³ + ${C.a}x + ${C.b} (mod ${p})`],['点数 #E',`${N}(含 O)`],['基点 G',ps(G)]]});
+
+  /* 6 倍点 2G */
+  const r2=C.addX(G,G),G2=r2.R;
+  steps.push({lane:'有限域 𝔽ₚ',lb:'2G',title:'6. 有限域里的倍点:2G = G + G',
+    svg:fieldPlot(C,{line:lineMod(C,G,r2.lam),marks:[[G,'G','--r-msg'],[C.neg(G2),'−2G','--surface'],[G2,'2G','--r-sd']],arrows:[[C.neg(G2),G2,'--err']]}),
+    cap:lgd([['--r-sd',`"切线" y ≡ ${G[1]} + ${r2.lam}·(x − ${G[0]}) (mod ${p})`]])+' 这条直线在模 p 下"折返"成一串格点,它穿过 G 和 −2G。',
+    desc:`公式和实数版完全一样,只是<b>除法变成乘以模逆元</b>(见<a href="/docs/crypto/basics/math/" target="_top">数学基础</a>第 2 节)。黄色方块是 λ 这条"直线"在模 ${p} 下的所有格点。`,
+    formula:addText(C,G,G,r2),
+    rows:[['G',ps(G)],['λ',r2.lam],['2G',ps(G2)]]});
+
+  /* 7 点加法 3G */
+  const r3=C.addX(G2,G),G3=r3.R;
+  steps.push({lane:'有限域 𝔽ₚ',lb:'3G',title:'7. 有限域里的点加法:3G = 2G + G',
+    svg:fieldPlot(C,{line:r3.kind==='inv'?null:lineMod(C,G2,r3.lam),marks:[[G,'G','--r-msg'],[G2,'2G','--r-msg'],[C.neg(G3),'−3G','--surface'],[G3,'3G','--r-sd']],arrows:[[C.neg(G3),G3,'--err']]}),
+    cap:'过 2G 和 G 的"直线"(黄色格点)也穿过 −3G,翻转得 3G。三点"共线"在模 p 下依然成立,只是线会绕回来。',
+    desc:'所有运算都只是整数的加、乘、取模,结果一定还是曲线上的点(或 O)。',
+    formula:addText(C,G2,G,r3),
+    rows:[['2G',ps(G2)],['G',ps(G)],['λ',r3.lam??'—'],['3G',ps(G3)]]});
+
+  /* 8 kG 轨迹 */
+  const mults=[];for(let i=1;i<=k;i++)mults.push(C.mul(i,G));
+  const kG=mults[k-1];
+  steps.push({lane:'点乘 k·G',lb:'轨迹',title:`8. 点乘:k·G = G + G + … + G(${k} 个)`,
+    svg:fieldPlot(C,{arrows:mults.slice(0,-1).map((P,i)=>[P,mults[i+1]]),marks:mults.map((P,i)=>[P,i===0?'G':i===k-1?`${k}G`:(k<=16?`${i+1}`:''),i===0?'--r-msg':i===k-1?'--r-sd':'--surface'])}),
+    cap:`从 G 出发一次次加 G:${mults.slice(0,Math.min(k,8)).map(ps).join(' → ')}${k>8?' → …':''}。轨迹在格子里毫无规律地跳来跳去。`,
+    desc:'k·G 就是把 G 自己加 k 次。正向计算很容易;但只看终点 k·G,很难看出走了多少步才到这里,这就是<b>离散对数难题</b>。',
+    formula:mults.map((P,i)=>`${String(i+1).padStart(3)}G = ${ps(P)}`).join('\n'),
+    rows:[['k',k],['k·G',ps(kG)]]});
+
+  /* 9 倍加 */
+  {const bits=k.toString(2);let R=null;const rows=[],path=[];
+   for(const bit of bits){R=C.add(R,R);let line=`${bit}  2·R = ${ps(R)}`;if(R)path.push(R);
+     if(bit==='1'){R=C.add(R,G);line+=`   + G = ${ps(R)}`;if(R)path.push(R);}rows.push(line);}
+   const uniq=[];for(const P of path)if(!uniq.length||!C.eq(uniq[uniq.length-1],P))uniq.push(P);
+   steps.push({lane:'点乘 k·G',lb:'倍加',title:'9. 快速点乘:倍点-加法(double-and-add)',
+     svg:fieldPlot(C,{arrows:uniq.slice(0,-1).map((P,i)=>[P,uniq[i+1]]),marks:uniq.map((P,i)=>[P,i===uniq.length-1?`${k}G`:'',i===uniq.length-1?'--r-sd':'--surface']).concat([[G,'G','--r-msg']])}),
+     cap:`只经过 ${uniq.length} 个中间点就到达 ${k}G,而不是逐个加 ${k-1} 次。`,
+     desc:`和 RSA 的"平方-乘"如出一辙:按 k 的二进制位从高到低,每位先<b>倍点</b>,是 1 再<b>加 G</b>。k 有 256 位时只要约 256 次倍点和 128 次加法。`,
+     formula:`k = ${k} = ${bits}₂,R 从 O 开始\n\n位  倍点            加 G\n${rows.join('\n')}\n\n${k}·G = ${ps(R)}`,
+     rows:[['k 的二进制',bits],['运算次数',`${bits.length} 次倍点 + ${[...bits].filter(x=>x==='1').length} 次加法`],['k·G',ps(R)]]});}
+
+  /* 10 循环群 */
+  {const all=[];for(let i=1;i<n;i++)all.push(C.mul(i,G));
+   steps.push({lane:'点乘 k·G',lb:'阶 n',title:`10. 循环:n·G = O,G 的阶 n = ${n}`,
+     svg:fieldPlot(C,{marks:all.map((P,i)=>[P,n<=40||i<3?String(i+1):'',i===0?'--r-msg':'--r-sd'])}),
+     cap:`标号 i 的点是 i·G。一直加下去,第 ${n} 次回到 O,然后又从 G 重新开始:G 生成的点构成一个大小为 ${n} 的<b>循环群</b>。`,
+     desc:`n 叫做 G 的<b>阶</b>。私钥就在 1 … n−1 中选。点总数 #E = ${N},n 一定整除它,余因子 h = #E / n = ${N/n}。实际的曲线会选 n 是大素数的基点。`,
+     note:n===N?'本例 G 生成了曲线上的全部点(h = 1)。':`本例 G 只生成了曲线上的一部分点;蓝色未标号的点不在这个子群里。`,
+     formula:`${(n-1)}G = ${ps(all[n-2])} = −G\n${n}G = ${(n-1)}G + G = O\n${n+1}G = G\n\n#E = ${N} = h · n = ${N/n} × ${n}`,
+     rows:[['阶 n',n],['#E',N],['余因子 h',N/n]]});}
+
+  /* 11 ECDH 公钥 */
+  const QA=C.mul(dA,G),QB=C.mul(dB,G),S1=C.mul(dA,QB),S2=C.mul(dB,QA);
+  steps.push({lane:'ECDH 密钥交换',lb:'公钥',title:'11. 各自生成密钥对:Q = d·G',
+    svg:fieldPlot(C,{marks:[[G,'G','--r-msg'],[QA,'Q_A (Alice)','--r-lh'],[QB,'Q_B (Bob)','--r-sep']]}),
+    cap:`Alice 选私钥 d<sub>A</sub> = ${dA},公开 Q<sub>A</sub> = ${dA}·G;Bob 选 d<sub>B</sub> = ${dB},公开 Q<sub>B</sub> = ${dB}·G。`,
+    desc:'椭圆曲线的私钥就是一个整数 d,公钥是点 d·G。曲线参数 (p, a, b, G, n) 是公开约定的。',
+    formula:`Alice:d_A = ${dA}   Q_A = ${dA}·G = ${ps(QA)}\nBob  :d_B = ${dB}   Q_B = ${dB}·G = ${ps(QB)}\n\n双方交换 Q_A、Q_B(可以被窃听)`,
+    rows:[['Alice 公钥 Q_A',ps(QA)],['Bob 公钥 Q_B',ps(QB)]]});
+
+  /* 12 共享密钥 */
+  steps.push({lane:'ECDH 密钥交换',lb:'共享',title:'12. 算出同一个共享点 S',
+    svg:fieldPlot(C,{arrows:[[QB,S1,'--accent'],[QA,S2,'--err']],marks:[[QA,'Q_A','--r-lh'],[QB,'Q_B','--r-sep'],[S1,'S','--r-sd']]}),
+    cap:`Alice 用自己的 d<sub>A</sub> 乘 Bob 的公钥,Bob 用 d<sub>B</sub> 乘 Alice 的公钥,两条箭头指向<b>同一个点</b>。`,
+    desc:'因为 d<sub>A</sub>·(d<sub>B</sub>·G) = d<sub>B</sub>·(d<sub>A</sub>·G) = (d<sub>A</sub>·d<sub>B</sub>)·G。窃听者只看到 G、Q<sub>A</sub>、Q<sub>B</sub>,要算 S 就得先求出某一方的私钥。',
+    note:'实际协议中,S 的 x 坐标再经过 KDF(如 HKDF)派生出对称密钥,交给 AES-GCM 等算法使用。',
+    formula:`Alice:d_A · Q_B = ${dA} · ${ps(QB)} = ${ps(S1)}\nBob  :d_B · Q_A = ${dB} · ${ps(QA)} = ${ps(S2)}\n\n(d_A · d_B) mod n = ${dA*dB%n}  → ${dA*dB%n}·G = ${ps(C.mul(dA*dB%n,G))}   ${C.eq(S1,S2)?'✓ 相同':'✗'}`,
+    rows:[['Alice 算出',ps(S1)],['Bob 算出',ps(S2)],['是否一致',C.eq(S1,S2)?'<span class="ok">✓ 一致</span>':'<span class="bad">✗</span>']]});
+
+  /* 13 离散对数 */
+  {let R=null,i=0;const tried=[];while(!C.eq(R,QA)){R=C.add(R,G);i++;tried.push(R);}
+   steps.push({lane:'ECDH 密钥交换',lb:'攻击',title:'13. 窃听者:从 Q_A 反推 d_A(离散对数)',
+     svg:fieldPlot(C,{arrows:tried.slice(0,-1).map((P,j)=>[P,tried[j+1],'--err']),marks:tried.map((P,j)=>[P,j===tried.length-1?`第 ${i} 步命中 Q_A`:'',j===tried.length-1?'--r-bad':'--surface'])}),
+     cap:`唯一已知的通用办法是一步步试:G, 2G, 3G … 直到等于 Q<sub>A</sub>。这里试了 ${i} 次;最坏需要 n − 1 = ${n-1} 次。`,
+     desc:'已知 G 和 Q = d·G 求 d,叫<b>椭圆曲线离散对数问题</b>(ECDLP)。最好的通用算法(Pollard ρ)也需要约 √n 步。256 位曲线的 √n ≈ 2¹²⁸,远超任何计算能力。',
+     note:'所以 256 位的椭圆曲线密钥大约相当于 3072 位的 RSA 密钥,密钥和签名都短得多。',
+     formula:`目标 Q_A = ${ps(QA)}\n${tried.map((P,j)=>`${String(j+1).padStart(3)}G = ${ps(P)}${j===tried.length-1?'   ← 命中,d_A = '+i:''}`).join('\n')}`,
+     rows:[['恢复出的 d_A',i],['本例最多尝试',n-1],['256 位曲线','约 2¹²⁸ 步(Pollard ρ)']]});}
+
+  return steps;
+}
+
+BasicsLab.run({read,build});
+})();
+</script>
+</body>
+</html>

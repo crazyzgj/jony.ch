@@ -1,5 +1,6 @@
 ---
 title: "RSA_PKCS"
+aliases: ["/docs/crypto/rsa-pkcs/"]
 weight: 2
 date: 2026-11-30
 description: "PKCS#1 v1.5 加密填充:00 02 ‖ PS ‖ 00 ‖ M 的编码与校验、加密与签名两种块类型、Bleichenbacher 填充预言机攻击,附交互实验台。"

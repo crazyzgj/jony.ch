@@ -1,5 +1,6 @@
 ---
 title: "AES_GCM"
+aliases: ["/docs/crypto/aes-gcm/"]
 weight: 15
 date: 2026-11-30
 description: "AES-GCM authenticated encryption: counter-mode encryption + GHASH authentication, AAD, the tag and verify-before-decrypt; and why reusing an IV is a fatal mistake. With an interactive lab."

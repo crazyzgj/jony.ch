@@ -1,5 +1,6 @@
 ---
 title: "SHA1_RSA_PKCS"
+aliases: ["/docs/crypto/rsa-pkcs-sig/"]
 weight: 4
 date: 2026-11-30
 description: "PKCS#1 v1.5 signatures: SHA-1 → DigestInfo → 00 01 FF…FF 00 padding → sign with the private key; verification by re-encoding and comparing byte by byte, and signature forgery caused by lenient parsing. With an interactive lab."

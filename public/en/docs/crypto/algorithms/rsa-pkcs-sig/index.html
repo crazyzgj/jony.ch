@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="PKCS#1 v1.5 signatures: SHA-1 → DigestInfo → 00 01 FF…FF 00 padding → sign with the private key; verification by re-encoding and comparing byte by byte, and signature forgery caused by lenient parsing. With an interactive lab.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/en/docs/crypto/algorithms/rsa-pkcs-sig/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="SHA1_RSA_PKCS">
+	<meta property="og:description" content="PKCS#1 v1.5 signatures: SHA-1 → DigestInfo → 00 01 FF…FF 00 padding → sign with the private key; verification by re-encoding and comparing byte by byte, and signature forgery caused by lenient parsing. With an interactive lab.">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-11-30T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-11-30T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="SHA1_RSA_PKCS">
+	<meta itemprop="description" content="PKCS#1 v1.5 signatures: SHA-1 → DigestInfo → 00 01 FF…FF 00 padding → sign with the private key; verification by re-encoding and comparing byte by byte, and signature forgery caused by lenient parsing. With an interactive lab.">
+	<meta itemprop="datePublished" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-11-30T00:00:00+00:00">
+	<meta itemprop="wordCount" content="1310">
+
+<title>SHA1_RSA_PKCS • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="https://jony.ch/en/docs/crypto/algorithms/rsa-pkcs-sig/">
+  <link rel="alternate" hreflang="zh" href="https://jony.ch/docs/crypto/algorithms/rsa-pkcs-sig/" title="SHA1_RSA_PKCS">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/en.search.min.f28a5900727daf229b1f0f5ca2915f16622250648e6913fcb967abe045e2c469.js" integrity="sha256-8opZAHJ9ryKbHw9copFfFmIiUGSOaRP8uWer4EXixGk=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/en"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="Search"
+    aria-label="Search"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+  
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        English
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/docs/crypto/algorithms/rsa-pkcs-sig/" class="flex flex-auto" data-lang="zh" hreflang="zh-CN">
+          中文
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/" class="">
+      Cryptography</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/" class="">
+      Fundamentals</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/basics/math/" class="">
+      Mathematical foundations</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/" class="">
+      Algorithms</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pkcs-sig/" class="active">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/en/docs/crypto/algorithms/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>SHA1_RSA_PKCS</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-the-direction-of-a-signature">1. The direction of a signature</a></li>
+    <li><a href="#2-encoding">2. Encoding</a></li>
+    <li><a href="#3-digestinfo">3. DigestInfo</a></li>
+    <li><a href="#4-signing-rfc-8017-92--821">4. Signing (RFC 8017 §9.2 + §8.2.1)</a></li>
+    <li><a href="#5-verification-rfc-8017-822">5. Verification (RFC 8017 §8.2.2)</a></li>
+    <li><a href="#6-how-it-differs-from-v15-encryption-padding">6. How it differs from v1.5 encryption padding</a></li>
+    <li><a href="#7-signature-forgery-from-lenient-parsing-bleichenbacher-2006">7. Signature forgery from lenient parsing (Bleichenbacher 2006)</a></li>
+    <li><a href="#8-security-notes">8. Security notes</a></li>
+    <li><a href="#9-interactive-lab">9. Interactive lab</a></li>
+    <li><a href="#10-compared-with-pss">10. Compared with PSS</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="sha1_rsa_pkcs-pkcs1-v15-signature">SHA1_RSA_PKCS (PKCS#1 v1.5 signature)<a class="anchor" href="#sha1_rsa_pkcs-pkcs1-v15-signature">#</a></h1>
+<blockquote class='book-hint '>
+<p><strong>SHA1_RSA_PKCS</strong> is a PKCS#1 v1.5 signature with SHA-1 as the hash. The formal name is RSASSA-PKCS1-v1_5 (<a href="https://www.rfc-editor.org/rfc/rfc8017#section-8.2">RFC 8017 §8.2</a>), and the encoding method is EMSA-PKCS1-v1_5 (<a href="https://www.rfc-editor.org/rfc/rfc8017#section-9.2">§9.2</a>). In PKCS#11 it is the <code>CKM_SHA1_RSA_PKCS</code> mechanism (the mechanism computes SHA-1 and wraps the DigestInfo itself); if the caller prepares the DigestInfo and passes it in, the mechanism is <code>CKM_RSA_PKCS</code>. The <code>sha1WithRSAEncryption</code> and <code>sha256WithRSAEncryption</code> you see in certificates are this kind of signature.</p>
+</blockquote><h2 id="1-the-direction-of-a-signature">1. The direction of a signature<a class="anchor" href="#1-the-direction-of-a-signature">#</a></h2>
+<p><a href="../rsa-x509/">RSA_X_509</a>, <a href="../rsa-pkcs/">RSA_PKCS</a> and <a href="../rsa-oaep/">RSA-PKCS-OAEP</a> are all about <strong>encryption</strong>. Signatures run in exactly the opposite direction:</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>Encryption</th>
+					<th>Signature</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Who uses the private key</td>
+					<td>The receiver, to decrypt</td>
+					<td><strong>The sender, to sign</strong></td>
+			</tr>
+			<tr>
+					<td>Who uses the public key</td>
+					<td>The sender, to encrypt</td>
+					<td><strong>Anyone, to verify</strong></td>
+			</tr>
+			<tr>
+					<td>What is processed</td>
+					<td>The plaintext itself</td>
+					<td>The message&rsquo;s <strong>hash</strong></td>
+			</tr>
+			<tr>
+					<td>What the receiver gets</td>
+					<td>The plaintext</td>
+					<td>A verdict: valid / invalid</td>
+			</tr>
+	</tbody>
+</table>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Sign:   s = EMᵈ mod n         EM = 00 ‖ 01 ‖ FF…FF ‖ 00 ‖ DigestInfo(Hash(M))
+</span></span><span style="display:flex;"><span>Verify: EM′ = sᵉ mod n        compare with EM re-encoded from the received message</span></span></code></pre></div><h2 id="2-encoding">2. Encoding<a class="anchor" href="#2-encoding">#</a></h2>
+<figure style="margin:1.5rem 0;text-align:center">
+<svg style="width:100%;max-width:600px;height:auto" viewBox="0 0 600 120" role="img" aria-label="Byte layout of EM = 00 01 FF…FF 00 DigestInfo" font-family="ui-monospace, Menlo, Consolas, monospace">
+  <g stroke="#c3cfd1">
+    <rect x="10" y="30" width="40" height="40" fill="#f8fafa"/>
+    <rect x="50" y="30" width="40" height="40" fill="#b7d3f3"/>
+    <rect x="90" y="30" width="230" height="40" fill="#dce3e5"/>
+    <rect x="320" y="30" width="40" height="40" fill="#f4bed3"/>
+    <rect x="360" y="30" width="120" height="40" fill="#d3c8f2"/>
+    <rect x="480" y="30" width="110" height="40" fill="#b7d3f3"/>
+  </g>
+  <g fill="#10201f" font-size="14" text-anchor="middle">
+    <text x="30" y="55">00</text><text x="70" y="55">01</text><text x="205" y="55">FF FF … FF</text>
+    <text x="340" y="55">00</text><text x="420" y="55">OID prefix</text><text x="535" y="55">H</text>
+  </g>
+  <g fill="#4a5b5c" font-size="11" text-anchor="middle">
+    <text x="30" y="20">1 B</text><text x="70" y="20">1 B</text><text x="205" y="20">emLen − tLen − 3 bytes (≥ 8)</text>
+    <text x="340" y="20">1 B</text><text x="420" y="20">15 B</text><text x="535" y="20">20 B</text>
+    <text x="30" y="90">EM&lt;n</text><text x="70" y="90">block type</text><text x="205" y="90">fixed padding, no randomness</text>
+    <text x="340" y="90">separator</text><text x="475" y="90">T = DigestInfo (35 bytes)</text>
+  </g>
+  <text x="300" y="112" fill="#4a5b5c" font-size="11" text-anchor="middle">EM is emLen bytes (256 for RSA-2048, of which PS = 218 × FF)</text>
+</svg>
+<figcaption style="font-size:.9rem;color:#64748b;margin-top:.5rem">PKCS#1 v1.5 signature block: EM = 00 ‖ 01 ‖ PS (FF) ‖ 00 ‖ T</figcaption>
+</figure>
+<table>
+	<thead>
+			<tr>
+					<th>Field</th>
+					<th>Length</th>
+					<th>Purpose</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>00</code></td>
+					<td>1 byte</td>
+					<td>Keeps the integer value of EM below n</td>
+			</tr>
+			<tr>
+					<td><code>01</code></td>
+					<td>1 byte</td>
+					<td>Block type 01 means signature (encryption uses 02)</td>
+			</tr>
+			<tr>
+					<td><code>PS</code></td>
+					<td>emLen − tLen − 3 bytes, at least 8</td>
+					<td>Fixed padding, all <code>FF</code></td>
+			</tr>
+			<tr>
+					<td><code>00</code></td>
+					<td>1 byte</td>
+					<td>Separator</td>
+			</tr>
+			<tr>
+					<td><code>T</code></td>
+					<td>tLen bytes</td>
+					<td>DigestInfo: hash algorithm identifier + hash value</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="3-digestinfo">3. DigestInfo<a class="anchor" href="#3-digestinfo">#</a></h2>
+<p>DigestInfo is an ASN.1 DER structure that signs &ldquo;which hash was used&rdquo; together with &ldquo;the hash value&rdquo;, so an attacker can&rsquo;t move the signature over to a weaker hash algorithm:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>DigestInfo ::= SEQUENCE {
+</span></span><span style="display:flex;"><span>    digestAlgorithm  AlgorithmIdentifier,   -- hash algorithm OID + NULL parameters
+</span></span><span style="display:flex;"><span>    digest           OCTET STRING           -- the hash value
+</span></span><span style="display:flex;"><span>}</span></span></code></pre></div><p>Real implementations don&rsquo;t need an ASN.1 encoder: each hash has a fixed prefix, and you simply append the hash value (RFC 8017 §9.2, note 1):</p>
+<table>
+	<thead>
+			<tr>
+					<th>Hash</th>
+					<th>DigestInfo prefix</th>
+					<th>Prefix + hash = tLen</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>SHA-1</td>
+					<td><code>30 21 30 09 06 05 2b 0e 03 02 1a 05 00 04 14</code></td>
+					<td>15 + 20 = 35</td>
+			</tr>
+			<tr>
+					<td>SHA-224</td>
+					<td><code>30 2d 30 0d 06 09 60 86 48 01 65 03 04 02 04 05 00 04 1c</code></td>
+					<td>19 + 28 = 47</td>
+			</tr>
+			<tr>
+					<td>SHA-256</td>
+					<td><code>30 31 30 0d 06 09 60 86 48 01 65 03 04 02 01 05 00 04 20</code></td>
+					<td>19 + 32 = 51</td>
+			</tr>
+			<tr>
+					<td>SHA-384</td>
+					<td><code>30 41 30 0d 06 09 60 86 48 01 65 03 04 02 02 05 00 04 30</code></td>
+					<td>19 + 48 = 67</td>
+			</tr>
+			<tr>
+					<td>SHA-512</td>
+					<td><code>30 51 30 0d 06 09 60 86 48 01 65 03 04 02 03 05 00 04 40</code></td>
+					<td>19 + 64 = 83</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="4-signing-rfc-8017-92--821">4. Signing (RFC 8017 §9.2 + §8.2.1)<a class="anchor" href="#4-signing-rfc-8017-92--821">#</a></h2>
+<p>For RSA-2048 with SHA-1:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>1. H  = SHA-1(M)                            20 bytes
+</span></span><span style="display:flex;"><span>2. T  = DigestInfo prefix ‖ H               35 bytes
+</span></span><span style="display:flex;"><span>3. PS = emLen − tLen − 3 bytes of FF        218 bytes
+</span></span><span style="display:flex;"><span>4. EM = 00 ‖ 01 ‖ PS ‖ 00 ‖ T               256 bytes
+</span></span><span style="display:flex;"><span>5. s  = EM^d mod n                          RSA private-key operation</span></span></code></pre></div><p>There&rsquo;s no randomness anywhere: <strong>the same message with the same private key always gives the same signature</strong>.</p>
+<h2 id="5-verification-rfc-8017-822">5. Verification (RFC 8017 §8.2.2)<a class="anchor" href="#5-verification-rfc-8017-822">#</a></h2>
+<p>The specification recommends <strong>re-encoding and comparing the whole block</strong> rather than parsing it:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>6. EM′ = s^e mod n                          RSA public-key operation
+</span></span><span style="display:flex;"><span>7. H′  = SHA-1(received message)
+</span></span><span style="display:flex;"><span>8. EM″ = 00 ‖ 01 ‖ FF…FF ‖ 00 ‖ DigestInfo prefix ‖ H′
+</span></span><span style="display:flex;"><span>9. EM′ == EM″ → valid signature; otherwise invalid     256-byte, byte-by-byte comparison</span></span></code></pre></div><p>Another common implementation <strong>parses</strong> EM′: check <code>00 01</code>, skip the FFs, find the <code>00</code>, parse the ASN.1, extract the hash and compare. That style easily becomes vulnerable by being &ldquo;lenient&rdquo; — see section 7. The lab splits steps 6–7 out only to explain them; the final verdict uses the whole-block comparison.</p>
+<h2 id="6-how-it-differs-from-v15-encryption-padding">6. How it differs from v1.5 encryption padding<a class="anchor" href="#6-how-it-differs-from-v15-encryption-padding">#</a></h2>
+<p>Signatures and encryption use the same <code>00 ‖ BT ‖ PS ‖ 00 ‖ data</code> format in completely different ways:</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>Signature (this page)</th>
+					<th>Encryption (<a href="../rsa-pkcs/">RSA_PKCS</a>)</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Block type BT</td>
+					<td><code>01</code></td>
+					<td><code>02</code></td>
+			</tr>
+			<tr>
+					<td>PS</td>
+					<td>All <code>FF</code></td>
+					<td>Non-zero random bytes</td>
+			</tr>
+			<tr>
+					<td>Data</td>
+					<td>DigestInfo (the hash)</td>
+					<td>The plaintext</td>
+			</tr>
+			<tr>
+					<td>Private key used to</td>
+					<td>Create the signature</td>
+					<td>Decrypt</td>
+			</tr>
+			<tr>
+					<td>Deterministic</td>
+					<td>Yes</td>
+					<td>No</td>
+			</tr>
+			<tr>
+					<td>Bleichenbacher&rsquo;s 1998 padding oracle</td>
+					<td>Doesn&rsquo;t apply (verification only uses the public key; there&rsquo;s no private-key operation to query)</td>
+					<td>Applies</td>
+			</tr>
+			<tr>
+					<td>Status</td>
+					<td>Still considered secure when implemented correctly; widely used in X.509 certificates</td>
+					<td>Not recommended for new systems</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="7-signature-forgery-from-lenient-parsing-bleichenbacher-2006">7. Signature forgery from lenient parsing (Bleichenbacher 2006)<a class="anchor" href="#7-signature-forgery-from-lenient-parsing-bleichenbacher-2006">#</a></h2>
+<p>In 2006 Bleichenbacher showed that if a verifier uses the &ldquo;parsing&rdquo; approach and <strong>doesn&rsquo;t check whether there are extra bytes after the DigestInfo</strong>, then with e = 3 an attacker can forge a signature <strong>without the private key</strong>:</p>
+<ol>
+<li>Build <code>EM = 00 01 FF 00 ‖ DigestInfo(H) ‖ garbage</code>, keeping the FF run very short and leaving the rest of the space for the trailing &ldquo;garbage&rdquo;;</li>
+<li>Adjust the garbage so that EM is close to a perfect cube, and take the cube root directly to get s;</li>
+<li>The verifier computes <code>s³</code>, parses out a correct <code>00 01 FF 00 DigestInfo(H)</code>, ignores the garbage after it, and declares the signature valid.</li>
+</ol>
+<p>Several variants followed, such as BERserk against NSS in 2014 (exploiting lenient parsing of ASN.1 length fields).</p>
+<p><strong>Defence:</strong> as in section 5, <strong>re-encode and compare the entire EM byte by byte</strong>. Any extra bytes, length-field tricks or a wrong FF run length then make the comparison fail, and no ASN.1 parser is needed.</p>
+<h2 id="8-security-notes">8. Security notes<a class="anchor" href="#8-security-notes">#</a></h2>
+<ul>
+<li><strong>SHA-1 is no longer recommended for signatures.</strong> The 2017 SHAttered attack produced a practical SHA-1 collision, and chosen-prefix collisions followed in 2020. v1.5 signatures have no random salt, so a collision attack translates directly into a signature forgery. New systems should use <code>SHA256_RSA_PKCS</code> or <code>SHA256_RSA_PKCS_PSS</code>.</li>
+<li>When implemented correctly, v1.5 signatures have no known practical attack today, but they have no security proof. Newer protocols (for example TLS 1.3 handshake signatures) require <a href="../rsa-pss/">PSS</a>.</li>
+<li>Keep signing keys and encryption keys separate.</li>
+<li>A signature provides no confidentiality; the message itself is sent in the clear.</li>
+</ul>
+<h2 id="9-interactive-lab">9. Interactive lab<a class="anchor" href="#9-interactive-lab">#</a></h2>
+<p>The lab below walks through the 9 steps of a v1.5 signature: the first 4 are the signer signing with the private key, the last 5 are the verifier checking with the public key. The diagram on the left <strong>highlights where the current step is</strong>, the right side shows the live state of the 256-byte EM, and below are the step&rsquo;s formula and real values.</p>
+<p>Things to try:</p>
+<ul>
+<li>Step 4: &ldquo;sign again&rdquo; produces exactly the same signature as the first time — a deterministic signature</li>
+<li>&ldquo;Message changed&rdquo;: the padding and DigestInfo checks all pass, and only the whole-block comparison in step 9 finds that the 20 bytes holding H differ</li>
+<li>&ldquo;1 bit of the signature changed&rdquo;: EM′ becomes garbage and fails the padding check in step 6</li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1500px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/en/pkcs1sig-lab.html" title="SHA1_RSA_PKCS lab" loading="lazy"></iframe>
+<p><a href="/crypto/en/pkcs1sig-lab.html" target="_blank" rel="noopener">Open the lab full screen in a new window ↗</a> · Use ← → to change step, space to play</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="10-compared-with-pss">10. Compared with PSS<a class="anchor" href="#10-compared-with-pss">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>SHA1_RSA_PKCS (v1.5)</th>
+					<th><a href="../rsa-pss/">SHA1_RSA_PKCS_PSS</a></th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Encoding</td>
+					<td><code>00 01 FF…FF 00 ‖ DigestInfo</code></td>
+					<td><code>maskedDB ‖ H ‖ bc</code></td>
+			</tr>
+			<tr>
+					<td>Randomness</td>
+					<td>None</td>
+					<td>Random salt</td>
+			</tr>
+			<tr>
+					<td>Hash algorithm identifier</td>
+					<td>Signed inside DigestInfo</td>
+					<td>Not signed; agreed through parameters</td>
+			</tr>
+			<tr>
+					<td>Verification</td>
+					<td>Re-encode and compare the whole block</td>
+					<td>Recover the salt, recompute H′ and compare</td>
+			</tr>
+			<tr>
+					<td>Security proof</td>
+					<td>No</td>
+					<td>Yes</td>
+			</tr>
+			<tr>
+					<td>Usage</td>
+					<td>X.509 certificates, TLS 1.2, code signing and more — very widespread</td>
+					<td>Mandatory for TLS 1.3 handshake signatures</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="references">References<a class="anchor" href="#references">#</a></h2>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8017#section-8.2">RFC 8017 — PKCS #1 v2.2, §8.2 RSASSA-PKCS1-v1_5 and §9.2 EMSA-PKCS1-v1_5</a></li>
+<li>H. Finney. <em>Bleichenbacher&rsquo;s RSA signature forgery based on implementation error</em> (write-up of the CRYPTO 2006 rump session talk)</li>
+<li>Intel Security. <em>BERserk Vulnerability</em> (2014)</li>
+<li>M. Stevens et al. <em>The first collision for full SHA-1</em> (SHAttered). CRYPTO 2017</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/en/docs/crypto/algorithms/rsa-oaep/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>RSA-PKCS-OAEP</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/en/docs/crypto/algorithms/rsa-pss/" class="flex align-center">
+        <span>SHA1_RSA_PKCS_PSS</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-the-direction-of-a-signature">1. The direction of a signature</a></li>
+    <li><a href="#2-encoding">2. Encoding</a></li>
+    <li><a href="#3-digestinfo">3. DigestInfo</a></li>
+    <li><a href="#4-signing-rfc-8017-92--821">4. Signing (RFC 8017 §9.2 + §8.2.1)</a></li>
+    <li><a href="#5-verification-rfc-8017-822">5. Verification (RFC 8017 §8.2.2)</a></li>
+    <li><a href="#6-how-it-differs-from-v15-encryption-padding">6. How it differs from v1.5 encryption padding</a></li>
+    <li><a href="#7-signature-forgery-from-lenient-parsing-bleichenbacher-2006">7. Signature forgery from lenient parsing (Bleichenbacher 2006)</a></li>
+    <li><a href="#8-security-notes">8. Security notes</a></li>
+    <li><a href="#9-interactive-lab">9. Interactive lab</a></li>
+    <li><a href="#10-compared-with-pss">10. Compared with PSS</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

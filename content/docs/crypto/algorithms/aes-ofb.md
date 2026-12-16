@@ -1,5 +1,6 @@
 ---
 title: "AES_OFB"
+aliases: ["/docs/crypto/aes-ofb/"]
 weight: 13
 date: 2026-12-01
 description: "AES 的 OFB 输出反馈模式:反复加密 AES 的输出得到与数据无关的密钥流;可预计算、不需要填充、误码不扩散,但只能串行生成、不能随机访问;IV 重用与密钥流重叠的后果,附交互实验台。"

@@ -1,5 +1,6 @@
 ---
 title: "AES_CFB"
+aliases: ["/docs/crypto/aes-cfb/"]
 weight: 12
 date: 2026-12-01
 description: "AES 的 CFB 密文反馈模式:移位寄存器、段长 s(CFB-128 / CFB-8 / CFB-1)、加密串行解密并行、不需要填充;错误传播与 CFB-8 的自同步,以及 IV 重用的后果,附交互实验台。"

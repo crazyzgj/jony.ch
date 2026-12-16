@@ -1,5 +1,6 @@
 ---
 title: "AES_GCM"
+aliases: ["/docs/crypto/aes-gcm/"]
 weight: 15
 date: 2026-11-30
 description: "AES-GCM 认证加密:计数器模式加密 + GHASH 认证,AAD、标签与先验证再解密;以及 IV 重用为什么是致命错误,附交互实验台。"
