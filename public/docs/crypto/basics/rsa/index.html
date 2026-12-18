@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN" dir="ltr">
-<head>
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
   <!--
 Made with Book Theme
 https://github.com/alex-shpak/hugo-book
@@ -11,7 +11,7 @@ https://github.com/alex-shpak/hugo-book
 <meta name="description" content="用 p = 5、q = 11 这样的小素数把 RSA 完整算一遍:密钥生成、φ(n)、模逆元求 d、平方-乘加密、解密、签名,以及为什么它能还原、为什么安全。附带图形化的交互实验台。">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
-<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/basics/rsa/">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/docs/crypto/basics/rsa/">
 	<meta property="og:site_name" content="Jony Network Lab">
 	<meta property="og:title" content="RSA 基础">
 	<meta property="og:description" content="用 p = 5、q = 11 这样的小素数把 RSA 完整算一遍:密钥生成、φ(n)、模逆元求 d、平方-乘加密、解密、签名,以及为什么它能还原、为什么安全。附带图形化的交互实验台。">
@@ -31,11 +31,11 @@ https://github.com/alex-shpak/hugo-book
 <title>RSA 基础 • Jony Network Lab</title>
 <link rel="icon" href="/logo.svg" >
 <link rel="manifest" href="/manifest.json">
-<link rel="canonical" href="https://jony.ch/docs/crypto/basics/rsa/">
+<link rel="canonical" href="http://localhost:1313/docs/crypto/basics/rsa/">
 <link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
 
 
-  <script defer type="module" src="/zh.search.min.705f9a3fd526168ccc2655dd67f96acd449c671362a2ac1c71b9d94a29850b35.js" integrity="sha256-cF&#43;aP9UmFozMJlXdZ/lqzUScZxNioqwccbnZSimFCzU=" crossorigin="anonymous"></script>
+  <script defer type="module" src="/zh.search.min.357d3c0a846ca368efa8434f99752737704432e97b24d1d776567e02d581916b.js" integrity="sha256-NX08CoRso2jvqENPmXUnN3BEMul7JNHXdlZ&#43;AtWBkWs=" crossorigin="anonymous"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -208,7 +208,26 @@ https://github.com/alex-shpak/hugo-book
 
   
     <a href="/docs/crypto/basics/math/" class="">
-      数学基础</a>
+      数论基础</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/algebra/" class="">
+      代数结构:群、环、域</a>
   
 
           </li>
@@ -619,7 +638,7 @@ https://github.com/alex-shpak/hugo-book
       
   <article class="markdown book-article"><h1 id="rsa-基础">RSA 基础<a class="anchor" href="#rsa-%e5%9f%ba%e7%a1%80">#</a></h1>
 <blockquote class='book-hint '>
-<p>RSA 由 Rivest、Shamir、Adleman 于 1977 年提出,是第一个实用的公钥密码算法,至今仍广泛用于 TLS 证书、代码签名和密钥封装。本页只讲算法本身,用两位数的小素数把每一步都算出来。用到的数学见<a href="../math/">数学基础</a>。</p>
+<p>RSA 由 Rivest、Shamir、Adleman 于 1977 年提出,是第一个实用的公钥密码算法,至今仍广泛用于 TLS 证书、代码签名和密钥封装。本页只讲算法本身,用两位数的小素数把每一步都算出来。用到的数学见<a href="../math/">数论基础</a>和<a href="../algebra/">代数结构</a>。</p>
 </blockquote><h2 id="1-公钥密码的想法">1. 公钥密码的想法<a class="anchor" href="#1-%e5%85%ac%e9%92%a5%e5%af%86%e7%a0%81%e7%9a%84%e6%83%b3%e6%b3%95">#</a></h2>
 <p>对称密码(如 AES)加密和解密用同一把密钥,双方得先想办法安全地共享这把密钥。公钥密码把密钥拆成两把:</p>
 <table>
@@ -691,7 +710,7 @@ https://github.com/alex-shpak/hugo-book
 <ul>
 <li><strong>φ(n) 为什么是 (p − 1)(q − 1)</strong>:1 … n 中与 n 不互素的,只有 p 的倍数(q 个)和 q 的倍数(p 个),n 本身被数了两次,所以 φ(n) = n − p − q + 1 = (p − 1)(q − 1)。</li>
 <li><strong>e 的选择</strong>:实际中几乎都用 e = 65537 = 2¹⁶ + 1。它是素数,二进制 <code>10000000000000001</code> 只有两个 1,加密和验签只需 17 次模乘。</li>
-<li><strong>d 的求法</strong>:扩展欧几里得算法,见<a href="../math/#2-%e6%9c%80%e5%a4%a7%e5%85%ac%e7%ba%a6%e6%95%b0%e4%b8%8e%e6%a8%a1%e9%80%86%e5%85%83">数学基础 · 模逆元</a>。</li>
+<li><strong>d 的求法</strong>:扩展欧几里得算法,见<a href="../math/#2-%e6%9c%80%e5%a4%a7%e5%85%ac%e7%ba%a6%e6%95%b0%e4%b8%8e%e6%a8%a1%e9%80%86%e5%85%83">数论基础 · 模逆元</a>。</li>
 </ul>
 <h2 id="3-加密与解密">3. 加密与解密<a class="anchor" href="#3-%e5%8a%a0%e5%af%86%e4%b8%8e%e8%a7%a3%e5%af%86">#</a></h2>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>加密:c = mᵉ mod n        (用公钥)
@@ -774,7 +793,7 @@ https://github.com/alex-shpak/hugo-book
 <ul>
 <li><strong>不能直接对消息做 mᵉ mod n</strong>:这种&quot;教科书 RSA&quot;是确定性的,还能被篡改而不被发现,见 <a href="../../algorithms/rsa-x509/">RSA_X_509</a>。实际加密要用 <a href="../../algorithms/rsa-pkcs/">RSA_PKCS</a> 或 <a href="../../algorithms/rsa-oaep/">RSA-PKCS-OAEP</a> 填充。</li>
 <li><strong>RSA 只加密短数据</strong>:明文不能超过 n 的长度,而且很慢。实际做法是用 RSA 加密一把随机的 AES 密钥,再用 AES 加密数据(混合加密)。</li>
-<li><strong>私钥运算用 CRT 加速</strong>:私钥里通常存了 p、q、dP、dQ、qInv,解密和签名约快 4 倍,见<a href="../math/#5-%e4%b8%ad%e5%9b%bd%e5%89%a9%e4%bd%99%e5%ae%9a%e7%90%86crt">数学基础 · 中国剩余定理</a>。</li>
+<li><strong>私钥运算用 CRT 加速</strong>:私钥里通常存了 p、q、dP、dQ、qInv,解密和签名约快 4 倍,见<a href="../math/#5-%e4%b8%ad%e5%9b%bd%e5%89%a9%e4%bd%99%e5%ae%9a%e7%90%86crt">数论基础 · 中国剩余定理</a>。</li>
 <li><strong>p、q 要足够随机且相距不能太近</strong>,否则可以被特殊算法快速分解。</li>
 </ul>
 <h2 id="8-交互实验台">8. 交互实验台<a class="anchor" href="#8-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
@@ -828,9 +847,9 @@ https://github.com/alex-shpak/hugo-book
 <div class="flex flex-wrap justify-between">
     <span>
     
-      <a href="/docs/crypto/basics/math/" class="flex align-center">
+      <a href="/docs/crypto/basics/algebra/" class="flex align-center">
         <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
-        <span>数学基础</span>
+        <span>代数结构:群、环、域</span>
       </a>
     
     </span>

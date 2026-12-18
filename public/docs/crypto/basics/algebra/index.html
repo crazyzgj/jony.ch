@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="ltr">
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+  <!--
+Made with Book Theme
+https://github.com/alex-shpak/hugo-book
+-->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="密码学里反复出现的三种代数结构:群(交换群、循环群、生成元、阶、拉格朗日定理)、环(零因子)、域(素数域 GF(p)),以及 AES / GCM 使用的有限域 GF(2⁸)、GF(2¹²⁸)。用模 n 的运算表和小数字讲清楚,附图形化交互实验台。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/docs/crypto/basics/algebra/">
+	<meta property="og:site_name" content="Jony Network Lab">
+	<meta property="og:title" content="代数结构:群、环、域">
+	<meta property="og:description" content="密码学里反复出现的三种代数结构:群(交换群、循环群、生成元、阶、拉格朗日定理)、环(零因子)、域(素数域 GF(p)),以及 AES / GCM 使用的有限域 GF(2⁸)、GF(2¹²⁸)。用模 n 的运算表和小数字讲清楚,附图形化交互实验台。">
+	<meta property="og:locale" content="zh_CN">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="docs">
+		<meta property="article:published_time" content="2026-12-17T00:00:00+00:00">
+		<meta property="article:modified_time" content="2026-12-17T00:00:00+00:00">
+
+
+	<meta itemprop="name" content="代数结构:群、环、域">
+	<meta itemprop="description" content="密码学里反复出现的三种代数结构:群(交换群、循环群、生成元、阶、拉格朗日定理)、环(零因子)、域(素数域 GF(p)),以及 AES / GCM 使用的有限域 GF(2⁸)、GF(2¹²⁸)。用模 n 的运算表和小数字讲清楚,附图形化交互实验台。">
+	<meta itemprop="datePublished" content="2026-12-17T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-17T00:00:00+00:00">
+	<meta itemprop="wordCount" content="726">
+
+<title>代数结构:群、环、域 • Jony Network Lab</title>
+<link rel="icon" href="/logo.svg" >
+<link rel="manifest" href="/manifest.json">
+<link rel="canonical" href="http://localhost:1313/docs/crypto/basics/algebra/">
+<link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
+
+
+  <script defer type="module" src="/zh.search.min.357d3c0a846ca368efa8434f99752737704432e97b24d1d776567e02d581916b.js" integrity="sha256-NX08CoRso2jvqENPmXUnN3BEMul7JNHXdlZ&#43;AtWBkWs=" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-logo.png">
+<style>.container { max-width: 120rem; }</style>
+<script>
+(function () {
+  var KEY = 'site-lang';
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-lang]');
+    if (a) { try { localStorage.setItem(KEY, a.getAttribute('data-lang')); } catch (_) {} }
+  });
+})();
+</script>
+
+</head>
+<body dir="ltr" class="book-kind-page book-type-docs">
+  <input type="checkbox" class="hidden toggle" id="menu-control" />
+  <input type="checkbox" class="hidden toggle" id="toc-control" />
+  <main class="container flex">
+    
+<aside class="book-menu">
+  <div class="book-menu-content">
+    
+  <nav>
+<a class="flex align-center" href="/"
+  style="text-decoration: none; display: flex; align-items: center; gap: 0.75rem;"><img src="/logo.svg" alt="Logo" class="book-icon"
+    style="height: 3rem; width: auto; transition: transform 0.3s ease; object-fit: contain; padding: 0.3rem; background-color: #f1f5f9; border: 2px solid #f1f5f9; border-radius: 8px;"
+    onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'" /><span style="font-weight: 800; font-size: 1.4rem; color: #102a43; letter-spacing: -0.5px;">Jony Network Lab</span>
+</a>
+
+<div class="book-search hidden">
+  <input id="book-search-input" type="text" 
+    placeholder="搜索"
+    aria-label="搜索"
+    maxlength="64" />
+  <div class="book-search-spinner hidden"></div>
+  <ul id="book-search-results"></ul>
+</div>
+<script>document.querySelector(".book-search").classList.remove("hidden")</script>
+
+
+
+  
+
+
+  
+    
+  
+
+
+
+<ul class="book-languages">
+  <li>
+    <input type="checkbox" id="languages" class="toggle" />
+    <label for="languages" class="flex">
+      <a role="button">
+        <img src="/icons/translate.svg" class="book-icon" alt="Languages" />
+        中文
+      </a>
+      <img src="/icons/chevron-right.svg" class="book-icon" alt="Expand" />
+    </label>
+
+    <ul>
+      
+      <li>
+        <a href="/en/" class="flex flex-auto" data-lang="en" hreflang="en-US">
+          English
+        </a>
+      </li>
+      
+    </ul>
+  </li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  <ul>
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+    
+      
+      
+        
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/" class="">
+      Cryptography 密码学</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/" class="">
+      密码学基础</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/math/" class="">
+      数论基础</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/algebra/" class="active">
+      代数结构:群、环、域</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/rsa/" class="">
+      RSA 基础</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/ecc/" class="">
+      椭圆曲线基础</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/" class="">
+      算法</a>
+  
+
+            
+  <ul>
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-x509/" class="">
+      RSA_X_509</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-pkcs/" class="">
+      RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-oaep/" class="">
+      RSA-PKCS-OAEP</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-pkcs-sig/" class="">
+      SHA1_RSA_PKCS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/rsa-pss/" class="">
+      SHA1_RSA_PKCS_PSS</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/mgf1/" class="">
+      MGF1</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-ecb/" class="">
+      AES_ECB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-cbc/" class="">
+      AES_CBC</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-cfb/" class="">
+      AES_CFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-ofb/" class="">
+      AES_OFB</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-ctr/" class="">
+      AES_CTR</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/aes-gcm/" class="">
+      AES_GCM</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/algorithms/des3-ecb/" class="">
+      DES3_ECB</a>
+  
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+  </ul>
+
+          </li>
+        
+      
+    
+      
+      
+        
+      
+
+      
+    
+  </ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</nav>
+
+
+
+
+  <script>(function(){var e=document.querySelector("aside .book-menu-content");addEventListener("beforeunload",function(){localStorage.setItem("menu.scrollTop",e.scrollTop)}),e.scrollTop=localStorage.getItem("menu.scrollTop")})()</script>
+
+
+
+  </div>
+</aside>
+ 
+
+    <div class="book-page">
+      <header class="book-header hidden">
+        
+  <div class="flex align-center justify-between">
+  <label for="menu-control">
+    <img src="/icons/menu.svg" class="book-icon" alt="Menu" />
+  </label>
+
+  <h3>代数结构:群、环、域</h3>
+
+  <label for="toc-control">
+    
+    <img src="/icons/toc.svg" class="book-icon" alt="Table of Contents" />
+    
+  </label>
+</div>
+
+
+  
+  <aside class="hidden">
+    
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-群">1. 群</a></li>
+    <li><a href="#2-循环群生成元与阶">2. 循环群、生成元与阶</a></li>
+    <li><a href="#3-拉格朗日定理">3. 拉格朗日定理</a></li>
+    <li><a href="#4-环">4. 环</a></li>
+    <li><a href="#5-域">5. 域</a></li>
+    <li><a href="#6-gf2aes-的字节运算">6. GF(2⁸):AES 的字节运算</a></li>
+    <li><a href="#7-gf2gcm-的认证">7. GF(2¹²⁸):GCM 的认证</a></li>
+    <li><a href="#8-对照表各个算法里的代数结构">8. 对照表:各个算法里的代数结构</a></li>
+    <li><a href="#9-交互实验台">9. 交互实验台</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+  </aside>
+  
+ 
+      </header>
+
+      
+      
+  <article class="markdown book-article"><h1 id="代数结构群环域">代数结构:群、环、域<a class="anchor" href="#%e4%bb%a3%e6%95%b0%e7%bb%93%e6%9e%84%e7%be%a4%e7%8e%af%e5%9f%9f">#</a></h1>
+<blockquote class='book-hint '>
+<p><a href="../math/">数论基础</a>讲的是&quot;怎么算&quot;;这一页讲&quot;算的是什么结构&quot;。RSA 在乘法群 (ℤ/nℤ)* 里运算,椭圆曲线的点构成一个循环群,AES 的字节运算在有限域 GF(2⁸) 里进行。弄清群、环、域,后面这些算法为什么成立就很自然了。</p>
+</blockquote><h2 id="1-群">1. 群<a class="anchor" href="#1-%e7%be%a4">#</a></h2>
+<p><strong>群</strong>是一个集合 G 加上一种运算(记作 ∘),满足四条:</p>
+<table>
+	<thead>
+			<tr>
+					<th>性质</th>
+					<th>含义</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>封闭</td>
+					<td>a, b ∈ G ⇒ a ∘ b ∈ G</td>
+			</tr>
+			<tr>
+					<td>结合律</td>
+					<td>(a ∘ b) ∘ c = a ∘ (b ∘ c)</td>
+			</tr>
+			<tr>
+					<td>单位元</td>
+					<td>存在 e,使 a ∘ e = e ∘ a = a</td>
+			</tr>
+			<tr>
+					<td>逆元</td>
+					<td>每个 a 都有 a⁻¹,使 a ∘ a⁻¹ = e</td>
+			</tr>
+	</tbody>
+</table>
+<p>如果还满足交换律 a ∘ b = b ∘ a,就叫<strong>交换群</strong>(阿贝尔群)。密码学里用到的群几乎都是交换群。群中元素的个数叫<strong>群的阶</strong>,记作 |G|。</p>
+<p><strong>例 1:模 n 加法 (ℤₙ, +)。</strong> 集合 {0, 1, …, n−1},运算是 a + b mod n。单位元是 0,a 的逆元是 n − a。它是交换群,阶为 n。</p>
+<p><strong>例 2:模 n 乘法不是群。</strong> 单位元是 1,但 0 没有逆元;和 n 有公因数的数也没有逆元(在 ℤ₁₀ 里,2 × 任何数都是偶数,永远得不到 1)。</p>
+<p><strong>例 3:乘法群 (ℤ/nℤ)*。</strong> 只留下与 n 互素的元素,乘法就构成群。它的阶就是欧拉函数 φ(n)。例如:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>(ℤ/10ℤ)* = {1, 3, 7, 9},  φ(10) = 4
+</span></span><span style="display:flex;"><span>3 × 7 = 21 ≡ 1,所以 3⁻¹ = 7;9 × 9 = 81 ≡ 1,所以 9⁻¹ = 9</span></span></code></pre></div><p>RSA 的所有运算都在 (ℤ/nℤ)* 中进行。</p>
+<h2 id="2-循环群生成元与阶">2. 循环群、生成元与阶<a class="anchor" href="#2-%e5%be%aa%e7%8e%af%e7%be%a4%e7%94%9f%e6%88%90%e5%85%83%e4%b8%8e%e9%98%b6">#</a></h2>
+<p>在乘法群中反复乘同一个元素 g:g, g², g³, …,迟早会回到 1。使 gᵏ = 1 的最小 k 叫做 <strong>g 的阶</strong>,g 的幂构成一个大小为 k 的子群。</p>
+<p>如果某个 g 的幂能走遍整个群,g 就叫<strong>生成元</strong>,这个群叫<strong>循环群</strong>。以 (ℤ/13ℤ)* 为例:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>g = 2:  1 → 2 → 4 → 8 → 3 → 6 → 12 → 11 → 9 → 5 → 10 → 7 → 1    阶 12,是生成元
+</span></span><span style="display:flex;"><span>g = 3:  1 → 3 → 9 → 1                                             阶 3,只生成子群 {1, 3, 9}</span></span></code></pre></div><p>素数 p 的乘法群 (ℤ/pℤ)* 总是循环群。Diffie–Hellman、DSA 在这样的群(或其大素数阶子群)里工作;椭圆曲线上 G, 2G, 3G, … 也构成一个循环群,G 的阶就是曲线参数里的 n。</p>
+<h2 id="3-拉格朗日定理">3. 拉格朗日定理<a class="anchor" href="#3-%e6%8b%89%e6%a0%bc%e6%9c%97%e6%97%a5%e5%ae%9a%e7%90%86">#</a></h2>
+<blockquote class='book-hint '>
+<p><strong>拉格朗日定理</strong>:有限群 G 的任何子群,其大小都整除 |G|。</p>
+</blockquote><p>因此元素的阶一定整除群的阶。在 (ℤ/13ℤ)* 中,群的阶是 12,所以元素的阶只可能是 1、2、3、4、6、12。</p>
+<p>它有一个重要推论:<strong>对群中任意元素 a,a^|G| = e</strong>。把它放到具体的群里:</p>
+<table>
+	<thead>
+			<tr>
+					<th>群</th>
+					<th>|G|</th>
+					<th>推论</th>
+					<th>在哪里用</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>(ℤ/nℤ)*</td>
+					<td>φ(n)</td>
+					<td>欧拉定理 a^φ(n) ≡ 1 (mod n)</td>
+					<td>RSA 解密的正确性</td>
+			</tr>
+			<tr>
+					<td>(ℤ/pℤ)*</td>
+					<td>p − 1</td>
+					<td>费马小定理 a^(p−1) ≡ 1 (mod p)</td>
+					<td>素性检测、求逆元</td>
+			</tr>
+			<tr>
+					<td>椭圆曲线由 G 生成的子群</td>
+					<td>n</td>
+					<td>n · G = O</td>
+					<td>ECDH、ECDSA 中私钥取模 n</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="4-环">4. 环<a class="anchor" href="#4-%e7%8e%af">#</a></h2>
+<p><strong>环</strong>有两种运算,通常叫加法和乘法:</p>
+<ul>
+<li>加法构成<strong>交换群</strong>(单位元 0);</li>
+<li>乘法满足封闭和结合律,通常还有单位元 1,但<strong>不要求有逆元</strong>;</li>
+<li>两者由<strong>分配律</strong>联系:a(b + c) = ab + ac。</li>
+</ul>
+<p>整数 ℤ 和 ℤₙ 都是环。RSA 的模幂 mᵉ mod n 就是在环 ℤₙ 里反复做乘法。</p>
+<p><strong>零因子。</strong> 如果 a ≠ 0、b ≠ 0,但 ab = 0,a 和 b 就叫零因子。在 ℤ₁₂ 里 3 × 4 = 12 ≡ 0。零因子一定没有乘法逆元:如果 a 有逆元,在 ab = 0 两边乘 a⁻¹ 就得到 b = 0,矛盾。只要 n 是合数,ℤₙ 就有零因子。</p>
+<h2 id="5-域">5. 域<a class="anchor" href="#5-%e5%9f%9f">#</a></h2>
+<p><strong>域</strong>是&quot;加、减、乘、除都能做&quot;的环:</p>
+<ul>
+<li>加法构成交换群;</li>
+<li><strong>去掉 0 之后</strong>,乘法也构成交换群,也就是每个非零元素都有逆元;</li>
+<li>分配律成立。</li>
+</ul>
+<p>有理数 ℚ、实数 ℝ 是无限域。密码学用的是<strong>有限域</strong>:</p>
+<p><strong>素数域 GF(p) = ℤ/pℤ。</strong> p 是素数时,1 … p−1 都与 p 互素,都有逆元,没有零因子,所以 ℤ/pℤ 是域,记作 𝔽ₚ 或 GF(p)。</p>
+<p>域里的除法就是乘以逆元:a / b = a · b⁻¹。例如在 GF(13) 中:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>5⁻¹ = 8      (5 × 8 = 40 = 3 × 13 + 1)
+</span></span><span style="display:flex;"><span>3 / 5 = 3 × 8 = 24 ≡ 11      验证:11 × 5 = 55 ≡ 3 ✓</span></span></code></pre></div><p>椭圆曲线点加法公式里的分数 (y₂ − y₁) / (x₂ − x₁),在 𝔽ₚ 中就是这样计算的。</p>
+<p><strong>有限域的大小。</strong> 可以证明,有限域的元素个数一定是素数的幂 pᵏ,而且每个这样的大小都只有一个域(同构意义下),记作 GF(pᵏ)。k = 1 是素数域;k &gt; 1 时不能再用&quot;模 pᵏ 的整数&quot;(它有零因子),而要用多项式来构造,下面就是 AES 的做法。</p>
+<h2 id="6-gf2aes-的字节运算">6. GF(2⁸):AES 的字节运算<a class="anchor" href="#6-gf2aes-%e7%9a%84%e5%ad%97%e8%8a%82%e8%bf%90%e7%ae%97">#</a></h2>
+<p>AES 需要一个恰好有 256 个元素的域。但 ℤ/256ℤ 不是域(2 × 128 ≡ 0)。做法是把每个字节看成一个系数取 0 或 1 的多项式:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>0x57 = 01010111₂ = x⁶ + x⁴ + x² + x + 1</span></span></code></pre></div><p>再对一个 8 次<strong>不可约多项式</strong>(不能分解成更低次多项式的乘积,相当于&quot;素数&quot;)取模:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>m(x) = x⁸ + x⁴ + x³ + x + 1      (0x11B)</span></span></code></pre></div><ul>
+<li><strong>加法</strong>:系数在 GF(2) 中相加,1 + 1 = 0,所以就是<strong>按位异或</strong>。<code>0x57 + 0x83 = 0xD4</code>。加法和减法相同。</li>
+<li><strong>乘法</strong>:多项式相乘后对 m(x) 取余。实现上用 <strong>xtime</strong>(乘以 x,即 <code>0x02</code>):左移一位,如果移出了 x⁸ 就异或 <code>0x1B</code>。再按另一个乘数的每一位决定是否累加:</li>
+</ul>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>0x57 · 0x02 = 0xAE
+</span></span><span style="display:flex;"><span>0x57 · 0x13 = 0x57 · (0x10 ⊕ 0x02 ⊕ 0x01) = 0xFE
+</span></span><span style="display:flex;"><span>0x57 · 0x83 = 0xC1            (FIPS 197 中的例子)</span></span></code></pre></div><ul>
+<li><strong>逆元</strong>:因为是域,每个非零字节都有逆元,例如 <code>0x53⁻¹ = 0xCA</code>。</li>
+<li><strong>循环群</strong>:255 个非零字节在乘法下构成循环群,<code>0x03</code> 是生成元。所以乘法可以用对数表变成指数相加,这是很多软件实现的技巧。</li>
+</ul>
+<p>AES 用到它的地方:</p>
+<table>
+	<thead>
+			<tr>
+					<th>AES 步骤</th>
+					<th>用到的有限域运算</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>SubBytes</td>
+					<td>S-box = 求 GF(2⁸) 逆元 + 仿射变换</td>
+			</tr>
+			<tr>
+					<td>MixColumns</td>
+					<td>每列乘以由 <code>0x01</code>、<code>0x02</code>、<code>0x03</code> 构成的矩阵</td>
+			</tr>
+			<tr>
+					<td>AddRoundKey</td>
+					<td>GF(2⁸) 加法,即异或</td>
+			</tr>
+			<tr>
+					<td>密钥扩展</td>
+					<td>轮常数 <code>Rcon</code> 是 <code>0x02</code> 的连续幂</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="7-gf2gcm-的认证">7. GF(2¹²⁸):GCM 的认证<a class="anchor" href="#7-gf2gcm-%e7%9a%84%e8%ae%a4%e8%af%81">#</a></h2>
+<p><a href="../../algorithms/aes-gcm/">AES_GCM</a> 的 GHASH 把每个 16 字节块看成 GF(2¹²⁸) 中的元素,模多项式为 <code>x¹²⁸ + x⁷ + x² + x + 1</code>。认证标签是密文块与哈希子密钥 <code>H</code> 的多项式求值:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>GHASH = ((X₁ · H ⊕ X₂) · H ⊕ … ⊕ Xₘ) · H</span></span></code></pre></div><p>加法同样是异或,乘法是带约简的多项式乘法,与 GF(2⁸) 原理相同,只是多项式更长。注意 GCM 使用<strong>位反序</strong>约定:块的第一个比特是 x⁰ 的系数,所以实现里的约简常数写作以 <code>0xE1</code> 开头。</p>
+<h2 id="8-对照表各个算法里的代数结构">8. 对照表:各个算法里的代数结构<a class="anchor" href="#8-%e5%af%b9%e7%85%a7%e8%a1%a8%e5%90%84%e4%b8%aa%e7%ae%97%e6%b3%95%e9%87%8c%e7%9a%84%e4%bb%a3%e6%95%b0%e7%bb%93%e6%9e%84">#</a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>算法</th>
+					<th>结构</th>
+					<th>元素</th>
+					<th>运算</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><a href="../rsa/">RSA</a></td>
+					<td>环 ℤₙ,乘法群 (ℤ/nℤ)*</td>
+					<td>0 … n−1 的整数</td>
+					<td>模 n 乘法、模幂</td>
+			</tr>
+			<tr>
+					<td>Diffie–Hellman、DSA</td>
+					<td>循环群 (ℤ/pℤ)* 的子群</td>
+					<td>模 p 的整数</td>
+					<td>模 p 乘法</td>
+			</tr>
+			<tr>
+					<td><a href="../ecc/">椭圆曲线</a></td>
+					<td>循环群(曲线上的点)</td>
+					<td>坐标在 𝔽ₚ 中的点</td>
+					<td>点加法;坐标运算在域 𝔽ₚ 中</td>
+			</tr>
+			<tr>
+					<td><a href="../../algorithms/aes-ecb/">AES</a></td>
+					<td>域 GF(2⁸)</td>
+					<td>字节</td>
+					<td>异或、多项式乘法</td>
+			</tr>
+			<tr>
+					<td><a href="../../algorithms/aes-gcm/">AES_GCM</a></td>
+					<td>域 GF(2¹²⁸)</td>
+					<td>16 字节块</td>
+					<td>异或、多项式乘法</td>
+			</tr>
+			<tr>
+					<td>各种工作模式、<a href="../../algorithms/mgf1/">MGF1</a></td>
+					<td>群 (GF(2)ⁿ, ⊕)</td>
+					<td>比特串</td>
+					<td>异或</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="9-交互实验台">9. 交互实验台<a class="anchor" href="#9-%e4%ba%a4%e4%ba%92%e5%ae%9e%e9%aa%8c%e5%8f%b0">#</a></h2>
+<p>下面的实验台分四部分:群、环、域、GF(2⁸)。左侧是运算表、圆环和字节格子等图形,右侧和下方是具体数字。</p>
+<p>可以试试:</p>
+<ul>
+<li>第 1、2 步:对比同一个 n 的加法表和乘法表,乘法表里有些行找不到 1</li>
+<li>第 4 步:把 g 换成标着&quot;生成元&quot;的值和不是生成元的值,看圆上的路径是走遍一圈还是只走一部分</li>
+<li>第 5 步:每个元素的阶,都是 p − 1 的因数</li>
+<li>第 7 步:n 选 12、16 这样的合数,看零因子形成的&quot;空洞&quot;;选素数时空洞消失</li>
+<li>第 12 步:乘法的每一步移位、约简和异或累加</li>
+<li>第 13、14 步:GF(2⁸) 的对数表,a 和 a⁻¹ 的对数加起来是 255</li>
+</ul>
+<iframe id="crypto-lab" style="width:100%;height:1300px;border:1px solid #c3cfd1;border-radius:12px;display:block" src="/crypto/algebra-lab.html" title="群、环、域实验台" loading="lazy"></iframe>
+<p><a href="/crypto/algebra-lab.html" target="_blank" rel="noopener">在新窗口全屏打开实验台 ↗</a> · 支持键盘 ← → 切换步骤、空格播放</p>
+<script>
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'crypto-lab:height') return;
+    document.getElementById('crypto-lab').style.height = (e.data.h + 2) + 'px';
+  });
+</script>
+<h2 id="参考">参考<a class="anchor" href="#%e5%8f%82%e8%80%83">#</a></h2>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/fips/197/final">FIPS 197</a>:AES 标准,第 4 节为 GF(2⁸) 运算</li>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/38/d/final">NIST SP 800-38D</a>:GCM 与 GHASH</li>
+<li>A. Menezes, P. van Oorschot, S. Vanstone, <a href="https://cacr.uwaterloo.ca/hac/"><em>Handbook of Applied Cryptography</em></a>,第 2 章:数学背景</li>
+</ul>
+</article>
+ 
+      
+
+      <footer class="book-footer">
+        
+  <div class="flex flex-wrap justify-between">
+
+<div>
+
+</div>
+
+<div>
+
+</div>
+
+</div>
+
+<div class="flex flex-wrap justify-between">
+    <span>
+    
+      <a href="/docs/crypto/basics/math/" class="flex align-center">
+        <img src="/icons/backward.svg" class="book-icon" alt="Backward" />
+        <span>数论基础</span>
+      </a>
+    
+    </span>
+    <span>
+    
+      <a href="/docs/crypto/basics/rsa/" class="flex align-center">
+        <span>RSA 基础</span>
+        <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
+      </a>
+    
+    </span>
+  </div>
+
+ 
+        
+  
+  <div class="book-comments">
+
+</div>
+  
+ 
+        
+        
+  
+ 
+        
+  
+    <script>(function(){document.querySelectorAll("pre:has(code)").forEach(e=>{e.addEventListener("click",e.focus),e.addEventListener("copy",function(t){if(t.preventDefault(),navigator.clipboard){const t=window.getSelection().toString()||e.textContent;navigator.clipboard.writeText(t)}})})})()</script>
+  
+
+      </footer>
+
+      <label for="menu-control" class="hidden book-menu-overlay"></label>
+    </div>
+
+    
+  
+  <aside class="book-toc">
+    <div class="book-toc-content">
+      
+  
+<nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-群">1. 群</a></li>
+    <li><a href="#2-循环群生成元与阶">2. 循环群、生成元与阶</a></li>
+    <li><a href="#3-拉格朗日定理">3. 拉格朗日定理</a></li>
+    <li><a href="#4-环">4. 环</a></li>
+    <li><a href="#5-域">5. 域</a></li>
+    <li><a href="#6-gf2aes-的字节运算">6. GF(2⁸):AES 的字节运算</a></li>
+    <li><a href="#7-gf2gcm-的认证">7. GF(2¹²⁸):GCM 的认证</a></li>
+    <li><a href="#8-对照表各个算法里的代数结构">8. 对照表:各个算法里的代数结构</a></li>
+    <li><a href="#9-交互实验台">9. 交互实验台</a></li>
+    <li><a href="#参考">参考</a></li>
+  </ul>
+</nav>
+
+
+
+    </div>
+  </aside>
+  
+ 
+  </main>
+
+  
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

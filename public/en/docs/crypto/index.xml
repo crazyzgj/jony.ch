@@ -2,7 +2,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 	<channel>
 		<title>Cryptography on Jony Network Lab</title>
-		<link>https://jony.ch/en/docs/crypto/</link>
+		<link>http://localhost:1313/en/docs/crypto/</link>
 		<description>Recent content in Cryptography on Jony Network Lab</description>
 		<generator>Hugo</generator>
 		<language>en-US</language>
@@ -12,6 +12,6 @@
 		
 			<lastBuildDate></lastBuildDate>
 		
-			<atom:link href="https://jony.ch/en/docs/crypto/index.xml" rel="self" type="application/rss+xml" />
+			<atom:link href="http://localhost:1313/en/docs/crypto/index.xml" rel="self" type="application/rss+xml" />
 	</channel>
 </rss>

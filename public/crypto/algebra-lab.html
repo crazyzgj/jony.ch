@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>群、环、域实验台</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="lab-common.css">
+<style>
+.bl-fig svg{display:block;width:100%;height:auto;max-width:480px;margin:0 auto;font-family:var(--f-mono)}
+.bl-fig text{font-size:11px;fill:var(--fg)}
+.bl-fig text.sm{font-size:9px;fill:var(--fg-2)}
+.bl-fig text.lb{font:12px var(--f-sans);fill:var(--fg-2)}
+.bl-fig text.big{font:600 12.5px var(--f-sans);fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.bl-fig text.hd{font-weight:600;fill:var(--fg-2)}
+.lgd{display:inline-flex;gap:5px;align-items:center;margin-right:12px;white-space:nowrap}
+.lgd i{display:inline-block;width:11px;height:11px;border-radius:2px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>群、环、域实验台</h1>
+    <p class="lead">用模 n 的运算表看群、环、域的区别:哪些元素有逆元、什么是生成元和阶、零因子长什么样;最后把同样的思路用到 AES 的有限域 GF(2⁸) 上。</p>
+  </header>
+
+  <section class="params" aria-label="参数">
+    <div class="field">
+      <label for="n">模数 n(群、环部分)</label>
+      <select id="n"></select>
+    </div>
+    <div class="field">
+      <label for="p">素数 p(域、循环群部分)</label>
+      <select id="p"></select>
+    </div>
+    <div class="field">
+      <label for="g">(ℤ/pℤ)* 中的元素 g</label>
+      <select id="g"></select>
+    </div>
+    <div class="field">
+      <label for="a">GF(2⁸) 字节 a(十六进制)</label>
+      <input type="text" id="a" value="57" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="b">GF(2⁸) 字节 b(十六进制)</label>
+      <input type="text" id="b" value="83" autocomplete="off" spellcheck="false">
+    </div>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <div id="lab" style="display:contents"></div>
+
+  <footer>运算表最大到 20 × 20,方便看清每个格子。密码学里真正使用的群和域要大得多(2²⁵⁶ 个元素量级),但定义和性质完全相同。</footer>
+</div>
+
+<script src="basics-lab.js"></script>
+<script>
+(function(){
+const B=BasicsLab,{mod,gcd,inv,powmod,isPrime,esc,sup}=B;
+const $=id=>document.getElementById(id);
+const NS=[];for(let i=2;i<=20;i++)NS.push(i);
+const PS=[5,7,11,13,17,19];
+$('n').innerHTML=NS.map(x=>`<option value="${x}">${x}${isPrime(x)?'(素数)':''}</option>`).join('');$('n').value='10';
+$('p').innerHTML=PS.map(x=>`<option value="${x}">${x}</option>`).join('');$('p').value='13';
+let gSig='';
+const W=460;
+const svg=(h,body)=>`<svg viewBox="0 0 ${W} ${h}" role="img">${body}</svg>`;
+const txt=(x,y,s,cls='',anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" dominant-baseline="central" class="${cls}">${s}</text>`;
+const lgd=items=>items.map(([f,s])=>`<span class="lgd"><i style="background:${f.startsWith('--')?`var(${f})`:f}"></i>${s}</span>`).join('');
+const hue=(v,n)=>v===0?'var(--surface-2)':`hsl(${Math.round(v*330/n)} 60% 84%)`;
+const ord=(g,p)=>{let x=g%p,k=1;while(x!==1){x=x*g%p;k++;}return k;};
+
+/* 运算表:rs/cs 行列元素;cell(i,j) → {v, fill, hl, dim, t} */
+function table(rs,cs,cell,opt={}){
+  const N=Math.max(rs.length,cs.length)+1,w=opt.w||W,cw=Math.min(30,(w-8)/N),x0=(opt.x||0)+(w-cw*(cs.length+1))/2,y0=opt.y||(opt.title?18:2);
+  let s=opt.title?txt((opt.x||0)+w/2,8,opt.title,'lb'):'';
+  const sm=cw<20?'sm':'';
+  s+=`<rect x="${x0}" y="${y0}" width="${cw}" height="${cw}" style="fill:var(--fg)"/>`+`<text x="${x0+cw/2}" y="${y0+cw/2}" text-anchor="middle" dominant-baseline="central" style="fill:var(--bg);font-weight:600;font-size:${cw<20?9:12}px">${opt.op||'·'}</text>`;
+  cs.forEach((c,j)=>{s+=`<rect x="${x0+(j+1)*cw}" y="${y0}" width="${cw}" height="${cw}" style="fill:var(--surface-2);stroke:var(--line)"/>`+txt(x0+(j+1.5)*cw,y0+cw/2,c,'hd '+sm);});
+  rs.forEach((r,i)=>{
+    const y=y0+(i+1)*cw,hr=opt.rowHl&&opt.rowHl(r);
+    s+=`<rect x="${x0}" y="${y}" width="${cw}" height="${cw}" style="fill:${hr?'color-mix(in srgb,var(--accent) 30%,var(--surface))':'var(--surface-2)'};stroke:var(--line)"/>`+txt(x0+cw/2,y+cw/2,r,'hd '+sm);
+    cs.forEach((c,j)=>{const k=cell(r,c),x=x0+(j+1)*cw;
+      s+=`<rect x="${x}" y="${y}" width="${cw}" height="${cw}" style="fill:${k.fill};stroke:${k.hl?'var(--fg)':'var(--line)'};stroke-width:${k.hl?2:.6};opacity:${k.dim?.25:1}"/>`;
+      s+=txt(x+cw/2,y+cw/2,k.t!=null?k.t:k.v,sm);});
+  });
+  return{s,h:y0+(rs.length+1)*cw+4};
+}
+
+/* 元素排成一圈,画跳跃路径 */
+function circle(vals,opt={}){
+  const cx=W/2,cy=190,r=150,h=380,K=vals.length;
+  const pos={};vals.forEach((v,i)=>{const a=-Math.PI/2+2*Math.PI*i/K;pos[v]=[cx+r*Math.cos(a),cy+r*Math.sin(a),a];});
+  let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker></defs>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="${r}" style="fill:none;stroke:var(--line)"/>`;
+  const path=opt.path||[];
+  for(let i=0;i+1<path.length;i++){const[x1,y1]=pos[path[i]],[x2,y2]=pos[path[i+1]];const L=Math.hypot(x2-x1,y2-y1)||1,cut=13;
+    const mx=(x1+x2)/2,my=(y1+y2)/2,qx=mx+(cx-mx)*.3,qy=my+(cy-my)*.3;
+    const ex=x2-(x2-qx)/Math.hypot(x2-qx,y2-qy)*cut,ey=y2-(y2-qy)/Math.hypot(x2-qx,y2-qy)*cut;
+    s+=`<path d="M${x1} ${y1}Q${qx} ${qy} ${ex} ${ey}" style="fill:none;stroke:var(--accent);stroke-width:1.7;opacity:.85" marker-end="url(#ar)"/>`;
+    if(opt.stepLabels&&L>30){const t=.5;const lx=(1-t)*(1-t)*x1+2*(1-t)*t*qx+t*t*x2,ly=(1-t)*(1-t)*y1+2*(1-t)*t*qy+t*t*y2;s+=txt(lx,ly,opt.stepLabels[i],'sm');}
+  }
+  const on=new Set(path);
+  vals.forEach(v=>{const[x,y,a]=pos[v],f=(opt.fill&&opt.fill(v))||(on.has(v)?'var(--r-sd)':'var(--surface)');
+    s+=`<circle cx="${x}" cy="${y}" r="11" style="fill:${f};stroke:${opt.ring&&opt.ring(v)?'var(--fg)':'var(--line)'};stroke-width:${opt.ring&&opt.ring(v)?2:1}"/>`+txt(x,y,v);
+    if(opt.label&&opt.label(v))s+=txt(cx+(r+30)*Math.cos(a),cy+(r+24)*Math.sin(a),esc(opt.label(v)),'big');});
+  if(opt.center)s+=txt(8,12,opt.center,'lb','start');
+  return svg(h,s);
+}
+
+/* ---------- GF(2⁸) ---------- */
+const xt=a=>((a<<1)^(a&0x80?0x11b:0))&0xff;
+function gmul(a,b){let r=0;while(b){if(b&1)r^=a;a=xt(a);b>>=1;}return r;}
+const hx=v=>v.toString(16).toUpperCase().padStart(2,'0');
+const poly=v=>{const t=[];for(let i=7;i>=0;i--)if(v>>i&1)t.push(i===0?'1':i===1?'x':'x'+sup(i));return t.join(' + ')||'0';};
+const EXP=[],LOG=new Array(256).fill(-1);{let x=1;for(let i=0;i<255;i++){EXP.push(x);LOG[x]=i;x=gmul(x,3);}}
+const ginv=a=>a?EXP[(255-LOG[a])%255]:0;
+function bitRows(rows,opt={}){
+  const L=110,cw=36,h=rows.length*(cw+8)+30;let s='';
+  for(let i=0;i<8;i++)s+=txt(L+i*cw+cw/2,10,i===0?'x⁷':i===7?'1':'x'+sup(7-i),'sm');
+  rows.forEach((r,k)=>{const y=22+k*(cw+8);
+    s+=txt(L-8,y+cw/2,esc(r.label),'lb','end');
+    for(let i=0;i<8;i++){const bit=r.v>>(7-i)&1;s+=`<rect x="${L+i*cw+1}" y="${y}" width="${cw-2}" height="${cw}" rx="3" style="fill:${bit?(r.f||'var(--r-lh)'):'var(--surface)'};stroke:var(--line);opacity:${r.dim?.35:1}"/>`+txt(L+i*cw+cw/2,y+cw/2,bit);}
+    s+=txt(L+8*cw+8,y+cw/2,'0x'+hx(r.v)+(r.note?'  '+esc(r.note):''),'','start');
+    if(r.sep)s+=`<line x1="${L}" y1="${y-4}" x2="${L+8*cw}" y2="${y-4}" style="stroke:var(--fg);stroke-width:1.4"/>`;
+  });
+  return svg(h,s);
+}
+function byteGrid(fill,marks){
+  const L=26,T=18,cw=(W-L-6)/16,h=T+16*cw+6;let s='';
+  for(let i=0;i<16;i++)s+=txt(L+i*cw+cw/2,9,hx(i)[1],'sm')+txt(L-8,T+i*cw+cw/2,hx(i*16)[0]+'_','sm');
+  for(let v=0;v<256;v++){const x=L+(v%16)*cw,y=T+Math.floor(v/16)*cw,m=marks[v];
+    s+=`<rect x="${x}" y="${y}" width="${cw}" height="${cw}" style="fill:${fill(v)};stroke:${m?'var(--fg)':'var(--surface)'};stroke-width:${m?2.4:.5}"/>`;
+    if(m)s+=txt(x+cw/2,y+cw/2,m,'big');}
+  return svg(h,s);
+}
+
+function readHex(id){const t=$(id).value.trim().replace(/^0x/i,'');if(!/^[0-9a-f]{1,2}$/i.test(t))throw Error(`GF(2⁸) 的字节 ${id} 需要是 00 … FF 的十六进制数。`);return parseInt(t,16);}
+function read(){
+  const n=+$('n').value,p=+$('p').value;
+  if(String(p)!==gSig){gSig=String(p);const old=+$('g').value;
+    $('g').innerHTML=Array.from({length:p-2},(_,i)=>i+2).map(x=>`<option value="${x}">${x}(阶 ${ord(x,p)}${ord(x,p)===p-1?',生成元':''})</option>`).join('');
+    $('g').value=String(old>=2&&old<p?old:2);}
+  const g=+$('g').value,a=readHex('a'),b=readHex('b');
+  if(a===0)throw Error('a 取 0 时没有乘法逆元,演示不了逆元那一步。换一个非零字节。');
+  return{n,p,g,a,b};
+}
+
+function build({n,p,g,a,b}){
+  const steps=[],Z=[...Array(n).keys()],U=Z.filter(x=>gcd(x,n)===1),phi=U.length;
+  const Zp=[...Array(p).keys()],Up=Zp.slice(1);
+
+  /* 1 加法群 */
+  {const t=table(Z,Z,(r,c)=>{const v=(r+c)%n;return{v,fill:hue(v,n),hl:v===0};},{op:'+',rowHl:r=>r===0});
+   const k=Math.min(3,n-1);
+   steps.push({lane:'群',lb:'(ℤₙ, +)',title:`1. 群的例子:模 ${n} 加法`,svg:svg(t.h,t.s),
+     cap:`颜色代表结果。每一行、每一列都把 0 … ${n-1} 各用一次(拉丁方)。加粗框是结果为 0 的格子:每个元素都有且只有一个"相反数"。`,
+     desc:`<b>群</b>是一个集合加一种运算,满足四条:<b>封闭</b>(结果还在集合里)、<b>结合律</b>、有<b>单位元</b>、每个元素有<b>逆元</b>。模 ${n} 加法中单位元是 0(高亮的那一行和表头完全一样),a 的逆元是 ${n} − a。又因为 a + b = b + a,它是<b>交换群</b>(阿贝尔群)。`,
+     formula:`集合  ℤ${sub(n)} = {0, 1, …, ${n-1}}\n运算  a + b mod ${n}\n\n封闭    ${n-1} + ${k} = ${n-1+k} ≡ ${(n-1+k)%n}\n单位元  a + 0 = a\n逆元    ${k} + ${(n-k)%n} = ${n} ≡ 0  →  −${k} = ${(n-k)%n}\n结合律  (a + b) + c = a + (b + c)`,
+     rows:[['元素个数(群的阶)',n],['单位元','0'],['逆元配对',Z.map(x=>`${x}↔${(n-x)%n}`).slice(0,8).join('  ')+(n>8?' …':'')]]});}
+
+  /* 2 乘法表 */
+  {const t=table(Z,Z,(r,c)=>{const v=r*c%n;return{v,fill:hue(v,n),hl:v===1,dim:!U.includes(r)};},{op:'×',rowHl:r=>r===1});
+   const non=Z.filter(x=>!U.includes(x));
+   steps.push({lane:'群',lb:'(ℤₙ, ×)?',title:`2. 模 ${n} 乘法:不是群`,svg:svg(t.h,t.s),
+     cap:`加粗框是结果为 1 的格子。变淡的行里<b>找不到 1</b>:这些元素没有乘法逆元。`,
+     desc:`乘法的单位元是 1。但 0 乘任何数都是 0,永远得不到 1;和 ${n} 有公因数的数也一样。所以 0 … ${n-1} 在乘法下<b>不是群</b>。有逆元的恰好是与 ${n} 互素的数。`,
+     formula:`没有逆元的元素:${non.join(', ')}\n(gcd(x, ${n}) ≠ 1)\n\n有逆元的元素:${U.join(', ')}\n${U.slice(0,6).map(x=>`${x} × ${inv(x,n)} = ${x*inv(x,n)} ≡ 1`).join('\n')}`,
+     rows:[['有逆元',U.join(', ')],['没有逆元',non.join(', ')]]});}
+
+  /* 3 (Z/nZ)* */
+  {const t=table(U,U,(r,c)=>{const v=r*c%n;return{v,fill:hue(v,n),hl:v===1};},{op:'×',rowHl:r=>r===1});
+   steps.push({lane:'群',lb:'(ℤₙ)*',title:`3. 乘法群 (ℤ/${n}ℤ)*:只留下有逆元的元素`,svg:svg(t.h,t.s),
+     cap:`只保留与 ${n} 互素的 ${phi} 个元素:表里的结果全部还在这 ${phi} 个数之中,每行每列各有一个 1。`,
+     desc:`把没有逆元的元素去掉,剩下的在乘法下就是一个群,记作 (ℤ/${n}ℤ)*。它的元素个数正是<b>欧拉函数 φ(${n}) = ${phi}</b>。RSA 就在 (ℤ/nℤ)* 里做运算,欧拉定理 a<sup>φ(n)</sup> ≡ 1 是这个群的性质(见第 5 步)。`,
+     formula:`(ℤ/${n}ℤ)* = {${U.join(', ')}}\n|(ℤ/${n}ℤ)*| = φ(${n}) = ${phi}\n\n封闭:两个与 ${n} 互素的数,乘积仍与 ${n} 互素`,
+     rows:[['元素',U.join(', ')],['阶 φ(n)',phi]]});}
+
+  /* 4 循环群 */
+  {const path=[];let x=1;for(let i=0;i<=ord(g,p);i++){path.push(x);x=x*g%p;}
+   const og=ord(g,p),gens=Up.filter(x=>ord(x,p)===p-1);
+   steps.push({lane:'群',lb:'循环群',title:`4. 循环群与生成元:g = ${g} 的幂`,
+     svg:circle(Up,{path,stepLabels:path.slice(1).map((_,i)=>`${g}${sup(i+1)}`),ring:v=>gens.includes(v),center:`(ℤ/${p}ℤ)*`}),
+     cap:`从 1 出发,每次乘 ${g}(mod ${p}):${path.slice(0,Math.min(path.length,14)).join(' → ')}${path.length>14?' → …':''}。黄色是经过的元素。加粗圈是所有生成元。`,
+     desc:og===p-1?`${g} 的幂走遍了全部 ${p-1} 个元素,所以 ${g} 是<b>生成元</b>,(ℤ/${p}ℤ)* 是<b>循环群</b>。素数 p 的乘法群总是循环群。Diffie–Hellman 和 DSA 都在这样的循环群(或它的子群)里工作。`
+       :`${g} 的幂只走了 ${og} 个元素就回到 1,它生成的是一个大小为 ${og} 的<b>子群</b>,不是生成元。在参数栏里换成标着"生成元"的 g 看看。`,
+     note:`这里的生成元有 ${gens.length} 个:${gens.join(', ')}。`,
+     formula:path.slice(0,-1).map((v,i)=>`${g}${sup(i)} ≡ ${v}`).join('\n')+`\n${g}${sup(og)} ≡ 1   ← 回到起点,阶 = ${og}`,
+     rows:[['g',g],['g 的阶',og],['是否生成元',og===p-1?'<span class="ok">是</span>':'否'],['生成的子群',`{${path.slice(0,-1).slice().sort((x,y)=>x-y).join(', ')}}`]]});}
+
+  /* 5 拉格朗日 */
+  {const ds=[];for(let d=1;d<=p-1;d++)if((p-1)%d===0)ds.push(d);
+   const col=d=>`hsl(${Math.round(ds.indexOf(d)*300/ds.length)} 60% 82%)`;
+   const cols=Math.min(9,p-1),cw=Math.min(46,(W-20)/cols),rows=Math.ceil((p-1)/cols);let s='';
+   Up.forEach((v,i)=>{const o=ord(v,p),x=(W-cols*cw)/2+(i%cols)*cw,y=8+Math.floor(i/cols)*(cw+14);
+     s+=`<rect x="${x+2}" y="${y}" width="${cw-4}" height="${cw}" rx="4" style="fill:${col(o)};stroke:${v===g?'var(--fg)':'var(--line)'};stroke-width:${v===g?2.2:1}"/>`+txt(x+cw/2,y+cw*.38,v,'big')+txt(x+cw/2,y+cw*.75,'阶 '+o,'sm');});
+   const h=8+rows*(cw+14);
+   steps.push({lane:'群',lb:'阶',title:'5. 元素的阶与拉格朗日定理',svg:svg(h+4,s),
+     cap:lgd(ds.map(d=>[col(d),'阶 '+d])),
+     desc:`元素 a 的<b>阶</b>是使 a<sup>k</sup> = 1 的最小 k,也就是它生成的子群的大小。<b>拉格朗日定理</b>:子群的大小整除群的大小。所以 (ℤ/${p}ℤ)* 中每个元素的阶都是 ${p-1} 的因数(${ds.join(', ')}),不会出现别的值。`,
+     note:`推论:a<sup>|G|</sup> = 1 对任何元素都成立。在 (ℤ/nℤ)* 里就是欧拉定理 a<sup>φ(n)</sup> ≡ 1,在 (ℤ/pℤ)* 里就是费马小定理 a<sup>p−1</sup> ≡ 1。RSA 能解密、椭圆曲线上 n·G = O,都是这个定理。`,
+     formula:`|(ℤ/${p}ℤ)*| = ${p-1}\n${p-1} 的因数:${ds.join(', ')}\n\n`+ds.map(d=>`阶 ${String(d).padStart(2)}:${Up.filter(v=>ord(v,p)===d).join(', ')}`).join('\n'),
+     rows:[['群的阶',p-1],['可能的元素阶',ds.join(', ')],[`g = ${g} 的阶`,ord(g,p)]]});}
+
+  /* 6 环 */
+  {const half=W/2,t1=table(Z,Z,(r,c)=>{const v=(r+c)%n;return{v,fill:hue(v,n)};},{op:'+',w:half,title:'加法'}),
+     t2=table(Z,Z,(r,c)=>{const v=r*c%n;return{v,fill:hue(v,n)};},{op:'×',w:half,x:half,title:'乘法'});
+   const A=Math.min(3,n-1),Bv=Math.min(4,n-1),Cv=Math.min(5,n-1),lhs=A*((Bv+Cv)%n)%n,rhs=(A*Bv+A*Cv)%n;
+   steps.push({lane:'环',lb:'ℤₙ',title:`6. 环:同时有加法和乘法`,svg:svg(Math.max(t1.h,t2.h),t1.s+t2.s),
+     cap:'同一个集合 ℤₙ 上的两张表。加法表构成交换群;乘法表满足结合律、有单位元 1,但不要求每个元素都有逆元。',
+     desc:`<b>环</b>有两种运算:加法构成交换群;乘法满足封闭、结合律(通常还有单位元 1);两者用<b>分配律</b> a(b + c) = ab + ac 联系起来。ℤₙ 就是最常见的环,RSA 的模幂运算就发生在环 ℤₙ 里。`,
+     formula:`分配律验证(mod ${n}):\n${A} × (${Bv} + ${Cv}) = ${A} × ${(Bv+Cv)%n} ≡ ${lhs}\n${A} × ${Bv} + ${A} × ${Cv} = ${A*Bv} + ${A*Cv} ≡ ${rhs}   ${lhs===rhs?'✓':''}`,
+     rows:[['加法','交换群'],['乘法','结合律、单位元 1'],['联系','分配律']]});}
+
+  /* 7 零因子 */
+  {const zd=[];for(let r=1;r<n;r++)for(let c=r;c<n;c++)if(r*c%n===0)zd.push(`${r} × ${c}`);
+   const t=table(Z.slice(1),Z.slice(1),(r,c)=>{const v=r*c%n;return{v,fill:v===0?'var(--r-bad)':'var(--surface)',hl:v===0};},{op:'×'});
+   steps.push({lane:'环',lb:'零因子',title:`7. 零因子:两个非零数相乘得 0`,svg:svg(t.h,t.s),
+     cap:zd.length?`红色格子:两个都不是 0,乘积却是 0。它们排成规则的"空洞"。`:`${n} 是素数:表里没有任何红色格子。`,
+     desc:zd.length?`在 ℤ${sub(n)} 里 ${zd[0].replace(' × ','·')} ≡ 0。这样的元素叫<b>零因子</b>,它们一定没有乘法逆元(如果 a 有逆元,ab = 0 两边乘 a⁻¹ 就得到 b = 0)。所以只要 n 是合数,ℤₙ 就只是环,不能当作域。`
+       :`n 是素数时,两个非零数的乘积不可能被 n 整除,所以没有零因子,每个非零元素都有逆元:ℤ${sub(n)} 是一个<b>域</b>。换一个合数 n(如 12)看看空洞。`,
+     formula:zd.length?`零因子对(mod ${n}):\n${zd.slice(0,14).join('\n')}${zd.length>14?'\n…':''}`:`n = ${n} 是素数,没有零因子`,
+     rows:[['n',n+(isPrime(n)?'(素数)':'(合数)')],['零因子对数',zd.length],['ℤₙ 是不是域',isPrime(n)?'<span class="ok">是</span>':'不是']]});}
+
+  /* 8 域 */
+  {const t=table(Up,Up,(r,c)=>{const v=r*c%p;return{v,fill:hue(v,p),hl:v===1};},{op:'×'});
+   steps.push({lane:'域',lb:'𝔽ₚ',title:`8. 域:模素数 p = ${p}`,svg:svg(t.h,t.s),
+     cap:`去掉 0 之后的乘法表:每行每列都恰好有一个 1(加粗框),没有任何零因子。`,
+     desc:`<b>域</b>是"加减乘除都能做"的环:加法是交换群,去掉 0 后乘法也是交换群。p 是素数时 ℤ/pℤ 就是域,记作 𝔽<sub>p</sub> 或 GF(p)。椭圆曲线的坐标就取自 𝔽<sub>p</sub>,ECDSA、DSA 也都在素数域上计算。`,
+     formula:`每个非零元素的逆元(mod ${p}):\n`+Up.map(x=>`${String(x).padStart(2)}⁻¹ = ${String(inv(x,p)).padStart(2)}`).reduce((acc,s,i)=>acc+(i%3===0?(i?'\n':''):'    ')+s,''),
+     rows:[['元素个数',p],['非零元素都可逆','<span class="ok">✓</span>'],['对照 ℤₙ',`n = ${n}:${isPrime(n)?'也是域':'有零因子,不是域'}`]]});}
+
+  /* 9 除法 */
+  {const x=Math.min(3,p-1),y=Math.min(5,p-1),yi=inv(y,p),q=x*yi%p;
+   const path=[];for(let i=0;i<=q;i++)path.push(i*y%p);
+   steps.push({lane:'域',lb:'除法',title:`9. 在域里做除法:${x} / ${y} mod ${p}`,
+     svg:circle(Zp,{path,fill:v=>v===x?'var(--r-msg)':null,label:v=>v===x?`${x}(第 ${q} 跳)`:'',center:`𝔽${sub(p)}`}),
+     cap:`从 0 出发每次跳 ${y} 格,第 <b>${q}</b> 跳正好落在 ${x}:所以 ${q} × ${y} ≡ ${x},即 ${x} / ${y} = ${q}。`,
+     desc:`域里的除法定义为"乘以逆元":a / b = a · b⁻¹。所以椭圆曲线点加法公式里的分数 (y₂ − y₁)/(x₂ − x₁),在 𝔽<sub>p</sub> 中就是乘以 (x₂ − x₁) 的模逆元。`,
+     formula:`${y}⁻¹ mod ${p} = ${yi}   (${y} × ${yi} = ${y*yi} ≡ 1)\n${x} / ${y} = ${x} × ${yi} = ${x*yi} ≡ ${q}\n验证:${q} × ${y} = ${q*y} ≡ ${q*y%p}  ✓`,
+     rows:[[`${y}⁻¹`,yi],[`${x} / ${y}`,q]]});}
+
+  /* 10 字节 = 多项式 */
+  steps.push({lane:'有限域 GF(2⁸)',lb:'多项式',title:'10. GF(2⁸):每个字节是一个多项式',
+    svg:bitRows([{label:'a',v:a},{label:'b',v:b}]),
+    cap:'每一位是一个系数(0 或 1),第 i 位对应 xⁱ。',
+    desc:'GF(p) 只有 p 个元素。AES 需要一个恰好有 256 个元素的域来处理字节,但 256 不是素数,ℤ/256ℤ 有零因子(如 2 × 128 ≡ 0)。办法是把字节看成系数取 0/1 的 7 次以内多项式,对一个<b>不可约多项式</b>取模,这样得到的就是有 2⁸ 个元素的域 GF(2⁸)。',
+    formula:`a = 0x${hx(a)} = ${a.toString(2).padStart(8,'0')}₂ = ${poly(a)}\nb = 0x${hx(b)} = ${b.toString(2).padStart(8,'0')}₂ = ${poly(b)}\n\nAES 的模多项式:m(x) = x⁸ + x⁴ + x³ + x + 1  (0x11B)`,
+    rows:[['a',`0x${hx(a)} = ${poly(a)}`],['b',`0x${hx(b)} = ${poly(b)}`]]});
+
+  /* 11 加法 */
+  steps.push({lane:'有限域 GF(2⁸)',lb:'加法',title:'11. 加法就是异或',
+    svg:bitRows([{label:'a',v:a},{label:'b',v:b},{label:'a + b',v:a^b,f:'var(--r-msg)',sep:true}]),
+    cap:'同次项系数相加后再模 2:1 + 1 = 0。逐位看,就是 XOR。',
+    desc:'系数在 GF(2) 里运算,1 + 1 = 0,所以加法和减法是同一回事,都等于异或。每个元素都是自己的相反数:a + a = 0。AES 的 AddRoundKey 就是这一步。',
+    formula:`  ${a.toString(2).padStart(8,'0')}   0x${hx(a)}\n⊕ ${b.toString(2).padStart(8,'0')}   0x${hx(b)}\n= ${(a^b).toString(2).padStart(8,'0')}   0x${hx(a^b)}\n\n(${poly(a)}) + (${poly(b)})\n= ${poly(a^b)}`,
+    rows:[['a + b',`0x${hx(a^b)}`],['a + a','0x00']]});
+
+  /* 12 乘法 */
+  {const rows=[],lines=[];let t=a,acc=0;
+   for(let i=0;i<8;i++){const on=b>>i&1;const red=i>0&&(rows.length?rows[rows.length-1].v&0x80:0);
+     rows.push({label:`a·x${sup(i)}`,v:t,f:on?'var(--r-sd)':'var(--r-lh)',dim:!on,note:on?'✓':''});
+     lines.push(`a·x${sup(i)} = 0x${hx(t)}${red?'   (左移溢出,⊕ 0x1B)':''}${on?'   b 的第 '+i+' 位 = 1,累加':''}`);
+     if(on)acc^=t;t=xt(t);}
+   rows.push({label:'a · b',v:acc,f:'var(--r-msg)',sep:true});
+   steps.push({lane:'有限域 GF(2⁸)',lb:'乘法',title:'12. 乘法:移位、约简、异或累加',
+     svg:bitRows(rows),cap:`每往下一行就乘一次 x(左移一位;最高位溢出时异或 0x1B,即减去 m(x))。b = 0x${hx(b)} 中为 1 的位对应的行(黄色)异或起来就是乘积。`,
+     desc:'多项式相乘后对 m(x) 取余。实现上用 <b>xtime</b>(乘以 x):左移一位,如果移出了 x⁸ 就异或 0x1B。然后按 b 的每一位决定是否累加,和整数的"竖式乘法"一样,只是加法换成了异或。',
+     formula:lines.join('\n')+`\n\na · b = 0x${hx(a)} · 0x${hx(b)} = 0x${hx(acc)}`,
+     rows:[['a · b',`0x${hx(acc)}`],['多项式',poly(acc)]]});}
+
+  /* 13 循环群:对数表 */
+  {const ab=gmul(a,b);const marks={[a]:'a',[b]:'b',[ab]:'ab'};if(a===b)marks[a]='a,b';
+   steps.push({lane:'有限域 GF(2⁸)',lb:'对数表',title:'13. 非零元素构成循环群(生成元 0x03)',
+     svg:byteGrid(v=>v?`hsl(${Math.round(LOG[v]*330/255)} 60% 80%)`:'var(--surface-2)',marks),
+     cap:'16 × 16 格对应 0x00 … 0xFF,颜色表示 log₀₃(x),即 x 是 0x03 的几次幂。255 个非零字节恰好用到 0 … 254 每个指数一次。',
+     desc:'和第 4 步一样,GF(2⁸) 去掉 0 后的乘法群是<b>循环群</b>,阶 255,0x03 是一个生成元。于是乘法可以变成指数相加:a·b = 03<sup>log a + log b</sup>。很多 AES 软件实现就用这两张表(log 表、exp 表)做乘法。',
+     formula:`log₀₃(0x${hx(a)}) = ${LOG[a]}\nlog₀₃(0x${hx(b)}) = ${b?LOG[b]:'—(0 没有对数)'}\n${b?`${LOG[a]} + ${LOG[b]} = ${LOG[a]+LOG[b]} ≡ ${(LOG[a]+LOG[b])%255} (mod 255)\n03^${(LOG[a]+LOG[b])%255} = 0x${hx(EXP[(LOG[a]+LOG[b])%255])} = a · b  ✓`:'b = 0,a·b = 0'}`,
+     rows:[['log a',LOG[a]],['log b',b?LOG[b]:'—'],['a · b',`0x${hx(ab)}`]]});}
+
+  /* 14 逆元 */
+  {const ai=ginv(a);
+   steps.push({lane:'有限域 GF(2⁸)',lb:'逆元',title:'14. 每个非零字节都有逆元:S-box 的核心',
+     svg:byteGrid(v=>v?`hsl(${Math.round(LOG[v]*330/255)} 60% 80%)`:'var(--surface-2)',{[a]:'a',[ai]:a===ai?'a=a⁻¹':'a⁻¹'}),
+     cap:`a 与 a⁻¹ 的对数相加正好是 255 ≡ 0。只有 0x00(左上角灰色)没有逆元。`,
+     desc:'因为是域,每个非零元素都有乘法逆元。AES 的 S-box 就是"求 GF(2⁸) 逆元(0 映射到 0),再做一个仿射变换"。逆元运算高度非线性,这是 AES 抵抗线性和差分密码分析的关键。',
+     formula:`a = 0x${hx(a)},log a = ${LOG[a]}\nlog a⁻¹ = 255 − ${LOG[a]} = ${(255-LOG[a])%255}\na⁻¹ = 03^${(255-LOG[a])%255} = 0x${hx(ai)}\n\n验证:0x${hx(a)} · 0x${hx(ai)} = 0x${hx(gmul(a,ai))}  ✓`,
+     rows:[['a⁻¹',`0x${hx(ai)}`],['a · a⁻¹',`0x${hx(gmul(a,ai))}`]]});}
+
+  return steps;
+}
+const sub=n=>String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+
+BasicsLab.run({read,build});
+})();
+</script>
+</body>
+</html>

@@ -271,7 +271,7 @@ function build({a,b,px,qx,C,G,n,k,dA,dB}){
   steps.push({lane:'有限域 𝔽ₚ',lb:'2G',title:'6. 有限域里的倍点:2G = G + G',
     svg:fieldPlot(C,{line:lineMod(C,G,r2.lam),marks:[[G,'G','--r-msg'],[C.neg(G2),'−2G','--surface'],[G2,'2G','--r-sd']],arrows:[[C.neg(G2),G2,'--err']]}),
     cap:lgd([['--r-sd',`"切线" y ≡ ${G[1]} + ${r2.lam}·(x − ${G[0]}) (mod ${p})`]])+' 这条直线在模 p 下"折返"成一串格点,它穿过 G 和 −2G。',
-    desc:`公式和实数版完全一样,只是<b>除法变成乘以模逆元</b>(见<a href="/docs/crypto/basics/math/" target="_top">数学基础</a>第 2 节)。黄色方块是 λ 这条"直线"在模 ${p} 下的所有格点。`,
+    desc:`公式和实数版完全一样,只是<b>除法变成乘以模逆元</b>(见<a href="/docs/crypto/basics/math/" target="_top">数论基础</a>第 2 节)。黄色方块是 λ 这条"直线"在模 ${p} 下的所有格点。`,
     formula:addText(C,G,G,r2),
     rows:[['G',ps(G)],['λ',r2.lam],['2G',ps(G2)]]});
 

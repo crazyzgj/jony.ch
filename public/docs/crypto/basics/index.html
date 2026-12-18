@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN" dir="ltr">
-<head>
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
   <!--
 Made with Book Theme
 https://github.com/alex-shpak/hugo-book
@@ -9,35 +9,35 @@ https://github.com/alex-shpak/hugo-book
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="密码学基础#公钥密码的数学工具与基本原理,是读懂算法里各篇文章的前提。建议按顺序阅读。
-数学基础:模运算、模逆元、欧拉定理、快速模幂、中国剩余定理、有限域 GF(2⁸) 与 GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、加密解密、签名,以及为什么能还原、为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数,以及 ECDH 密钥交换。 ">
+数论基础:模运算、模逆元、欧拉定理、快速模幂、中国剩余定理、素数。 代数结构:群、环、域:群、循环群与阶、环与零因子、域,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、加密解密、签名,以及为什么能还原、为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数,以及 ECDH 密钥交换。 ">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
-<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/basics/">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/docs/crypto/basics/">
 	<meta property="og:site_name" content="Jony Network Lab">
 	<meta property="og:title" content="密码学基础">
 	<meta property="og:description" content="密码学基础#公钥密码的数学工具与基本原理,是读懂算法里各篇文章的前提。建议按顺序阅读。
-数学基础:模运算、模逆元、欧拉定理、快速模幂、中国剩余定理、有限域 GF(2⁸) 与 GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、加密解密、签名,以及为什么能还原、为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数,以及 ECDH 密钥交换。">
+数论基础:模运算、模逆元、欧拉定理、快速模幂、中国剩余定理、素数。 代数结构:群、环、域:群、循环群与阶、环与零因子、域,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、加密解密、签名,以及为什么能还原、为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数,以及 ECDH 密钥交换。">
 	<meta property="og:locale" content="zh_CN">
 	<meta property="og:type" content="website">
 
 
 	<meta itemprop="name" content="密码学基础">
 	<meta itemprop="description" content="密码学基础#公钥密码的数学工具与基本原理,是读懂算法里各篇文章的前提。建议按顺序阅读。
-数学基础:模运算、模逆元、欧拉定理、快速模幂、中国剩余定理、有限域 GF(2⁸) 与 GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、加密解密、签名,以及为什么能还原、为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数,以及 ECDH 密钥交换。">
-	<meta itemprop="datePublished" content="2026-12-14T00:00:00+00:00">
-	<meta itemprop="dateModified" content="2026-12-14T00:00:00+00:00">
-	<meta itemprop="wordCount" content="12">
+数论基础:模运算、模逆元、欧拉定理、快速模幂、中国剩余定理、素数。 代数结构:群、环、域:群、循环群与阶、环与零因子、域,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、加密解密、签名,以及为什么能还原、为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数,以及 ECDH 密钥交换。">
+	<meta itemprop="datePublished" content="2026-12-17T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-17T00:00:00+00:00">
+	<meta itemprop="wordCount" content="15">
 
 <title>密码学基础 • Jony Network Lab</title>
 <link rel="icon" href="/logo.svg" >
 <link rel="manifest" href="/manifest.json">
-<link rel="canonical" href="https://jony.ch/docs/crypto/basics/">
-  <link rel="alternate" hreflang="en" href="https://jony.ch/en/docs/crypto/basics/" title="Fundamentals">
+<link rel="canonical" href="http://localhost:1313/docs/crypto/basics/">
+  <link rel="alternate" hreflang="en" href="http://localhost:1313/en/docs/crypto/basics/" title="Fundamentals">
 <link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
 
 
-  <script defer type="module" src="/zh.search.min.705f9a3fd526168ccc2655dd67f96acd449c671362a2ac1c71b9d94a29850b35.js" integrity="sha256-cF&#43;aP9UmFozMJlXdZ/lqzUScZxNioqwccbnZSimFCzU=" crossorigin="anonymous"></script>
-<link rel="alternate" type="application/rss+xml" href="https://jony.ch/docs/crypto/basics/index.xml" title="密码学基础" />
+  <script defer type="module" src="/zh.search.min.357d3c0a846ca368efa8434f99752737704432e97b24d1d776567e02d581916b.js" integrity="sha256-NX08CoRso2jvqENPmXUnN3BEMul7JNHXdlZ&#43;AtWBkWs=" crossorigin="anonymous"></script>
+<link rel="alternate" type="application/rss+xml" href="http://localhost:1313/docs/crypto/basics/index.xml" title="密码学基础" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +212,26 @@ https://github.com/alex-shpak/hugo-book
 
   
     <a href="/docs/crypto/basics/math/" class="">
-      数学基础</a>
+      数论基础</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/algebra/" class="">
+      代数结构:群、环、域</a>
   
 
           </li>
@@ -611,7 +630,8 @@ https://github.com/alex-shpak/hugo-book
   <article class="markdown book-article"><h1 id="密码学基础">密码学基础<a class="anchor" href="#%e5%af%86%e7%a0%81%e5%ad%a6%e5%9f%ba%e7%a1%80">#</a></h1>
 <p>公钥密码的数学工具与基本原理,是读懂<a href="../algorithms/">算法</a>里各篇文章的前提。建议按顺序阅读。</p>
 <ul>
-<li><a href="math/">数学基础</a>:模运算、模逆元、欧拉定理、快速模幂、中国剩余定理、有限域 GF(2⁸) 与 GF(2¹²⁸)。</li>
+<li><a href="math/">数论基础</a>:模运算、模逆元、欧拉定理、快速模幂、中国剩余定理、素数。</li>
+<li><a href="algebra/">代数结构:群、环、域</a>:群、循环群与阶、环与零因子、域,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。</li>
 <li><a href="rsa/">RSA 基础</a>:用小素数完整算一遍 RSA:密钥生成、加密解密、签名,以及为什么能还原、为什么安全。</li>
 <li><a href="ecc/">椭圆曲线基础</a>:点加法的几何意义、有限域上的曲线、点乘与离散对数,以及 ECDH 密钥交换。</li>
 </ul>
@@ -645,7 +665,7 @@ https://github.com/alex-shpak/hugo-book
     <span>
     
       <a href="/docs/crypto/basics/math/" class="flex align-center">
-        <span>数学基础</span>
+        <span>数论基础</span>
         <img src="/icons/forward.svg" class="book-icon" alt="Forward" />
       </a>
     

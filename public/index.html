@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN" dir="ltr">
 <head>
-	<meta name="generator" content="Hugo 0.164.0">
+	<meta name="generator" content="Hugo 0.164.0"><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
   <!--
 Made with Book Theme
 https://github.com/alex-shpak/hugo-book
@@ -13,7 +13,7 @@ https://github.com/alex-shpak/hugo-book
 ">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
-<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/">
 	<meta property="og:site_name" content="Jony Network Lab">
 	<meta property="og:title" content="Jony Network Lab">
 	<meta property="og:description" content="English 中文 Jony Network Lab 知识是免费的,思想不是。 分享网络、数据中心与自动化编程技术。">
@@ -23,20 +23,20 @@ https://github.com/alex-shpak/hugo-book
 
 	<meta itemprop="name" content="Jony Network Lab">
 	<meta itemprop="description" content="English 中文 Jony Network Lab 知识是免费的,思想不是。 分享网络、数据中心与自动化编程技术。">
-	<meta itemprop="datePublished" content="2026-12-14T00:00:00+00:00">
-	<meta itemprop="dateModified" content="2026-12-14T00:00:00+00:00">
-	<meta itemprop="wordCount" content="190">
+	<meta itemprop="datePublished" content="2026-12-17T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-17T00:00:00+00:00">
+	<meta itemprop="wordCount" content="183">
 
 <title>Jony Network Lab • Jony Network Lab</title>
 <link rel="icon" href="/logo.svg" >
 <link rel="manifest" href="/manifest.json">
-<link rel="canonical" href="https://jony.ch/">
-  <link rel="alternate" hreflang="en" href="https://jony.ch/en/" title="Jony Network Lab">
+<link rel="canonical" href="http://localhost:1313/">
+  <link rel="alternate" hreflang="en" href="http://localhost:1313/en/" title="Jony Network Lab">
 <link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
 
 
-  <script defer type="module" src="/zh.search.min.705f9a3fd526168ccc2655dd67f96acd449c671362a2ac1c71b9d94a29850b35.js" integrity="sha256-cF&#43;aP9UmFozMJlXdZ/lqzUScZxNioqwccbnZSimFCzU=" crossorigin="anonymous"></script>
-<link rel="alternate" type="application/rss+xml" href="https://jony.ch/index.xml" title="Jony Network Lab" />
+  <script defer type="module" src="/zh.search.min.357d3c0a846ca368efa8434f99752737704432e97b24d1d776567e02d581916b.js" integrity="sha256-NX08CoRso2jvqENPmXUnN3BEMul7JNHXdlZ&#43;AtWBkWs=" crossorigin="anonymous"></script>
+<link rel="alternate" type="application/rss+xml" href="http://localhost:1313/index.xml" title="Jony Network Lab" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -526,10 +526,17 @@ https://github.com/alex-shpak/hugo-book
   <section class="home-main" id="latest">
     <h2 class="home-h">最新文章</h2>
     <article class="post-item">
+      <div class="post-meta"><time datetime="2026-12-17">2026-12-17</time><a class="post-cat" href="/docs/crypto/basics/">密码学基础</a>
+      </div>
+      <h3><a href="/docs/crypto/basics/algebra/">代数结构:群、环、域</a></h3>
+      <p>密码学里反复出现的三种代数结构:群(交换群、循环群、生成元、阶、拉格朗日定理)、环(零因子)、域(素数域 GF(p)),以及 AES / GCM 使用的有限域 GF(2⁸)、GF(2¹²⁸)。用模 n 的运算表和小数字讲清楚,附图形化交互实验台。</p>
+      <a class="post-more" href="/docs/crypto/basics/algebra/">阅读全文 →</a>
+    </article>
+    <article class="post-item">
       <div class="post-meta"><time datetime="2026-12-14">2026-12-14</time><a class="post-cat" href="/docs/crypto/basics/">密码学基础</a>
       </div>
-      <h3><a href="/docs/crypto/basics/math/">数学基础</a></h3>
-      <p>读懂 RSA、AES、GCM 所需的数学:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理,以及有限域 GF(2⁸) 与 GF(2¹²⁸)。</p>
+      <h3><a href="/docs/crypto/basics/math/">数论基础</a></h3>
+      <p>读懂 RSA 等公钥算法所需的数论:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理,以及素数与素性检测。</p>
       <a class="post-more" href="/docs/crypto/basics/math/">阅读全文 →</a>
     </article>
     <article class="post-item">
@@ -588,13 +595,6 @@ https://github.com/alex-shpak/hugo-book
       <p>PKCS#1 v1.5 加密填充:00 02 ‖ PS ‖ 00 ‖ M 的编码与校验、加密与签名两种块类型、Bleichenbacher 填充预言机攻击,附交互实验台。</p>
       <a class="post-more" href="/docs/crypto/algorithms/rsa-pkcs/">阅读全文 →</a>
     </article>
-    <article class="post-item">
-      <div class="post-meta"><time datetime="2026-11-30">2026-11-30</time><a class="post-cat" href="/docs/crypto/algorithms/">算法</a>
-      </div>
-      <h3><a href="/docs/crypto/algorithms/rsa-pkcs-sig/">SHA1_RSA_PKCS</a></h3>
-      <p>PKCS#1 v1.5 签名:SHA-1 → DigestInfo → 00 01 FF…FF 00 填充 → 私钥签名;验证时重新编码并逐字节比较,以及宽松解析导致的签名伪造,附交互实验台。</p>
-      <a class="post-more" href="/docs/crypto/algorithms/rsa-pkcs-sig/">阅读全文 →</a>
-    </article>
   </section>
 
   <aside class="home-side">
@@ -619,7 +619,7 @@ https://github.com/alex-shpak/hugo-book
         <li><a href="/docs/nac/">NAC Technology</a><span>0</span></li>
         <li><a href="/docs/switch/">Switch Technology</a><span>1</span></li>
         <li><a href="/docs/python/">Python Technology</a><span>0</span></li>
-        <li><a href="/docs/crypto/">Cryptography 密码学</a><span>16</span></li>
+        <li><a href="/docs/crypto/">Cryptography 密码学</a><span>17</span></li>
       </ul>
     </div>
   </aside>

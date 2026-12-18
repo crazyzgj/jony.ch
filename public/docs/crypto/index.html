@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN" dir="ltr">
-<head>
+<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
   <!--
 Made with Book Theme
 https://github.com/alex-shpak/hugo-book
@@ -11,17 +11,17 @@ https://github.com/alex-shpak/hugo-book
 <meta name="description" content="Cryptography 密码学#逐个拆解常用的加密算法:先讲原理图,再用交互实验台一步步亲手算一遍。实验台里的每个中间值都是浏览器当场算出来的真实结果。
 栏目分为两部分,建议先读基础,再读算法:
 密码学基础#后面所有算法都要用到的数学工具,以及 RSA 和椭圆曲线这两大公钥密码的基本原理。
-数学基础:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、平方-乘加密、解密、签名,以及为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数难题、ECDH 密钥交换。 算法#典型的密码算法:RSA 加密与签名,AES、3DES 分组密码及其工作模式。
+数论基础:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理、素数与素性检测。 代数结构:群、环、域:群、循环群与生成元、拉格朗日定理、环与零因子、域,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、平方-乘加密、解密、签名,以及为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数难题、ECDH 密钥交换。 算法#典型的密码算法:RSA 加密与签名,AES、3DES 分组密码及其工作模式。
 RSA 加密:RSA_X_509、RSA_PKCS、RSA-PKCS-OAEP RSA 签名:SHA1_RSA_PKCS、SHA1_RSA_PKCS_PSS 构件:MGF1 AES:AES_ECB、AES_CBC、AES_CFB、AES_OFB、AES_CTR、AES_GCM DES / 3DES:DES3_ECB 哈希与消息认证:SHA-256 / HMAC(待更新) 椭圆曲线:ECDH / ECDSA(待更新) ">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2e3440">
-<meta name="color-scheme" content="light dark"><meta property="og:url" content="https://jony.ch/docs/crypto/">
+<meta name="color-scheme" content="light dark"><meta property="og:url" content="http://localhost:1313/docs/crypto/">
 	<meta property="og:site_name" content="Jony Network Lab">
 	<meta property="og:title" content="Cryptography 密码学">
 	<meta property="og:description" content="Cryptography 密码学#逐个拆解常用的加密算法:先讲原理图,再用交互实验台一步步亲手算一遍。实验台里的每个中间值都是浏览器当场算出来的真实结果。
 栏目分为两部分,建议先读基础,再读算法:
 密码学基础#后面所有算法都要用到的数学工具,以及 RSA 和椭圆曲线这两大公钥密码的基本原理。
-数学基础:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、平方-乘加密、解密、签名,以及为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数难题、ECDH 密钥交换。 算法#典型的密码算法:RSA 加密与签名,AES、3DES 分组密码及其工作模式。
+数论基础:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理、素数与素性检测。 代数结构:群、环、域:群、循环群与生成元、拉格朗日定理、环与零因子、域,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、平方-乘加密、解密、签名,以及为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数难题、ECDH 密钥交换。 算法#典型的密码算法:RSA 加密与签名,AES、3DES 分组密码及其工作模式。
 RSA 加密:RSA_X_509、RSA_PKCS、RSA-PKCS-OAEP RSA 签名:SHA1_RSA_PKCS、SHA1_RSA_PKCS_PSS 构件:MGF1 AES:AES_ECB、AES_CBC、AES_CFB、AES_OFB、AES_CTR、AES_GCM DES / 3DES:DES3_ECB 哈希与消息认证:SHA-256 / HMAC(待更新) 椭圆曲线:ECDH / ECDSA(待更新)">
 	<meta property="og:locale" content="zh_CN">
 	<meta property="og:type" content="website">
@@ -31,22 +31,22 @@ RSA 加密:RSA_X_509、RSA_PKCS、RSA-PKCS-OAEP RSA 签名:SHA1_RSA_PKCS、SHA1_
 	<meta itemprop="description" content="Cryptography 密码学#逐个拆解常用的加密算法:先讲原理图,再用交互实验台一步步亲手算一遍。实验台里的每个中间值都是浏览器当场算出来的真实结果。
 栏目分为两部分,建议先读基础,再读算法:
 密码学基础#后面所有算法都要用到的数学工具,以及 RSA 和椭圆曲线这两大公钥密码的基本原理。
-数学基础:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、平方-乘加密、解密、签名,以及为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数难题、ECDH 密钥交换。 算法#典型的密码算法:RSA 加密与签名,AES、3DES 分组密码及其工作模式。
+数论基础:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理、素数与素性检测。 代数结构:群、环、域:群、循环群与生成元、拉格朗日定理、环与零因子、域,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。 RSA 基础:用小素数完整算一遍 RSA:密钥生成、平方-乘加密、解密、签名,以及为什么安全。 椭圆曲线基础:点加法的几何意义、有限域上的曲线、点乘与离散对数难题、ECDH 密钥交换。 算法#典型的密码算法:RSA 加密与签名,AES、3DES 分组密码及其工作模式。
 RSA 加密:RSA_X_509、RSA_PKCS、RSA-PKCS-OAEP RSA 签名:SHA1_RSA_PKCS、SHA1_RSA_PKCS_PSS 构件:MGF1 AES:AES_ECB、AES_CBC、AES_CFB、AES_OFB、AES_CTR、AES_GCM DES / 3DES:DES3_ECB 哈希与消息认证:SHA-256 / HMAC(待更新) 椭圆曲线:ECDH / ECDSA(待更新)">
-	<meta itemprop="datePublished" content="2026-12-14T00:00:00+00:00">
-	<meta itemprop="dateModified" content="2026-12-14T00:00:00+00:00">
-	<meta itemprop="wordCount" content="38">
+	<meta itemprop="datePublished" content="2026-12-17T00:00:00+00:00">
+	<meta itemprop="dateModified" content="2026-12-17T00:00:00+00:00">
+	<meta itemprop="wordCount" content="39">
 
 <title>Cryptography 密码学 • Jony Network Lab</title>
 <link rel="icon" href="/logo.svg" >
 <link rel="manifest" href="/manifest.json">
-<link rel="canonical" href="https://jony.ch/docs/crypto/">
-  <link rel="alternate" hreflang="en" href="https://jony.ch/en/docs/crypto/" title="Cryptography">
+<link rel="canonical" href="http://localhost:1313/docs/crypto/">
+  <link rel="alternate" hreflang="en" href="http://localhost:1313/en/docs/crypto/" title="Cryptography">
 <link rel="stylesheet" href="/book.min.7512765e6f58ceabb7b0210daeb57904b19e462efb48cf89cffcdf0082bf4dbd.css" integrity="sha256-dRJ2Xm9Yzqu3sCENrrV5BLGeRi77SM&#43;Jz/zfAIK/Tb0=" crossorigin="anonymous">
 
 
-  <script defer type="module" src="/zh.search.min.705f9a3fd526168ccc2655dd67f96acd449c671362a2ac1c71b9d94a29850b35.js" integrity="sha256-cF&#43;aP9UmFozMJlXdZ/lqzUScZxNioqwccbnZSimFCzU=" crossorigin="anonymous"></script>
-<link rel="alternate" type="application/rss+xml" href="https://jony.ch/docs/crypto/index.xml" title="Cryptography 密码学" />
+  <script defer type="module" src="/zh.search.min.357d3c0a846ca368efa8434f99752737704432e97b24d1d776567e02d581916b.js" integrity="sha256-NX08CoRso2jvqENPmXUnN3BEMul7JNHXdlZ&#43;AtWBkWs=" crossorigin="anonymous"></script>
+<link rel="alternate" type="application/rss+xml" href="http://localhost:1313/docs/crypto/index.xml" title="Cryptography 密码学" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -221,7 +221,26 @@ RSA 加密:RSA_X_509、RSA_PKCS、RSA-PKCS-OAEP RSA 签名:SHA1_RSA_PKCS、SHA1_
 
   
     <a href="/docs/crypto/basics/math/" class="">
-      数学基础</a>
+      数论基础</a>
+  
+
+          </li>
+        
+      
+    
+      
+      
+
+      
+        
+          <li>
+            
+  
+  
+
+  
+    <a href="/docs/crypto/basics/algebra/" class="">
+      代数结构:群、环、域</a>
   
 
           </li>
@@ -628,7 +647,8 @@ RSA 加密:RSA_X_509、RSA_PKCS、RSA-PKCS-OAEP RSA 签名:SHA1_RSA_PKCS、SHA1_
 <h2 id="密码学基础"><a href="basics/">密码学基础</a><a class="anchor" href="#%e5%af%86%e7%a0%81%e5%ad%a6%e5%9f%ba%e7%a1%80">#</a></h2>
 <p>后面所有算法都要用到的数学工具,以及 RSA 和椭圆曲线这两大公钥密码的基本原理。</p>
 <ul>
-<li><a href="basics/math/">数学基础</a>:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。</li>
+<li><a href="basics/math/">数论基础</a>:模运算、最大公约数与模逆元、欧拉定理、快速模幂、中国剩余定理、素数与素性检测。</li>
+<li><a href="basics/algebra/">代数结构:群、环、域</a>:群、循环群与生成元、拉格朗日定理、环与零因子、域,以及 AES / GCM 用到的有限域 GF(2⁸)、GF(2¹²⁸)。</li>
 <li><a href="basics/rsa/">RSA 基础</a>:用小素数完整算一遍 RSA:密钥生成、平方-乘加密、解密、签名,以及为什么安全。</li>
 <li><a href="basics/ecc/">椭圆曲线基础</a>:点加法的几何意义、有限域上的曲线、点乘与离散对数难题、ECDH 密钥交换。</li>
 </ul>
